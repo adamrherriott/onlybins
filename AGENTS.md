@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application structure
+- Use a shared shell and React context for the Stage 1 demonstration so navigation retains temporary decisions and submissions without enabling services or persisting demo data.
+- Keep demo fixtures and eligibility/upload checks in a browser-safe shared module so their rules can be tested independently.
+- Use top-level content routes with route-specific head metadata; add gated account and privileged flows only in the approved backend stage.
