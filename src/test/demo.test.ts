@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canDecide, demoBins, validatePhoto } from '@/lib/demo';
+const sample = demoBins[0];
+if (!sample) throw new Error('Sample missing');
 describe('OnlyBins demo rules', () => {
   it('allows a decision on an own approved submission', () => {
     const own = demoBins.find(bin => bin.username === 'binthere');
@@ -7,10 +9,10 @@ describe('OnlyBins demo rules', () => {
     expect(canDecide(own, {})).toBe(true);
   });
   it('excludes previously decided bins', () => {
-    expect(canDecide(demoBins[0], { [demoBins[0].id]: 'pass' })).toBe(false);
+    expect(canDecide(sample, { [sample.id]: 'pass' })).toBe(false);
   });
   it('does not show pending submissions for voting', () => {
-    expect(canDecide({ ...demoBins[0], status: 'pending' }, {})).toBe(false);
+    expect(canDecide({ ...sample, status: 'pending' }, {})).toBe(false);
   });
   it('accepts JPEG PNG and WebP at the 10 MB limit', () => {
     for (const type of ['image/jpeg', 'image/png', 'image/webp']) expect(validatePhoto({ type, size: 10 * 1024 * 1024 })).toBeNull();
