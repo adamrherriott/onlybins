@@ -10,33 +10,73 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BinboardRouteImport } from './routes/binboard'
+import { Route as MyOnlybinsRouteImport } from './routes/my-onlybins'
+import { Route as UploadRouteImport } from './routes/upload'
+import { Route as BinIdRouteImport } from './routes/bin.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BinboardRoute = BinboardRouteImport.update({
+  id: '/binboard',
+  path: '/binboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyOnlybinsRoute = MyOnlybinsRouteImport.update({
+  id: '/my-onlybins',
+  path: '/my-onlybins',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UploadRoute = UploadRouteImport.update({
+  id: '/upload',
+  path: '/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BinIdRoute = BinIdRouteImport.update({
+  id: '/bin/$id',
+  path: '/bin/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/binboard': typeof BinboardRoute
+  '/my-onlybins': typeof MyOnlybinsRoute
+  '/upload': typeof UploadRoute
+  '/bin/$id': typeof BinIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/binboard': typeof BinboardRoute
+  '/my-onlybins': typeof MyOnlybinsRoute
+  '/upload': typeof UploadRoute
+  '/bin/$id': typeof BinIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/binboard': typeof BinboardRoute
+  '/my-onlybins': typeof MyOnlybinsRoute
+  '/upload': typeof UploadRoute
+  '/bin/$id': typeof BinIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/binboard' | '/my-onlybins' | '/upload' | '/bin/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/binboard' | '/my-onlybins' | '/upload' | '/bin/$id'
+  id: '__root__' | '/' | '/binboard' | '/my-onlybins' | '/upload' | '/bin/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BinboardRoute: typeof BinboardRoute
+  MyOnlybinsRoute: typeof MyOnlybinsRoute
+  UploadRoute: typeof UploadRoute
+  BinIdRoute: typeof BinIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +88,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/binboard': {
+      id: '/binboard'
+      path: '/binboard'
+      fullPath: '/binboard'
+      preLoaderRoute: typeof BinboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-onlybins': {
+      id: '/my-onlybins'
+      path: '/my-onlybins'
+      fullPath: '/my-onlybins'
+      preLoaderRoute: typeof MyOnlybinsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/upload': {
+      id: '/upload'
+      path: '/upload'
+      fullPath: '/upload'
+      preLoaderRoute: typeof UploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bin/$id': {
+      id: '/bin/$id'
+      path: '/bin/$id'
+      fullPath: '/bin/$id'
+      preLoaderRoute: typeof BinIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BinboardRoute: BinboardRoute,
+  MyOnlybinsRoute: MyOnlybinsRoute,
+  UploadRoute: UploadRoute,
+  BinIdRoute: BinIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
