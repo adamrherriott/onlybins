@@ -10,9 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BinboardRouteImport } from './routes/binboard'
-import { Route as MyOnlybinsRouteImport } from './routes/my-onlybins'
-import { Route as UploadRouteImport } from './routes/upload'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
+import { Route as AuthenticatedMyOnlybinsRouteImport } from './routes/_authenticated/my-onlybins'
+import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as BinIdRouteImport } from './routes/bin.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -20,20 +24,39 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BinboardRoute = BinboardRouteImport.update({
   id: '/binboard',
   path: '/binboard',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MyOnlybinsRoute = MyOnlybinsRouteImport.update({
-  id: '/my-onlybins',
-  path: '/my-onlybins',
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const UploadRoute = UploadRouteImport.update({
+const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
+  id: '/moderation',
+  path: '/moderation',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMyOnlybinsRoute = AuthenticatedMyOnlybinsRouteImport.update({
+  id: '/my-onlybins',
+  path: '/my-onlybins',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
   id: '/upload',
   path: '/upload',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const BinIdRoute = BinIdRouteImport.update({
   id: '/bin/$id',
@@ -43,39 +66,76 @@ const BinIdRoute = BinIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
-  '/my-onlybins': typeof MyOnlybinsRoute
-  '/upload': typeof UploadRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/moderation': typeof AuthenticatedModerationRoute
+  '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
+  '/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
-  '/my-onlybins': typeof MyOnlybinsRoute
-  '/upload': typeof UploadRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/moderation': typeof AuthenticatedModerationRoute
+  '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
+  '/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
-  '/my-onlybins': typeof MyOnlybinsRoute
-  '/upload': typeof UploadRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/moderation': typeof AuthenticatedModerationRoute
+  '/_authenticated/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
+  '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/binboard' | '/my-onlybins' | '/upload' | '/bin/$id'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/binboard'
+    | '/reset-password'
+    | '/moderation'
+    | '/my-onlybins'
+    | '/upload'
+    | '/bin/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/binboard' | '/my-onlybins' | '/upload' | '/bin/$id'
-  id: '__root__' | '/' | '/binboard' | '/my-onlybins' | '/upload' | '/bin/$id'
+  to:
+    | '/'
+    | '/auth'
+    | '/binboard'
+    | '/reset-password'
+    | '/moderation'
+    | '/my-onlybins'
+    | '/upload'
+    | '/bin/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/binboard'
+    | '/reset-password'
+    | '/_authenticated/moderation'
+    | '/_authenticated/my-onlybins'
+    | '/_authenticated/upload'
+    | '/bin/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
   BinboardRoute: typeof BinboardRoute
-  MyOnlybinsRoute: typeof MyOnlybinsRoute
-  UploadRoute: typeof UploadRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   BinIdRoute: typeof BinIdRoute
 }
 
@@ -88,6 +148,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/binboard': {
       id: '/binboard'
       path: '/binboard'
@@ -95,19 +169,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BinboardRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/my-onlybins': {
-      id: '/my-onlybins'
-      path: '/my-onlybins'
-      fullPath: '/my-onlybins'
-      preLoaderRoute: typeof MyOnlybinsRouteImport
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/upload': {
-      id: '/upload'
+    '/_authenticated/moderation': {
+      id: '/_authenticated/moderation'
+      path: '/moderation'
+      fullPath: '/moderation'
+      preLoaderRoute: typeof AuthenticatedModerationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/my-onlybins': {
+      id: '/_authenticated/my-onlybins'
+      path: '/my-onlybins'
+      fullPath: '/my-onlybins'
+      preLoaderRoute: typeof AuthenticatedMyOnlybinsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/upload': {
+      id: '/_authenticated/upload'
       path: '/upload'
       fullPath: '/upload'
-      preLoaderRoute: typeof UploadRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedUploadRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/bin/$id': {
       id: '/bin/$id'
@@ -119,11 +207,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
+  AuthenticatedMyOnlybinsRoute: typeof AuthenticatedMyOnlybinsRoute
+  AuthenticatedUploadRoute: typeof AuthenticatedUploadRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedModerationRoute: AuthenticatedModerationRoute,
+  AuthenticatedMyOnlybinsRoute: AuthenticatedMyOnlybinsRoute,
+  AuthenticatedUploadRoute: AuthenticatedUploadRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
   BinboardRoute: BinboardRoute,
-  MyOnlybinsRoute: MyOnlybinsRoute,
-  UploadRoute: UploadRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   BinIdRoute: BinIdRoute,
 }
 export const routeTree = rootRouteImport
