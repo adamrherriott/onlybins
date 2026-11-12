@@ -1,0 +1,42 @@
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useRef, useState, type FormEvent } from 'react';
+import { Camera, CheckCircle2, ImagePlus } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { PageHeading } from '@/components/onlybins';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/use-auth';
+import { categories, friendlyError, pageHead, validateBin, validatePhoto } from '@/lib/bins';
+import { reencodeImage } from '@/lib/media';
+
+export const Route = createFileRoute('/_authenticated/upload')({ head: () => pageHead('Upload a bin', 'Give a great bin its moment on OnlyBins.'), component: Upload });
+function Upload() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null); const [preview, setPreview] = useState('');
+  const [f, setF] = useState({ title: '', city: '', country: '', category: 'recycling', caption: '' });
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [done, setDone] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setErr('');
+    if (!file) { setErr('Choose a photograph first.'); return; }
+    const issue = validateBin(f); if (issue || !user) { setErr(issue ?? 'Please sign in again.'); return; }
+    setBusy(true);
+    try {
+      const blob = await reencodeImage(file);
+      const path = `${user.id}/${crypto.randomUUID()}.webp`;
+      const up = await supabase.storage.from('bin-images').upload(path, blob, { contentType: 'image/webp' });
+      if (up.error) throw up.error;
+      const { error } = await supabase.from('bins').insert({ owner_id: user.id, title: f.title.trim(), city: f.city.trim(), country: f.country.trim(), caption: f.caption.trim() || null, category: f.category as never, image_path: path });
+      if (error) { await supabase.storage.from('bin-images').remove([path]); throw error; }
+      void qc.invalidateQueries({ queryKey: ['own-bins'] }); setDone(true);
+    } catch (x) { setErr(friendlyError(x)); } finally { setBusy(false); }
+  }
+  if (done) return <div className="empty-state"><CheckCircle2 size={45} className="text-primary" /><h2>You’ve got excellent bin taste.</h2><p>Your bin is awaiting approval and will appear in Discover once a moderator approves it.</p><Button asChild><Link to="/my-onlybins">See My OnlyBins</Link></Button></div>;
+  const text = (k: 'title' | 'city' | 'country', label: string, full = false) => <label className={`field ${full ? 'full' : ''}`}>{label}<input required maxLength={80} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /></label>;
+  return <div className="form-layout"><PageHeading title="Some bins deserve to be seen." subtitle="Give your favourite bin its moment." /><form onSubmit={submit}>
+    <div className="upload-zone">{preview ? <div><img src={preview} alt="Selected photograph preview" /><Button variant="ghost" type="button" onClick={() => input.current?.click()}>Change photograph</Button></div> : <div><ImagePlus size={28} /><p className="sample-note my-3">JPEG, PNG or WebP · Up to 10 MB</p><Button type="button" variant="outline" onClick={() => input.current?.click()}><Camera /> Choose photograph</Button></div>}
+      <input ref={input} type="file" className="hidden" accept="image/jpeg,image/png,image/webp" aria-label="Bin photograph" onChange={e => { const x = e.target.files?.[0]; if (!x) return; const issue = validatePhoto(x); if (issue) { setErr(issue); return; } setErr(''); setFile(x); setPreview(URL.createObjectURL(x)); }} /></div>
+    <div className="form-grid">{text('title', 'Bin name', true)}{text('city', 'City')}{text('country', 'Country')}<label className="field full">Category<select value={f.category} onChange={e => setF({ ...f, category: e.target.value })}>{categories.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label><label className="field full">Caption (optional · {f.caption.length}/300)<textarea rows={3} maxLength={300} value={f.caption} onChange={e => setF({ ...f, caption: e.target.value })} /></label></div>
+    <p role="alert" className="text-destructive text-sm mt-4">{err}</p><div className="form-actions"><Button type="submit" disabled={busy}>{busy ? 'Uploading…' : 'Submit for approval'}</Button></div></form></div>;
+}
