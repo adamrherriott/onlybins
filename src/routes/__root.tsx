@@ -12,7 +12,9 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AppShell, DemoProvider } from '@/components/onlybins';
+import { AppShell } from '@/components/onlybins';
+import { AuthProvider } from '@/hooks/use-auth';
+import { Toaster } from '@/components/ui/sonner';
 import { Button } from '@/components/ui/button';
 import { isChunkLoadError, recoverStaleChunk } from '@/lib/chunk-recovery';
 
@@ -133,7 +135,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <DemoProvider><AppShell><Outlet /></AppShell></DemoProvider>
+      <AuthProvider><AppShell><Outlet /></AppShell><Toaster /></AuthProvider>
     </QueryClientProvider>
   );
 }
