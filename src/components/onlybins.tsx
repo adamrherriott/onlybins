@@ -13,7 +13,7 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
 function Account() {
   const { user, ready, profile, signOut, isAdmin } = useAuth();
   if (!ready) return <Loader2 className="animate-spin text-muted-foreground" aria-label="Checking sign-in" />;
-  if (!user) return <Button asChild size="sm" className="rounded-full"><Link to="/auth" search={{ redirect: undefined }}><LogIn /> Sign in</Link></Button>;
+  if (!user) return <Button asChild size="sm" className="rounded-full"><Link to="/auth" ><LogIn /> Sign in</Link></Button>;
   return <div className="flex items-center gap-2">{isAdmin && <Button asChild variant="ghost" size="icon" className="md:hidden rounded-full" aria-label="Moderation"><Link to="/moderation"><ShieldCheck /></Link></Button>}<Link to="/my-onlybins" className="text-sm font-semibold hidden sm:inline">@{profile?.username ?? '…'}</Link><Button variant="ghost" size="icon" className="rounded-full bg-accent" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}><LogOut /></Button></div>;
 }
 export function AppShell({ children }: { children: ReactNode }) {

@@ -3,7 +3,7 @@ import { signedUrls } from '@/lib/media';
 import type { ModerationStatus } from '@/lib/bins';
 
 export type BinRow = { id: string; owner_id: string; title: string; caption: string | null; city: string; country: string; category: string; image_path: string; moderation_status: ModerationStatus; created_at: string; updated_at: string };
-export type BinView = BinRow & { imageUrl?: string; username?: string; displayName?: string | null };
+export type BinView = BinRow & { imageUrl: string | undefined; username: string | undefined; displayName: string | null | undefined };
 const cols = 'id, owner_id, title, caption, city, country, category, image_path, moderation_status, created_at, updated_at';
 
 async function withExtras(rows: BinRow[]): Promise<BinView[]> {
