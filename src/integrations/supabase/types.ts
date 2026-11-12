@@ -318,11 +318,11 @@ export type Database = {
     Enums: {
       app_role: "admin"
       bin_category:
-        | "wheelie"
-        | "street"
+        | "general_waste"
+        | "food_waste"
         | "recycling"
-        | "novelty"
-        | "industrial"
+        | "multi_stream"
+        | "unusual_other"
       moderation_status: "pending" | "approved" | "rejected" | "hidden"
       report_status: "open" | "resolved" | "dismissed"
       vote_decision: "love" | "pass"
@@ -454,7 +454,13 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin"],
-      bin_category: ["wheelie", "street", "recycling", "novelty", "industrial"],
+      bin_category: [
+        "general_waste",
+        "food_waste",
+        "recycling",
+        "multi_stream",
+        "unusual_other",
+      ],
       moderation_status: ["pending", "approved", "rejected", "hidden"],
       report_status: ["open", "resolved", "dismissed"],
       vote_decision: ["love", "pass"],
