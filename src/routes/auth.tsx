@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { friendlyError, normaliseUsername, pageHead, validatePassword, validateUsername } from '@/lib/bins';
 
 export const Route = createFileRoute('/auth')({
-  validateSearch: (s: Record<string, unknown>): { redirect: string | undefined } => ({ redirect: typeof s['redirect'] === 'string' && s['redirect'].startsWith('/') && !s['redirect'].startsWith('//') ? s['redirect'] : undefined }),
+  validateSearch: (s: Record<string, unknown>): { redirect?: string | undefined } => ({ redirect: typeof s['redirect'] === 'string' && s['redirect'].startsWith('/') && !s['redirect'].startsWith('//') ? s['redirect'] : undefined }),
   head: () => pageHead('Sign in', 'Sign in or join OnlyBins to share the world’s hottest bins.'),
   component: AuthPage,
 });
