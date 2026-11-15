@@ -20,13 +20,10 @@ export function DiscoverVoting({ userId }: { userId: string }) {
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
   const locked = useRef(false);
   const mutation = useMutation({
-    mutationFn: (decision: VoteDecision) => {
-      if (!bin) throw new Error('No bin available.');
-      return saveVote({ data: { binId: bin.id, decision } });
-    },
-    onSuccess: (result, decision) => {
-      setNotice(result.status === 'already-voted' ? 'Your earlier vote is already saved.' : decision === 'love' ? 'Love saved.' : 'Pass saved.');
-      client.setQueryData<NonNullable<typeof queue.data>>(queryKey, rows => rows?.filter(b => b.id !== bin?.id));
+    mutationFn: (vote: { binId: string; decision: VoteDecision }) => saveVote({ data: vote }),
+    onSuccess: (result, vote) => {
+      setNotice(result.status === 'already-voted' ? 'Your earlier vote is already saved.' : vote.decision === 'love' ? 'Love saved.' : 'Pass saved.');
+      client.setQueryData<NonNullable<typeof queue.data>>(queryKey, rows => rows?.filter(b => b.id !== vote.binId));
       void client.invalidateQueries({ queryKey });
     },
     onSettled: () => { locked.current = false; },
@@ -35,7 +32,7 @@ export function DiscoverVoting({ userId }: { userId: string }) {
     if (!bin || locked.current || mutation.isPending) return;
     locked.current = true;
     setNotice('');
-    mutation.mutate(decision);
+    mutation.mutate({ binId: bin.id, decision });
   }
   function start(event: PointerEvent<HTMLElement>) {
     if (!event.isPrimary || event.button !== 0 || mutation.isPending) return;
