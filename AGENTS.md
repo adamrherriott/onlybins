@@ -34,3 +34,4 @@ use the editor.
 - Keep demo fixtures and eligibility/upload checks in a browser-safe shared module so their rules can be tested independently.
 - Use top-level content routes with route-specific head metadata; add gated account and privileged flows only in the approved backend stage.
 - Recover stale route-chunk failures in the shared error boundary with a session-guarded document reload; ordinary router retries reuse the obsolete manifest and cannot repair a missing chunk.
+- Discover voting uses authenticated server functions and a security-invoker unvoted queue; database uniqueness and approval checks remain authoritative across retries, tabs and direct API calls.
