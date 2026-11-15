@@ -302,6 +302,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      discover_unvoted: {
+        Args: never
+        Returns: {
+          caption: string | null
+          category: Database["public"]["Enums"]["bin_category"]
+          city: string
+          country: string
+          created_at: string
+          id: string
+          image_path: string
+          moderation_status: Database["public"]["Enums"]["moderation_status"]
+          owner_id: string
+          title: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "bins"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
