@@ -36,3 +36,4 @@ use the editor.
 - Recover stale route-chunk failures in the shared error boundary with a session-guarded document reload; ordinary router retries reuse the obsolete manifest and cannot repair a missing chunk.
 - Discover voting uses authenticated server functions and a security-invoker unvoted queue; database uniqueness and approval checks remain authoritative across retries, tabs and direct API calls.
 - Discover card motion uses compositor transforms and pointer axis-locking; advance the queue only after both the exit animation and vote save finish, returning the same card on failure.
+- Binboard uses a server-only aggregate RPC and a public server function that projects only approved bin details and totals; raw votes stay private, and UTC period selection is stored in the URL.
