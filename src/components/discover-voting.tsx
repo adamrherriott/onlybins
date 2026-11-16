@@ -31,6 +31,7 @@ export function DiscoverVoting({ userId }: { userId: string }) {
   }, () => {
     client.setQueryData<NonNullable<typeof queue.data>>(queryKey, rows => rows?.filter(b => b.id !== bin?.id));
     void client.invalidateQueries({ queryKey });
+    void client.invalidateQueries({ queryKey: ['binboard'] });
   }, bin?.id);
   if (queue.isPending) return <Loading label="Finding your next bin…" />;
   if (queue.isError) return <ErrorState message={friendlyError(queue.error)} onRetry={() => void queue.refetch()} />;

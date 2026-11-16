@@ -248,6 +248,13 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 .rank-row h3 { font-size: 22px; }
 .rank-row p { font-size: 12px; color: var(--muted-foreground); margin-top: 5px; }
 .rank-number { font-family: var(--font-display); font-size: 28px; }
+.binboard-row { grid-template-columns: 42px 80px minmax(0,1fr) 100px; }
+.binboard-row:hover { background: var(--accent); }
+.binboard-row h2 { font-size: 22px; overflow-wrap: anywhere; }
+.binboard-loves { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.binboard-loves > span { flex-basis: 100%; text-align: right; font-size: 12px; color: var(--muted-foreground); }
+.rank-photo-placeholder { width: 80px; height: 90px; border-radius: 12px; background: var(--muted); display: grid; place-items: center; }
+@media(max-width: 767px) { .binboard-row { grid-template-columns: 22px 55px minmax(0,1fr) 64px; } .binboard-row h2 { font-size: 18px; } .rank-photo-placeholder { width: 55px; height: 70px; } }
 .profile-header { display: flex; gap: 22px; align-items: center; margin-bottom: 30px; }
 .profile-avatar { width: 88px; height: 88px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-family: var(--font-display); font-size: 33px; }
 .profile-stats { display: flex; gap: 55px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 25px 0; margin-bottom: 35px; }
