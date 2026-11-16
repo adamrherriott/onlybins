@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Heart, MapPin, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,14 +8,18 @@ import { binboardPeriods, parseBinboardPeriod } from '@/lib/binboard';
 import { binboardQueryOptions } from '@/lib/binboard-query';
 
 export const Route = createFileRoute('/binboard')({
-  validateSearch: (search: Record<string, unknown>) => ({ period: parseBinboardPeriod(search.period) }),
+  validateSearch: (search: Record<string, unknown>) => ({ period: parseBinboardPeriod(search['period']) }),
   loaderDeps: ({ search }) => ({ period: search.period }),
   loader: async ({ context, deps }) => { await context.queryClient.ensureQueryData(binboardQueryOptions(deps.period)); },
   head: () => pageHead('The Binboard', 'The world’s most-loved bins. Weekly, monthly, yearly and all-time OnlyBins rankings.'),
   pendingComponent: () => <Loading label="Finding the most-loved bins…" />,
-  errorComponent: ({ error, reset }) => <ErrorState message={friendlyError(error)} onRetry={reset} />,
+  errorComponent: BinboardError,
   component: Binboard,
 });
+function BinboardError({ error }: { error: Error }) {
+  const router = useRouter();
+  return <ErrorState message={friendlyError(error)} onRetry={() => void router.invalidate()} />;
+}
 function Binboard() {
   const { period } = Route.useSearch();
   const navigate = Route.useNavigate();
