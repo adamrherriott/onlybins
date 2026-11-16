@@ -1,6 +1,6 @@
 # OnlyBins
 
-- [ ] Discover drag: live finger/mouse tracking, tilt, snap-back, shared vote exits, save-failure recovery and phone gesture checks.
+- [x] Discover drag: live finger/mouse tracking, tilt, snap-back, shared vote exits and save-failure recovery; phone-emulated slow/reversing/short/both-direction gestures, vertical scrolling, mouse drag and simulated save timing/failure checks passed. Real signed-in vote checks remain blocked below.
 
 - [x] Stage 1: Brand, navigation, Discover, Upload, Binboard and My OnlyBins with labelled demo content and local interface state; mobile/desktop checks and seven tests passed.
 - [ ] Stage 2: Authentication, unique usernames, persistent profiles, real uploads, database storage and administrator moderation — schema/security plan approved; blocked until the existing external Supabase project is connected in Settings → General → External Supabase. Then verify RLS and explain secure first-administrator setup. Do not implement voting, leaderboards or sharing.
