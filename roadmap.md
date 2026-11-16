@@ -1,5 +1,7 @@
 # OnlyBins
 
+- [ ] Real Binboard: weekly/monthly/yearly/all-time UTC Love totals, deterministic ties, public aggregates, photos/links and empty states; verify privacy and ranking rules.
+
 - [x] Discover drag: live finger/mouse tracking, tilt, snap-back, shared vote exits and save-failure recovery; phone-emulated slow/reversing/short/both-direction gestures, vertical scrolling, mouse drag and simulated save timing/failure checks passed. Real signed-in vote checks remain blocked below.
 
 - [x] Stage 1: Brand, navigation, Discover, Upload, Binboard and My OnlyBins with labelled demo content and local interface state; mobile/desktop checks and seven tests passed.
