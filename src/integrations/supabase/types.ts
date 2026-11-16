@@ -302,6 +302,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      binboard_loves: {
+        Args: { _period?: string }
+        Returns: {
+          bin_id: string
+          city: string
+          country: string
+          image_path: string
+          love_count: number
+          rank: number
+          title: string
+        }[]
+      }
       discover_unvoted: {
         Args: never
         Returns: {
