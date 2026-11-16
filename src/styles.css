@@ -262,7 +262,8 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 .empty-state p { color: var(--muted-foreground); font-size: 14px; }
 .photo-enter { animation: photo-enter 0.35s ease-out; }
 .voting-feed { width: 100%; max-width: 440px; margin: auto; }
-.voting-card { cursor: grab; user-select: none; }
+.voting-stage { overflow: clip; margin: -24px; padding: 24px; }
+.voting-card { cursor: grab; user-select: none; will-change: transform; touch-action: pan-y; }
 .voting-card:active { cursor: grabbing; }
 .voting-card:focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
 .voting-card .photo-info h2 { overflow-wrap: anywhere; }

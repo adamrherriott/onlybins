@@ -5,7 +5,7 @@ type Gesture = { id: number; x: number; y: number; dx: number; dy: number; axis:
 const pose = (x: number) => `translate3d(${x}px, 0, 0) rotate(${Math.max(-12, Math.min(12, x / 22))}deg)`;
 
 /** Pointer movement writes only a compositor transform, never React state. */
-export function useSwipeCard(onVote: (decision: VoteDecision) => Promise<void>, cardId?: string) {
+export function useSwipeCard(onVote: (decision: VoteDecision) => Promise<void>, onSaved: () => void, cardId?: string) {
   const cardRef = useRef<HTMLElement | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const animation = useRef<Animation | null>(null);
@@ -50,6 +50,7 @@ export function useSwipeCard(onVote: (decision: VoteDecision) => Promise<void>, 
     try {
       // Neither a fast response nor a slow connection reveals the next card early.
       await Promise.all([exit, onVote(decision)]);
+      if (alive.current) onSaved();
     } catch {
       await animateTo(0, 240);
     } finally {
