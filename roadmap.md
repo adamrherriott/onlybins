@@ -1,6 +1,6 @@
 # OnlyBins
 
-- [ ] Real Binboard: weekly/monthly/yearly/all-time UTC Love totals, deterministic ties, public aggregates, photos/links and empty states; verify privacy and ranking rules.
+- [x] Real Binboard: weekly/monthly/yearly/all-time UTC Love totals, deterministic ties and public aggregates; rollback-only scoring/privacy checks, public filters/refresh, ranked photos/detail links, empty-state and mobile checks passed.
 
 - [x] Discover drag: live finger/mouse tracking, tilt, snap-back, shared vote exits and save-failure recovery; phone-emulated slow/reversing/short/both-direction gestures, vertical scrolling, mouse drag and simulated save timing/failure checks passed. Real signed-in vote checks remain blocked below.
 
