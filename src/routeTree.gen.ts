@@ -18,6 +18,7 @@ import { Route as AuthenticatedModerationRouteImport } from './routes/_authentic
 import { Route as AuthenticatedMyOnlybinsRouteImport } from './routes/_authenticated/my-onlybins'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as BinIdRouteImport } from './routes/bin.$id'
+import { Route as ApiPublicBinPhotoIdRouteImport } from './routes/api/public/bin-photo.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -63,6 +64,11 @@ const BinIdRoute = BinIdRouteImport.update({
   path: '/bin/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicBinPhotoIdRoute = ApiPublicBinPhotoIdRouteImport.update({
+  id: '/api/public/bin-photo/$id',
+  path: '/api/public/bin-photo/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/_authenticated/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/my-onlybins'
     | '/upload'
     | '/bin/$id'
+    | '/api/public/bin-photo/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/my-onlybins'
     | '/upload'
     | '/bin/$id'
+    | '/api/public/bin-photo/$id'
   id:
     | '__root__'
     | '/'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/_authenticated/my-onlybins'
     | '/_authenticated/upload'
     | '/bin/$id'
+    | '/api/public/bin-photo/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -137,6 +149,7 @@ export interface RootRouteChildren {
   BinboardRoute: typeof BinboardRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   BinIdRoute: typeof BinIdRoute
+  ApiPublicBinPhotoIdRoute: typeof ApiPublicBinPhotoIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -204,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BinIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/bin-photo/$id': {
+      id: '/api/public/bin-photo/$id'
+      path: '/api/public/bin-photo/$id'
+      fullPath: '/api/public/bin-photo/$id'
+      preLoaderRoute: typeof ApiPublicBinPhotoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -229,6 +249,7 @@ const rootRouteChildren: RootRouteChildren = {
   BinboardRoute: BinboardRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   BinIdRoute: BinIdRoute,
+  ApiPublicBinPhotoIdRoute: ApiPublicBinPhotoIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
