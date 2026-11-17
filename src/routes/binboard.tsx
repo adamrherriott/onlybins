@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
+import { createFileRoute, Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Heart, MapPin, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ export const Route = createFileRoute('/binboard')({
   errorComponent: BinboardError,
   component: Binboard,
 });
-function BinboardError({ error }: { error: Error }) {
+function BinboardError({ error }: ErrorComponentProps) {
   const router = useRouter();
   return <ErrorState message={friendlyError(error)} onRetry={() => void router.invalidate()} />;
 }
