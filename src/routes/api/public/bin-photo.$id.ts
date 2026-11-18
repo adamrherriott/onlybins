@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 
 export const Route = createFileRoute('/api/public/bin-photo/$id')({
-  server: { handlers: { GET: async ({ params }) => {
+  server: { handlers: { GET: async ({ params, request }) => {
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
     if (!z.string().uuid().safeParse(params.id).success) return new Response(null, { status: 404, headers });
     try {
@@ -11,13 +11,16 @@ export const Route = createFileRoute('/api/public/bin-photo/$id')({
       const bin = await readApprovedBin(client, params.id);
       if (!bin) return new Response(null, { status: 404, headers });
       const storage = client.storage.from('bin-images');
-      // Transform when the existing storage plan supports it; original uploads are already capped at 2000px.
-      let photo = await storage.download(bin.image_path, { transform: { width: 1200, height: 630, resize: 'contain', quality: 80 } });
-      if (photo.error) photo = await storage.download(bin.image_path);
+      const photo = await storage.download(bin.image_path);
       if (photo.error || !photo.data) return new Response(null, { status: 404, headers });
+      let body = photo.data;
+      if (new URL(request.url).searchParams.get('full') !== '1') {
+        const { previewPhoto } = await import('@/lib/preview-photo.server');
+        body = await previewPhoto(body);
+      }
       // Check again after the storage fetch, covering moderation changes during download.
       if (!await readApprovedBin(client, params.id)) return new Response(null, { status: 404, headers });
-      return new Response(photo.data, { headers: { ...headers, 'Content-Type': photo.data.type || 'image/webp' } });
+      return new Response(body, { headers: { ...headers, 'Content-Type': body.type || 'image/webp' } });
     } catch {
       return new Response(null, { status: 503, headers });
     }

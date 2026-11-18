@@ -37,3 +37,6 @@ use the editor.
 - Discover voting uses authenticated server functions and a security-invoker unvoted queue; database uniqueness and approval checks remain authoritative across retries, tabs and direct API calls.
 - Discover card motion uses compositor transforms and pointer axis-locking; advance the queue only after both the exit animation and vote save finish, returning the same card on failure.
 - Binboard uses a server-only aggregate RPC and a public server function that projects only approved bin details and totals; raw votes stay private, and UTC period selection is stored in the URL.
+- Public bin details use anonymous RLS-scoped SSR reads; social photo URLs recheck approval without caching or signed-URL redirects, while owner/admin-only details remain client-scoped to prevent private metadata leaks.
+- Downloadable bin cards are rendered in browser canvas using CSS theme tokens and fitted text; native link sharing stays independent of image generation failures.
+- Social photos are bounded, proportion-preserving JPEG renditions processed with Worker-compatible Photon WASM; detail photos and downloadable cards request the same approval-checked original.

@@ -1,6 +1,6 @@
 # OnlyBins
 
-- [ ] Approved-bin sharing: public copy/share links, square PNG downloads, approval-checked photos and initial-HTML social previews; verify public flows and failure recovery.
+- [x] Approved-bin sharing: signed-out copy/share links, 1080px square PNG downloads, approval-checked originals and small JPEG social photos; initial-HTML titles/photos, real hidden-bin denial, phone layout and download-failure/link recovery verified. Device share-sheet payload tested; physical device sheet and live messaging previews await publishing.
 
 - [x] Real Binboard: weekly/monthly/yearly/all-time UTC Love totals, deterministic ties and public aggregates; rollback-only scoring/privacy checks, public filters/refresh, ranked photos/detail links, empty-state and mobile checks passed.
 

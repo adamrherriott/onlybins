@@ -2,7 +2,7 @@ import { containRect, wrapText } from '@/lib/bin-sharing';
 
 type CardBin = { id: string; title: string; city?: string | null; country?: string | null };
 export async function generateBinCard(bin: CardBin): Promise<Blob> {
-  const response = await fetch(`/api/public/bin-photo/${encodeURIComponent(bin.id)}`, { cache: 'no-store' });
+  const response = await fetch(`/api/public/bin-photo/${encodeURIComponent(bin.id)}?full=1`, { cache: 'no-store' });
   if (!response.ok) throw new Error('Photo unavailable');
   const bitmap = await createImageBitmap(await response.blob());
   try {
