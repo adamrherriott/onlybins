@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Heart, MapPin, RefreshCw, X } from 'lucide-react';
@@ -11,6 +11,7 @@ import { useSwipeCard } from '@/hooks/use-swipe-card';
 import { getVotingQueue, submitVote } from '@/lib/voting.functions';
 
 export function DiscoverVoting({ userId }: { userId: string }) {
+  const navigate = useNavigate();
   const fetchQueue = useServerFn(getVotingQueue);
   const saveVote = useServerFn(submitVote);
   const client = useQueryClient();
@@ -41,8 +42,8 @@ export function DiscoverVoting({ userId }: { userId: string }) {
     const decision = keyDecision(event.key);
     if (decision) { event.preventDefault(); void swipe.decide(decision); }
   }}>
-    <div className="voting-stage"><article ref={swipe.cardRef} key={bin.id} className="photo-card voting-card" tabIndex={0} aria-label={`${bin.title}, ${bin.city}, ${bin.country}`} {...swipe.handlers}>
-      {bin.imageUrl ? <Link to="/bin/$id" params={{ id: bin.id }} aria-label={`View ${bin.title}`} className="absolute inset-0" style={{ pointerEvents: 'auto' }} onClick={event => { if (swipe.busy) event.preventDefault(); }}><img className="h-full w-full object-cover" src={bin.imageUrl} alt={bin.title} draggable={false} style={{ pointerEvents: 'auto' }} /></Link> : <div className="photo-unavailable">Photo unavailable</div>}
+    <div className="voting-stage"><article ref={swipe.cardRef} key={bin.id} className="photo-card voting-card" tabIndex={0} aria-label={`${bin.title}, ${bin.city}, ${bin.country}. Tap to view bin.`} {...swipe.handlers} onClick={() => { if (!swipe.busy) void navigate({ to: '/bin/$id', params: { id: bin.id } }); }} onKeyDown={event => { if (event.key === 'Enter' && !swipe.busy) { event.preventDefault(); void navigate({ to: '/bin/$id', params: { id: bin.id } }); } }}>
+      {bin.imageUrl ? <img src={bin.imageUrl} alt={bin.title} draggable={false} /> : <div className="photo-unavailable">Photo unavailable</div>}
       <div className="photo-top"><span className="category-pill">{categoryLabel(bin.category)}</span></div>
       <div className="photo-info"><h2>{bin.title}</h2><p className="flex items-center gap-1"><MapPin size={14} /> {bin.city}, {bin.country}</p>{bin.caption && <p className="caption">{bin.caption}</p>}<p className="submitter">{bin.username ? `@${bin.username}` : 'OnlyBins member'}</p></div>
     </article></div>

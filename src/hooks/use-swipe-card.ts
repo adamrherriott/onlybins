@@ -66,6 +66,7 @@ export function useSwipeCard(onVote: (decision: VoteDecision) => Promise<void>, 
     animation.current?.cancel();
     event.currentTarget.style.transform = pose(0);
     gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, axis: 'pending' };
+    event.currentTarget.setPointerCapture(event.pointerId);
   }
   function move(event: PointerEvent<HTMLElement>) {
     const g = gesture.current;
@@ -75,7 +76,6 @@ export function useSwipeCard(onVote: (decision: VoteDecision) => Promise<void>, 
     if (Math.max(Math.abs(g.dx), Math.abs(g.dy)) >= 8) dragged.current = true;
     if (g.axis === 'pending' && Math.max(Math.abs(g.dx), Math.abs(g.dy)) >= 6) {
       g.axis = Math.abs(g.dx) > Math.abs(g.dy) * 1.3 ? 'horizontal' : 'vertical';
-      if (g.axis === 'horizontal') event.currentTarget.setPointerCapture(event.pointerId);
     }
     if (g.axis !== 'horizontal') return;
     event.currentTarget.style.transform = pose(g.dx);
