@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useQuery, useSuspenseQuery, queryOptions } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery, queryOptions } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, MapPin } from 'lucide-react';
+import { ArrowLeft, Heart, MapPin, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Loading, StatusPill } from '@/components/onlybins';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,6 +11,8 @@ import { categoryLabel, friendlyError, pageHead } from '@/lib/bins';
 import { getPublicBin } from '@/lib/public-bin.functions';
 import { publicBinUrl, publicBinPhotoUrl, isShareableBin } from '@/lib/bin-sharing';
 import { BinSharing } from '@/components/bin-sharing';
+import { submitVote } from '@/lib/voting.functions';
+import { useServerFn } from '@tanstack/react-start';
 
 const publicBinQuery = (id: string) => queryOptions({ queryKey: ['public-bin', id], queryFn: () => getPublicBin({ data: { id } }), staleTime: 0 });
 export const Route = createFileRoute('/bin/$id')({
@@ -51,6 +53,41 @@ function BinDetail() {
   const bin = publicBin ? { ...publicBin, imageUrl: `/api/public/bin-photo/${encodeURIComponent(publicBin.id)}?full=1` } : user ? q.data : null;
   if (!bin) return <div className="empty-state"><h2>This bin has moved on.</h2><Button asChild><Link to="/">Back to Discover</Link></Button></div>;
   return <div className="form-layout"><Button variant="ghost" asChild className="mb-5"><Link to="/"><ArrowLeft /> Back to Discover</Link></Button><div className="grid md:grid-cols-2 gap-8 items-start">{bin.imageUrl && <img src={bin.imageUrl} alt={bin.title} className="w-full rounded-2xl" />}<div className="min-w-0"><StatusPill status={bin.moderation_status} /><h1 className="text-4xl mt-5 break-words">{bin.title}</h1><p className="flex gap-1 items-center text-sm text-muted-foreground mt-3"><MapPin size={15} />{[bin.city, bin.country].filter(Boolean).join(', ')}</p><p className="text-sm mt-5">{categoryLabel(bin.category)}</p><p className="mt-5 leading-relaxed break-words">{bin.caption}</p>{bin.username && <p className="text-sm text-muted-foreground mt-5">Submitted by @{bin.username}</p>}
+    {bin.moderation_status === 'approved' && user && <BinVote key={`${bin.id}:${user.id}`} binId={bin.id} userId={user.id} />}
     {isShareableBin(bin) && <BinSharing key={bin.id} bin={bin} />}
     {user && bin.moderation_status === 'approved' && <form onSubmit={report} className="mt-6"><label className="field full">Report this bin<input required minLength={3} maxLength={300} value={reason} onChange={e => setReason(e.target.value)} placeholder="What’s wrong?" /></label><Button type="submit" variant="outline" className="mt-2">Send report</Button><p role="status" className="text-sm mt-2">{msg}</p></form>}</div></div></div>;
+}
+
+function BinVote({ binId, userId }: { binId: string; userId: string }) {
+  const client = useQueryClient();
+  const saveVote = useServerFn(submitVote);
+  const queryKey = ['my-vote', binId, userId];
+  const vote = useQuery({
+    queryKey,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('votes').select('decision').eq('bin_id', binId).eq('voter_id', userId).maybeSingle();
+      if (error) throw error;
+      return data?.decision ?? null;
+    },
+    staleTime: 0,
+  });
+  const mutation = useMutation({
+    mutationFn: (decision: 'love' | 'pass') => saveVote({ data: { binId, decision } }),
+    onSuccess: (result, decision) => {
+      if (result.status === 'saved') client.setQueryData(queryKey, decision);
+      else void client.invalidateQueries({ queryKey });
+      void client.invalidateQueries({ queryKey: ['discover-voting', userId] });
+      void client.invalidateQueries({ queryKey: ['binboard'] });
+      void client.invalidateQueries({ queryKey: ['binfluencers'] });
+    },
+  });
+
+  return <section className="mt-6" aria-label="Your vote">
+    {vote.isPending ? <p className="text-sm text-muted-foreground" role="status">Checking your vote…</p>
+      : vote.isError ? <div role="alert"><p className="text-sm">Couldn’t check your vote: {friendlyError(vote.error)}</p><Button variant="outline" onClick={() => void vote.refetch()} className="mt-2">Try again</Button></div>
+      : vote.data ? <p className="text-sm text-muted-foreground" role="status">You’ve already voted on this bin — you {vote.data === 'love' ? 'loved it' : 'passed on it'}.</p>
+      : <><p className="text-sm font-medium mb-3">What do you think of this bin?</p><div className="flex flex-wrap gap-3"><Button variant="pass" disabled={mutation.isPending} onClick={() => mutation.mutate('pass')}><X /> Pass</Button><Button variant="love" disabled={mutation.isPending} onClick={() => mutation.mutate('love')}><Heart /> Love</Button></div></>}
+    {mutation.isPending && <p role="status" className="text-sm mt-2">Saving your vote…</p>}
+    {mutation.isError && <p role="alert" className="text-sm mt-2">{friendlyError(mutation.error)}</p>}
+  </section>;
 }
