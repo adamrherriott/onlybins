@@ -3,18 +3,23 @@ import type { BinboardPeriod } from './binboard';
 export const binfluencersSorts = [
   { value: 'loves', label: 'Most loved' },
   { value: 'bins', label: 'Most bins' },
+  { value: 'shared', label: 'Love Shared' },
+  { value: 'lover', label: 'Bin Lover' },
 ] as const;
 export type BinfluencersSort = (typeof binfluencersSorts)[number]['value'];
 export type BinfluencerCandidate = {
   id: string;
   username: string;
+  avatarPath?: string;
   binCount: number;
   loveCount: number;
+  votedLoveCount: number;
+  votedPassCount: number;
 };
-export type BinfluencerRow = Omit<BinfluencerCandidate, 'id'> & { rank: number };
+export type BinfluencerRow = Omit<BinfluencerCandidate, 'id'> & { rank: number; score: number };
 
 export function parseBinfluencersSort(value: unknown): BinfluencersSort {
-  return value === 'bins' ? 'bins' : 'loves';
+  return value === 'bins' || value === 'shared' || value === 'lover' ? value : 'loves';
 }
 
 export function binfluencersWindow(period: BinboardPeriod, now = new Date()) {
@@ -27,11 +32,27 @@ export function binfluencersWindow(period: BinboardPeriod, now = new Date()) {
 }
 
 export function rankBinfluencers(candidates: BinfluencerCandidate[], sort: BinfluencersSort): BinfluencerRow[] {
-  const primary = sort === 'bins' ? 'binCount' : 'loveCount';
-  const secondary = sort === 'bins' ? 'loveCount' : 'binCount';
-  return candidates
-    .filter(row => row[primary] > 0)
-    .sort((a, b) => b[primary] - a[primary] || b[secondary] - a[secondary] || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const value = (row: BinfluencerCandidate) => {
+    switch (sort) {
+      case 'bins': return row.binCount;
+      case 'shared': return row.votedLoveCount + row.votedPassCount;
+      case 'lover': return 2 * row.binCount + row.votedLoveCount + row.votedPassCount;
+      default: return row.loveCount;
+    }
+  };
+  return candidates.filter(row => value(row) > 0)
+    .sort((a, b) => value(b) - value(a) || a.username.localeCompare(b.username) || a.id.localeCompare(b.id))
     .slice(0, 100)
-    .map((row, index) => ({ rank: index + 1, username: row.username, binCount: row.binCount, loveCount: row.loveCount }));
+    .map((row, index, rows) => ({
+      rank: index > 0 && value(row) === value(rows[index - 1]!)
+        ? rows.slice(0, index).findIndex(previous => value(previous) === value(row)) + 1
+        : index + 1,
+      username: row.username,
+      binCount: row.binCount,
+      loveCount: row.loveCount,
+      votedLoveCount: row.votedLoveCount,
+      votedPassCount: row.votedPassCount,
+      score: 2 * row.binCount + row.votedLoveCount + row.votedPassCount,
+      ...(row.avatarPath ? { avatarPath: row.avatarPath } : {}),
+    }));
 }

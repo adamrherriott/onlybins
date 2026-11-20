@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const getBinfluencers = createServerFn({ method: 'GET' })
   .inputValidator((input: unknown) => z.object({
     period: z.enum(['weekly', 'monthly', 'yearly', 'all']),
-    sort: z.enum(['loves', 'bins']),
+    sort: z.enum(['loves', 'bins', 'shared', 'lover']),
   }).strict().parse(input))
   .handler(async ({ data }) => {
     try {
