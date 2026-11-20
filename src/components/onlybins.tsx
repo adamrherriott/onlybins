@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
-import { Compass, Camera, Trophy, UserRound, Trash2, ShieldCheck, LogOut, LogIn, Loader2 } from 'lucide-react';
+import { Compass, Camera, Trophy, Crown, UserRound, Trash2, ShieldCheck, LogOut, LogIn, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 
-const links = [{ to: '/', label: 'Discover', icon: Compass }, { to: '/upload', label: 'Upload', icon: Camera }, { to: '/binboard', label: 'The Binboard', icon: Trophy }, { to: '/my-onlybins', label: 'My OnlyBins', icon: UserRound }] as const;
+const links = [{ to: '/', label: 'Discover', icon: Compass }, { to: '/upload', label: 'Upload', icon: Camera }, { to: '/binboard', label: 'The Binboard', icon: Trophy }, { to: '/binfluencers', label: 'Binfluencers', icon: Crown }, { to: '/my-onlybins', label: 'My OnlyBins', icon: UserRound }] as const;
 function Navigation({ mobile = false }: { mobile?: boolean }) {
   const pathname = useLocation({ select: location => location.pathname });
   const { isAdmin } = useAuth();
@@ -14,7 +14,7 @@ function Account() {
   const { user, ready, profile, signOut, isAdmin } = useAuth();
   if (!ready) return <Loader2 className="animate-spin text-muted-foreground" aria-label="Checking sign-in" />;
   if (!user) return <Button asChild size="sm" className="rounded-full"><Link to="/auth" ><LogIn /> Sign in</Link></Button>;
-  return <div className="flex items-center gap-2">{isAdmin && <Button asChild variant="ghost" size="icon" className="md:hidden rounded-full" aria-label="Moderation"><Link to="/moderation"><ShieldCheck /></Link></Button>}<Link to="/my-onlybins" className="text-sm font-semibold hidden sm:inline">@{profile?.username ?? '…'}</Link><Button variant="ghost" size="icon" className="rounded-full bg-accent" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}><LogOut /></Button></div>;
+  return <div className="flex items-center gap-2">{isAdmin && <Button asChild variant="ghost" size="icon" className="mobile-moderation-link rounded-full" aria-label="Moderation"><Link to="/moderation"><ShieldCheck /></Link></Button>}<Link to="/my-onlybins" className="text-sm font-semibold hidden sm:inline">@{profile?.username ?? '…'}</Link><Button variant="ghost" size="icon" className="rounded-full bg-accent" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}><LogOut /></Button></div>;
 }
 export function AppShell({ children }: { children: ReactNode }) {
   return <><header className="app-header"><div className="header-inner"><Link to="/" className="brand" aria-label="OnlyBins home"><span className="brand-icon"><Trash2 strokeWidth={2.2} /></span><span>Only<span>Bins</span></span></Link><Navigation /><Account /></div></header><main className="main-content">{children}<footer className="app-footer"><span>Some bins deserve to be seen.</span><span>OnlyBins · Snap it. Rate it. Love it.</span></footer></main><Navigation mobile /></>;
