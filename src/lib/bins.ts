@@ -4,6 +4,9 @@ export const categories = [
   { value: 'general_waste', label: 'General waste' },
   { value: 'food_waste', label: 'Food waste' },
   { value: 'multi_stream', label: 'Multi-stream' },
+  { value: 'bin_stores', label: 'Bin stores' },
+  { value: 'reverse_vending_machines', label: 'Reverse Vending Machines (RVMs)' },
+  { value: 'bin_truck', label: 'Bin Truck' },
   { value: 'unusual_other', label: 'Unusual / Other' },
 ] as const;
 export type CategoryValue = (typeof categories)[number]['value'];
