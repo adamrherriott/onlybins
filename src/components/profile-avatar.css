@@ -1,0 +1,73 @@
+.onlybins-user-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.onlybins-user-avatar > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.onlybins-user-avatar-large {
+  width: 96px;
+  height: 96px;
+  font-size: 32px;
+}
+
+.profile-photo-panel {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 28px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.profile-photo-details {
+  min-width: 0;
+}
+
+.profile-photo-details h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.profile-photo-details p {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.profile-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+@media (max-width: 479px) {
+  .profile-photo-panel {
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .onlybins-user-avatar-large {
+    width: 64px;
+    height: 64px;
+    font-size: 24px;
+  }
+}
