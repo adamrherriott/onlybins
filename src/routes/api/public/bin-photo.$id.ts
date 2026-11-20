@@ -13,11 +13,7 @@ export const Route = createFileRoute('/api/public/bin-photo/$id')({
       const storage = client.storage.from('bin-images');
       const photo = await storage.download(bin.image_path);
       if (photo.error || !photo.data) return new Response(null, { status: 404, headers });
-      let body = photo.data;
-      if (new URL(request.url).searchParams.get('full') !== '1') {
-        const { previewPhoto } = await import('@/lib/preview-photo.server');
-        body = await previewPhoto(body);
-      }
+      const body = photo.data;
       // Check again after the storage fetch, covering moderation changes during download.
       if (!await readApprovedBin(client, params.id)) return new Response(null, { status: 404, headers });
       return new Response(body, { headers: { ...headers, 'Content-Type': body.type || 'image/webp' } });
