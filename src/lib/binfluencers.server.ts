@@ -79,6 +79,7 @@ export async function readBinfluencers(client: Client, period: BinboardPeriod, s
   const startMs = window.startAt ? Date.parse(window.startAt) : -Infinity;
   const uploads = new Map<string, number>();
   const lovesReceived = new Map<string, number>();
+  const passesReceived = new Map<string, number>();
   const lovesShared = new Map<string, number>();
   const passesShared = new Map<string, number>();
 
@@ -94,6 +95,7 @@ export async function readBinfluencers(client: Client, period: BinboardPeriod, s
       lovesReceived.set(bin.owner_id, (lovesReceived.get(bin.owner_id) ?? 0) + 1);
       lovesShared.set(vote.voter_id, (lovesShared.get(vote.voter_id) ?? 0) + 1);
     } else {
+      passesReceived.set(bin.owner_id, (passesReceived.get(bin.owner_id) ?? 0) + 1);
       passesShared.set(vote.voter_id, (passesShared.get(vote.voter_id) ?? 0) + 1);
     }
   }
@@ -103,7 +105,8 @@ export async function readBinfluencers(client: Client, period: BinboardPeriod, s
     const profile = names.get(id);
     if (!profile) return [];
     return [{ id, username: profile.username, binCount: uploads.get(id) ?? 0,
-      loveCount: lovesReceived.get(id) ?? 0, votedLoveCount: lovesShared.get(id) ?? 0,
+      loveCount: lovesReceived.get(id) ?? 0, passCount: passesReceived.get(id) ?? 0,
+      votedLoveCount: lovesShared.get(id) ?? 0,
       votedPassCount: passesShared.get(id) ?? 0,
       ...(profile.avatarPath ? { avatarPath: profile.avatarPath } : {}),
     }];

@@ -1,10 +1,10 @@
 import type { BinboardPeriod } from './binboard';
 
 export const binfluencersSorts = [
+  { value: 'lover', label: 'Bin Lover' },
+  { value: 'shared', label: 'Love Shared' },
   { value: 'loves', label: 'Most loved' },
   { value: 'bins', label: 'Most bins' },
-  { value: 'shared', label: 'Love Shared' },
-  { value: 'lover', label: 'Bin Lover' },
 ] as const;
 export type BinfluencersSort = (typeof binfluencersSorts)[number]['value'];
 export type BinfluencerCandidate = {
@@ -13,6 +13,7 @@ export type BinfluencerCandidate = {
   avatarPath?: string;
   binCount: number;
   loveCount: number;
+  passCount: number;
   votedLoveCount: number;
   votedPassCount: number;
 };
@@ -36,11 +37,13 @@ export function rankBinfluencers(candidates: BinfluencerCandidate[], sort: Binfl
     switch (sort) {
       case 'bins': return row.binCount;
       case 'shared': return row.votedLoveCount + row.votedPassCount;
-      case 'lover': return 2 * row.binCount + row.votedLoveCount + row.votedPassCount;
+      case 'lover': return 2 * row.binCount + row.votedLoveCount + row.votedPassCount + row.loveCount - row.passCount;
       default: return row.loveCount;
     }
   };
-  return candidates.filter(row => value(row) > 0)
+  return candidates.filter(row => sort === 'lover'
+    ? row.binCount + row.votedLoveCount + row.votedPassCount + row.loveCount + row.passCount > 0
+    : value(row) > 0)
     .sort((a, b) => value(b) - value(a) || a.username.localeCompare(b.username) || a.id.localeCompare(b.id))
     .slice(0, 100)
     .map((row, index, rows) => ({
@@ -50,9 +53,10 @@ export function rankBinfluencers(candidates: BinfluencerCandidate[], sort: Binfl
       username: row.username,
       binCount: row.binCount,
       loveCount: row.loveCount,
+      passCount: row.passCount,
       votedLoveCount: row.votedLoveCount,
       votedPassCount: row.votedPassCount,
-      score: 2 * row.binCount + row.votedLoveCount + row.votedPassCount,
+      score: 2 * row.binCount + row.votedLoveCount + row.votedPassCount + row.loveCount - row.passCount,
       ...(row.avatarPath ? { avatarPath: row.avatarPath } : {}),
     }));
 }

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { binfluencersWindow, parseBinfluencersSort, rankBinfluencers, type BinfluencerCandidate } from '../lib/binfluencers';
 
-const alice: BinfluencerCandidate = { id: 'a', username: 'alice', binCount: 1, loveCount: 4, votedLoveCount: 2, votedPassCount: 1 };
-const bob: BinfluencerCandidate = { id: 'b', username: 'bob', binCount: 0, loveCount: 0, votedLoveCount: 1, votedPassCount: 2 };
-const carol: BinfluencerCandidate = { id: 'c', username: 'carol', binCount: 2, loveCount: 0, votedLoveCount: 0, votedPassCount: 0 };
+const alice: BinfluencerCandidate = { id: 'a', username: 'alice', binCount: 1, loveCount: 4, passCount: 1, votedLoveCount: 2, votedPassCount: 1 };
+const bob: BinfluencerCandidate = { id: 'b', username: 'bob', binCount: 0, loveCount: 0, passCount: 0, votedLoveCount: 1, votedPassCount: 2 };
+const carol: BinfluencerCandidate = { id: 'c', username: 'carol', binCount: 2, loveCount: 0, passCount: 1, votedLoveCount: 0, votedPassCount: 0 };
 
 describe('Binfluencers ranking', () => {
   it('uses UTC calendar windows, beginning weeks on Monday', () => {
@@ -22,8 +22,12 @@ describe('Binfluencers ranking', () => {
   it('credits uploads twice and votes once on Bin Lover', () => {
     const rows = rankBinfluencers([alice, bob, carol], 'lover');
     assert.deepEqual(rows.map(row => [row.username, row.score, row.rank]), [
-      ['alice', 5, 1], ['carol', 4, 2], ['bob', 3, 3],
+      ['alice', 8, 1], ['bob', 3, 2], ['carol', 3, 2],
     ]);
+  });
+  it('keeps active users visible even when received Passes make their score negative', () => {
+    const rows = rankBinfluencers([{ ...carol, passCount: 8 }], 'lover');
+    assert.equal(rows[0]?.score, -4);
   });
   it('does not break ties with another category and uses stable alphabetical display', () => {
     const rows = rankBinfluencers([bob, alice, carol], 'shared');

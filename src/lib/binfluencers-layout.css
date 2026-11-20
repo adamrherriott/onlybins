@@ -1,0 +1,10 @@
+.binfluencer-row--lover {
+  grid-template-columns: 42px minmax(0, 1fr) repeat(3, 90px);
+}
+
+@media (max-width: 767px) {
+  .binfluencer-row--lover {
+    grid-template-columns: 22px minmax(0, 1fr) repeat(3, 48px);
+    gap: 8px;
+  }
+}

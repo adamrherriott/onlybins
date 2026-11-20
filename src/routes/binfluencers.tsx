@@ -8,6 +8,7 @@ import { friendlyError, pageHead } from '@/lib/bins';
 import { binboardPeriods, parseBinboardPeriod } from '@/lib/binboard';
 import { binfluencersSorts, parseBinfluencersSort, type BinfluencersSort } from '@/lib/binfluencers';
 import { binfluencersQueryOptions } from '@/lib/binfluencers-query';
+import '@/lib/binfluencers-layout.css';
 
 export const Route = createFileRoute('/binfluencers')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -32,7 +33,7 @@ const descriptions: Record<BinfluencersSort, string> = {
   loves: 'Ranks users by the Loves their approved bins received during this period. Older bins can still earn new Loves.',
   bins: 'Ranks users by the bins they uploaded during this period that are currently approved.',
   shared: 'Ranks users by the bins they voted on during this period. Loves and Passes both count.',
-  lover: 'Ranks users by their participation score during this period: 2 points per approved bin uploaded, plus 1 point per bin voted on.',
+  lover: 'Ranks users by their participation score during this period: 2 points per approved bin uploaded, 1 point per bin voted on, plus 1 for each Love received and minus 1 for each Pass received.',
 };
 
 function Binfluencers() {
@@ -65,7 +66,7 @@ function Binfluencers() {
       {people.length ? (
         <ol className="binfluencers-list" aria-label={binfluencersSorts.find(option => option.value === sort)?.label}>
           {people.map(person => (
-            <li key={person.username} className="binfluencer-row">
+            <li key={person.username} className={`binfluencer-row${sort === 'lover' ? ' binfluencer-row--lover' : ''}`}>
               <span className="rank-number" aria-label={'Rank ' + person.rank}>{person.rank}</span>
               <div className="binfluencer-user">
                 <ProfileAvatar username={person.username} path={person.avatarPath} />
