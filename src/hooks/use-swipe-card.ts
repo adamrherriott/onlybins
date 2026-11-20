@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { swipeDecision, type VoteDecision } from '@/lib/voting';
 
 type Gesture = { id: number; x: number; y: number; dx: number; dy: number; axis: 'pending' | 'horizontal' | 'vertical' };
@@ -11,6 +11,7 @@ export function useSwipeCard(onVote: (decision: VoteDecision) => Promise<void>, 
   const animation = useRef<Animation | null>(null);
   const locked = useRef(false);
   const alive = useRef(true);
+  const dragged = useRef(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -61,18 +62,20 @@ export function useSwipeCard(onVote: (decision: VoteDecision) => Promise<void>, 
 
   function start(event: PointerEvent<HTMLElement>) {
     if (locked.current || !event.isPrimary || event.button !== 0) return;
+    dragged.current = false;
     animation.current?.cancel();
     event.currentTarget.style.transform = pose(0);
     gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, axis: 'pending' };
-    event.currentTarget.setPointerCapture(event.pointerId);
   }
   function move(event: PointerEvent<HTMLElement>) {
     const g = gesture.current;
     if (!g || g.id !== event.pointerId || locked.current) return;
     g.dx = event.clientX - g.x;
     g.dy = event.clientY - g.y;
+    if (Math.max(Math.abs(g.dx), Math.abs(g.dy)) >= 8) dragged.current = true;
     if (g.axis === 'pending' && Math.max(Math.abs(g.dx), Math.abs(g.dy)) >= 6) {
       g.axis = Math.abs(g.dx) > Math.abs(g.dy) * 1.3 ? 'horizontal' : 'vertical';
+      if (g.axis === 'horizontal') event.currentTarget.setPointerCapture(event.pointerId);
     }
     if (g.axis !== 'horizontal') return;
     event.currentTarget.style.transform = pose(g.dx);
@@ -91,5 +94,11 @@ export function useSwipeCard(onVote: (decision: VoteDecision) => Promise<void>, 
     gesture.current = null;
     void animateTo(0, 220);
   }
-  return { cardRef, busy, decide, handlers: { onPointerDown: start, onPointerMove: move, onPointerUp: end, onPointerCancel: cancel, onLostPointerCapture: cancel } };
+  function clickCapture(event: MouseEvent<HTMLElement>) {
+    if (!dragged.current && !locked.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dragged.current = false;
+  }
+  return { cardRef, busy, decide, handlers: { onPointerDown: start, onPointerMove: move, onPointerUp: end, onPointerCancel: cancel, onLostPointerCapture: cancel, onClickCapture: clickCapture } };
 }

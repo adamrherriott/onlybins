@@ -42,7 +42,7 @@ export function DiscoverVoting({ userId }: { userId: string }) {
     if (decision) { event.preventDefault(); void swipe.decide(decision); }
   }}>
     <div className="voting-stage"><article ref={swipe.cardRef} key={bin.id} className="photo-card voting-card" tabIndex={0} aria-label={`${bin.title}, ${bin.city}, ${bin.country}`} {...swipe.handlers}>
-      {bin.imageUrl ? <img src={bin.imageUrl} alt={bin.title} draggable={false} /> : <div className="photo-unavailable">Photo unavailable</div>}
+      {bin.imageUrl ? <Link to="/bin/$id" params={{ id: bin.id }} aria-label={`View ${bin.title}`} className="absolute inset-0" style={{ pointerEvents: 'auto' }} onClick={event => { if (swipe.busy) event.preventDefault(); }}><img className="h-full w-full object-cover" src={bin.imageUrl} alt={bin.title} draggable={false} style={{ pointerEvents: 'auto' }} /></Link> : <div className="photo-unavailable">Photo unavailable</div>}
       <div className="photo-top"><span className="category-pill">{categoryLabel(bin.category)}</span></div>
       <div className="photo-info"><h2>{bin.title}</h2><p className="flex items-center gap-1"><MapPin size={14} /> {bin.city}, {bin.country}</p>{bin.caption && <p className="caption">{bin.caption}</p>}<p className="submitter">{bin.username ? `@${bin.username}` : 'OnlyBins member'}</p></div>
     </article></div>
