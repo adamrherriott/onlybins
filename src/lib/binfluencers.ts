@@ -8,6 +8,7 @@ export type BinfluencersSort = (typeof binfluencersSorts)[number]['value'];
 export type BinfluencerCandidate = {
   id: string;
   username: string;
+  avatarPath?: string;
   binCount: number;
   loveCount: number;
 };
@@ -26,12 +27,26 @@ export function binfluencersWindow(period: BinboardPeriod, now = new Date()) {
   return { startAt: period === 'all' ? null : start.toISOString(), asOf: now.toISOString() };
 }
 
-export function rankBinfluencers(candidates: BinfluencerCandidate[], sort: BinfluencersSort): BinfluencerRow[] {
+export function rankBinfluencers(
+  candidates: BinfluencerCandidate[],
+  sort: BinfluencersSort,
+): BinfluencerRow[] {
   const primary = sort === 'bins' ? 'binCount' : 'loveCount';
   const secondary = sort === 'bins' ? 'loveCount' : 'binCount';
   return candidates
-    .filter(row => row[primary] > 0)
-    .sort((a, b) => b[primary] - a[primary] || b[secondary] - a[secondary] || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .filter((row) => row[primary] > 0)
+    .sort(
+      (a, b) =>
+        b[primary] - a[primary] ||
+        b[secondary] - a[secondary] ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    )
     .slice(0, 100)
-    .map((row, index) => ({ rank: index + 1, username: row.username, binCount: row.binCount, loveCount: row.loveCount }));
+    .map((row, index) => ({
+      rank: index + 1,
+      username: row.username,
+      binCount: row.binCount,
+      loveCount: row.loveCount,
+      ...(row.avatarPath ? { avatarPath: row.avatarPath } : {}),
+    }));
 }

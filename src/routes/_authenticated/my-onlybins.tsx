@@ -1,26 +1,211 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Loading, PageHeading, StatusPill } from '@/components/onlybins';
+import { ProfileAvatar } from '@/components/profile-avatar';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth, type Profile } from '@/hooks/use-auth';
 import { listOwn } from '@/lib/bins-api';
 import { categoryLabel, friendlyError, pageHead } from '@/lib/bins';
+import { prepareAvatarImage, removeAvatar, replaceAvatar } from '@/lib/avatars';
 
-export const Route = createFileRoute('/_authenticated/my-onlybins')({ head: () => pageHead('My OnlyBins', 'Your profile and your submitted bins.'), component: Mine });
+export const Route = createFileRoute('/_authenticated/my-onlybins')({
+  head: () => pageHead('My OnlyBins', 'Your profile and your submitted bins.'),
+  component: Mine,
+});
+
 function Mine() {
   const { user, profile } = useAuth();
+  return <MineAccount key={user?.id ?? 'signed-out'} userId={user?.id ?? null} profile={profile} />;
+}
+
+type PhotoAction = { kind: 'upload'; file: File } | { kind: 'remove' };
+
+function MineAccount({ userId, profile }: { userId: string | null; profile: Profile | null }) {
   const qc = useQueryClient();
-  const bins = useQuery({ queryKey: ['own-bins', user?.id], enabled: !!user, queryFn: () => listOwn(user!.id) });
+  const photoInput = useRef<HTMLInputElement>(null);
+  const bins = useQuery({
+    queryKey: ['own-bins', userId],
+    enabled: !!userId,
+    queryFn: () => listOwn(userId!),
+  });
   const [display, setDisplay] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
-  const saveProfile = useMutation({ mutationFn: async () => { const { error } = await supabase.from('profiles').update({ display_name: (display ?? '').trim() || null }).eq('id', user!.id); if (error) throw error; }, onSuccess: () => { setMsg('Profile saved.'); void qc.invalidateQueries({ queryKey: ['profile'] }); }, onError: e => setMsg(friendlyError(e)) });
-  const remove = useMutation({ mutationFn: async (b: { id: string; image_path: string }) => { const { error } = await supabase.from('bins').delete().eq('id', b.id); if (error) throw error; await supabase.storage.from('bin-images').remove([b.image_path]); }, onSuccess: () => { setMsg('Bin deleted.'); void qc.invalidateQueries({ queryKey: ['own-bins'] }); }, onError: e => setMsg(friendlyError(e)) });
-  return <div className="form-layout"><PageHeading title={profile?.display_name || `@${profile?.username ?? ''}`} subtitle={profile ? `@${profile.username} · joined ${new Date(profile.created_at).toLocaleDateString()}` : 'Loading profile…'} />
-    <div className="form-grid"><label className="field full">Display name<input maxLength={50} value={display ?? profile?.display_name ?? ''} onChange={e => setDisplay(e.target.value)} /></label></div>
-    <div className="form-actions"><Button onClick={() => saveProfile.mutate()} disabled={saveProfile.isPending}>{saveProfile.isPending ? 'Saving…' : 'Save profile'}</Button></div>
-    <p role="status" className="text-sm mt-3">{msg}</p><div className="side-rule" /><h2 className="text-2xl mb-4">Your bins</h2>
-    {bins.isPending ? <Loading /> : bins.isError ? <ErrorState message={friendlyError(bins.error)} onRetry={() => void bins.refetch()} /> : !bins.data.length ? <div className="empty-state"><p>No bins yet.</p><Button asChild><Link to="/upload">Upload your first bin</Link></Button></div> :
-      bins.data.map(b => <div key={b.id} className="rank-row">{b.imageUrl && <img src={b.imageUrl} alt={b.title} />}<div><h3>{b.title}</h3><p>{b.city}, {b.country} · {categoryLabel(b.category)}</p><StatusPill status={b.moderation_status} /></div><Button variant="outline" disabled={remove.isPending} onClick={() => { if (confirm('Delete this bin?')) remove.mutate(b); }}>Delete</Button></div>)}</div>;
+  const [photoMsg, setPhotoMsg] = useState('');
+
+  const photo = useMutation({
+    mutationFn: async (action: PhotoAction) => {
+      if (!userId || !profile) throw new Error('Wait for your profile to load, then try again.');
+      setPhotoMsg('');
+      if (action.kind === 'remove') return removeAvatar(supabase, userId, profile.avatar_url);
+      const image = await prepareAvatarImage(action.file);
+      return replaceAvatar(supabase, userId, profile.avatar_url, image);
+    },
+    onSuccess: (path, action) => {
+      qc.setQueryData<Profile | null>(['profile', userId], (current) =>
+        current ? { ...current, avatar_url: path } : current,
+      );
+      void qc.invalidateQueries({ queryKey: ['profile', userId] });
+      void qc.invalidateQueries({ queryKey: ['binfluencers'] });
+      setPhotoMsg(action.kind === 'remove' ? 'Profile picture removed.' : 'Profile picture saved.');
+    },
+    onError: (error) =>
+      setPhotoMsg(
+        error instanceof Error
+          ? error.message
+          : 'Your profile picture could not be saved. Try again.',
+      ),
+  });
+
+  const saveProfile = useMutation({
+    mutationFn: async () => {
+      if (!userId || !profile) throw new Error('Your profile is still loading.');
+      const { error } = await supabase
+        .from('profiles')
+        .update({ display_name: (display ?? profile.display_name ?? '').trim() || null })
+        .eq('id', userId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setMsg('Profile saved.');
+      void qc.invalidateQueries({ queryKey: ['profile', userId] });
+    },
+    onError: (error) => setMsg(friendlyError(error)),
+  });
+  const remove = useMutation({
+    mutationFn: async (bin: { id: string; image_path: string }) => {
+      const { error } = await supabase.from('bins').delete().eq('id', bin.id);
+      if (error) throw error;
+      await supabase.storage.from('bin-images').remove([bin.image_path]);
+    },
+    onSuccess: () => {
+      setMsg('Bin deleted.');
+      void qc.invalidateQueries({ queryKey: ['own-bins'] });
+    },
+    onError: (error) => setMsg(friendlyError(error)),
+  });
+
+  const photoBusy = photo.isPending;
+  const hasPhoto = !!profile?.avatar_url;
+  return (
+    <div className="form-layout">
+      <PageHeading
+        title={profile?.display_name || `@${profile?.username ?? ''}`}
+        subtitle={
+          profile
+            ? `@${profile.username} · joined ${new Date(profile.created_at).toLocaleDateString()}`
+            : 'Loading profile…'
+        }
+      />
+      <section
+        className="profile-photo-panel"
+        aria-labelledby="profile-photo-title"
+        aria-busy={photoBusy}
+      >
+        <ProfileAvatar username={profile?.username ?? ''} path={profile?.avatar_url} large />
+        <div className="profile-photo-details">
+          <h2 id="profile-photo-title">Profile picture</h2>
+          <p id="profile-photo-help">
+            JPG, PNG or WebP, up to 10 MB. We crop the centre to a square. Your picture can appear
+            beside your username on Binfluencers.
+          </p>
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+            aria-label="Upload profile picture"
+            aria-describedby="profile-photo-help"
+            disabled={photoBusy || !profile}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (file) photo.mutate({ kind: 'upload', file });
+            }}
+          />
+          <div className="profile-photo-actions">
+            <Button
+              type="button"
+              disabled={photoBusy || !profile}
+              onClick={() => photoInput.current?.click()}
+            >
+              {photoBusy && photo.variables?.kind === 'upload'
+                ? 'Uploading…'
+                : hasPhoto
+                  ? 'Change picture'
+                  : 'Upload picture'}
+            </Button>
+            {hasPhoto && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={photoBusy}
+                onClick={() => photo.mutate({ kind: 'remove' })}
+              >
+                {photoBusy && photo.variables?.kind === 'remove' ? 'Removing…' : 'Remove picture'}
+              </Button>
+            )}
+          </div>
+          <p role="status" aria-live="polite">
+            {photoMsg || (photoBusy ? 'Saving your profile picture…' : '')}
+          </p>
+        </div>
+      </section>
+      <div className="form-grid">
+        <label className="field full">
+          Display name
+          <input
+            maxLength={50}
+            value={display ?? profile?.display_name ?? ''}
+            onChange={(event) => setDisplay(event.target.value)}
+          />
+        </label>
+      </div>
+      <div className="form-actions">
+        <Button onClick={() => saveProfile.mutate()} disabled={saveProfile.isPending || !profile}>
+          {saveProfile.isPending ? 'Saving…' : 'Save profile'}
+        </Button>
+      </div>
+      <p role="status" className="text-sm mt-3">
+        {msg}
+      </p>
+      <div className="side-rule" />
+      <h2 className="text-2xl mb-4">Your bins</h2>
+      {bins.isPending ? (
+        <Loading />
+      ) : bins.isError ? (
+        <ErrorState message={friendlyError(bins.error)} onRetry={() => void bins.refetch()} />
+      ) : !bins.data.length ? (
+        <div className="empty-state">
+          <p>No bins yet.</p>
+          <Button asChild>
+            <Link to="/upload">Upload your first bin</Link>
+          </Button>
+        </div>
+      ) : (
+        bins.data.map((bin) => (
+          <div key={bin.id} className="rank-row">
+            {bin.imageUrl && <img src={bin.imageUrl} alt={bin.title} />}
+            <div>
+              <h3>{bin.title}</h3>
+              <p>
+                {bin.city}, {bin.country} · {categoryLabel(bin.category)}
+              </p>
+              <StatusPill status={bin.moderation_status} />
+            </div>
+            <Button
+              variant="outline"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (confirm('Delete this bin?')) remove.mutate(bin);
+              }}
+            >
+              Delete
+            </Button>
+          </div>
+        ))
+      )}
+    </div>
+  );
 }
