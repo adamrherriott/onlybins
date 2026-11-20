@@ -4,6 +4,7 @@ type CardBin = {
   id: string;
   title: string;
   caption?: string | null;
+  username?: string | null;
   city?: string | null;
   country?: string | null;
   loveCount?: number;
@@ -41,24 +42,25 @@ function fittedLines(
 function drawBrandIcon(ctx: CanvasRenderingContext2D) {
   ctx.save();
   ctx.translate(70, 70);
-  ctx.rotate(-0.13);
+  ctx.rotate(-8 * Math.PI / 180);
   ctx.fillStyle = pink;
   ctx.beginPath();
-  ctx.roundRect(-23, -23, 46, 46, 12);
+  ctx.roundRect(-23, -25, 46, 50, 14);
   ctx.fill();
+  // Match the app header's Lucide Trash2 icon (24px viewBox, 2.2px stroke).
+  ctx.scale(1.25, 1.25);
+  ctx.translate(-12, -12);
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.2;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-10, -10); ctx.lineTo(10, -10);
-  ctx.moveTo(-6, -14); ctx.lineTo(6, -14);
-  ctx.moveTo(-8, -6); ctx.lineTo(-6, 12);
-  ctx.quadraticCurveTo(0, 16, 7, 12);
-  ctx.lineTo(9, -6);
-  ctx.moveTo(-3, -3); ctx.lineTo(-2, 8);
-  ctx.moveTo(3, -3); ctx.lineTo(2, 8);
-  ctx.stroke();
+  for (const path of [
+    'M10 11v6',
+    'M14 11v6',
+    'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6',
+    'M3 6h18',
+    'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+  ]) ctx.stroke(new Path2D(path));
   ctx.restore();
 }
 
@@ -99,14 +101,6 @@ export async function generateBinCard(bin: CardBin): Promise<Blob> {
     ctx.fillStyle = pink;
     ctx.fillText('Bins', 112 + ctx.measureText('Only').width, 86);
 
-    // Contain the full approved photo so that portrait images do not lose the bin.
-    ctx.fillStyle = '#f3eaf3';
-    ctx.fillRect(40, 122, 1000, 530);
-    const photo = containRect(bitmap.width, bitmap.height, 1000, 530);
-    ctx.drawImage(bitmap, 40 + photo.x, 122 + photo.y, photo.width, photo.height);
-    ctx.fillStyle = pink;
-    ctx.fillRect(40, 652, 1000, 12);
-
     let titleSize = 46;
     let titleLines: string[] = [];
     do {
@@ -121,28 +115,50 @@ export async function generateBinCard(bin: CardBin): Promise<Blob> {
       while (last && ctx.measureText(`${last}…`).width > 1000) last = last.slice(0, -1);
       titleLines[1] = `${last.trimEnd()}…`;
     }
-    ctx.fillStyle = ink;
-    titleLines.forEach((line, i) => ctx.fillText(line, 40, 715 + i * 50));
+    const caption = bin.caption?.trim();
+    const captionLayout = caption ? fittedLines(ctx, caption, 940, 3, 27, 23, '400') : null;
+    // Give short captions more photo space, while reserving room for longer text.
+    const photoHeight = Math.max(470, 590 - (titleLines.length - 1) * 45 - ((captionLayout?.lines.length ?? 1) - 1) * 30);
+    ctx.fillStyle = '#f3eaf3';
+    ctx.fillRect(40, 122, 1000, photoHeight);
+    const photo = containRect(bitmap.width, bitmap.height, 1000, photoHeight);
+    ctx.drawImage(bitmap, 40 + photo.x, 122 + photo.y, photo.width, photo.height);
+    ctx.fillStyle = pink;
+    ctx.fillRect(40, 122 + photoHeight, 1000, 12);
 
+    const titleY = 122 + photoHeight + 55;
+    ctx.font = `500 ${titleSize}px Fredoka`;
+    ctx.fillStyle = ink;
+    titleLines.forEach((line, i) => ctx.fillText(line, 40, titleY + i * 48));
+    const titleBottom = titleY + (titleLines.length - 1) * 48;
+
+    const username = bin.username?.trim();
+    const usernameY = titleBottom + 40;
+    if (username) {
+      const fitted = fittedLines(ctx, `by @${username.replace(/^@/, '')}`, 1000, 1, 25, 19, '700');
+      ctx.fillStyle = ink;
+      ctx.fillText(fitted.lines[0], 44, usernameY);
+    }
     const location = [bin.city, bin.country].filter(Boolean).join(', ');
+    const locationY = username ? usernameY + 36 : titleBottom + 47;
     if (location) {
       const fitted = fittedLines(ctx, location, 1000, 1, 25, 21, '400');
       ctx.fillStyle = muted;
-      ctx.fillText(fitted.lines[0], 44, 800);
+      ctx.fillText(fitted.lines[0], 44, locationY);
     }
 
-    const caption = bin.caption?.trim();
-    if (caption) {
+    if (captionLayout) {
+      const panelTop = (location ? locationY : username ? usernameY : titleBottom) + 24;
+      const panelHeight = 42 + captionLayout.lines.length * 34;
       ctx.fillStyle = '#ffe0e9';
       ctx.beginPath();
-      ctx.roundRect(40, 826, 1000, 130, 22);
+      ctx.roundRect(40, panelTop, 1000, panelHeight, 22);
       ctx.fill();
       ctx.fillStyle = pink;
-      ctx.fillRect(40, 848, 8, 86);
-      const fitted = fittedLines(ctx, caption, 940, 3, 27, 23, '400');
-      ctx.font = `400 ${fitted.size}px "DM Sans"`;
+      ctx.fillRect(40, panelTop + 20, 8, panelHeight - 40);
+      ctx.font = `400 ${captionLayout.size}px "DM Sans"`;
       ctx.fillStyle = ink;
-      fitted.lines.forEach((line, i) => ctx.fillText(line, 68, 860 + i * 34));
+      captionLayout.lines.forEach((line, i) => ctx.fillText(line, 68, panelTop + 42 + i * 34));
     }
 
     ctx.strokeStyle = '#eed9e5';
