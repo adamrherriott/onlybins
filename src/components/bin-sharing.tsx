@@ -8,6 +8,7 @@ type ShareableBin = {
   id: string;
   title: string;
   caption?: string | null;
+  username?: string | null;
   city?: string | null;
   country?: string | null;
   loveCount?: number;
