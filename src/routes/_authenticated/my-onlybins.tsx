@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { ErrorState, Loading, PageHeading, StatusPill } from '@/components/onlybins';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { supabase } from '@/integrations/supabase/client';
@@ -98,6 +99,25 @@ function MineAccount({ userId, profile }: { userId: string | null; profile: Prof
             : 'Loading profile…'
         }
       />
+      <section aria-labelledby="support-onlybins-title" className="mb-4">
+        <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="support-onlybins-title" className="font-semibold">
+              Help keep OnlyBins rolling <span aria-hidden="true">🗑️</span>
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              OnlyBins is free and always will be. The servers, unfortunately, haven’t agreed to that
+              arrangement. If you enjoy the app, a small tip helps cover the running costs.
+            </p>
+          </div>
+          <Button asChild variant="outline" className="shrink-0">
+            <a href="https://ko-fi.com/onlybins" target="_blank" rel="noopener noreferrer">
+              Buy us some bin bags
+              <span className="sr-only"> (opens Ko-fi in a new tab)</span>
+            </a>
+          </Button>
+        </Card>
+      </section>
       <section
         className="profile-photo-panel"
         aria-labelledby="profile-photo-title"
