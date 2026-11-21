@@ -3,8 +3,8 @@ import { publicBinUrl, publicBinPhotoUrl, isShareableBin, containRect, wrapText 
 
 describe('approved bin sharing', () => {
   it('uses the published specific-bin URL without preview tokens', () => {
-    expect(publicBinUrl('abc')).toBe('https://onlybins.lovable.app/bin/abc');
-    expect(publicBinPhotoUrl('abc')).toBe('https://onlybins.lovable.app/api/public/bin-photo/abc');
+    expect(publicBinUrl('abc')).toBe('https://onlybins.app/bin/abc');
+    expect(publicBinPhotoUrl('abc')).toBe('https://onlybins.app/api/public/bin-photo/abc');
   });
   it('only shares approved bins', () => {
     expect(isShareableBin({ moderation_status: 'approved' })).toBe(true);

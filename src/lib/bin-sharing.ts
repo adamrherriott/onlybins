@@ -1,4 +1,4 @@
-export const PUBLIC_APP_URL = 'https://onlybins.lovable.app';
+export const PUBLIC_APP_URL = 'https://onlybins.app';
 export function publicBinUrl(id: string) { return `${PUBLIC_APP_URL}/bin/${encodeURIComponent(id)}`; }
 export function publicBinPhotoUrl(id: string) { return `${PUBLIC_APP_URL}/api/public/bin-photo/${encodeURIComponent(id)}`; }
 export function isShareableBin(bin: { moderation_status: string } | null | undefined) { return bin?.moderation_status === 'approved'; }
