@@ -20,7 +20,7 @@ export type BinfluencerCandidate = {
 export type BinfluencerRow = Omit<BinfluencerCandidate, 'id'> & { rank: number; score: number };
 
 export function parseBinfluencersSort(value: unknown): BinfluencersSort {
-  return value === 'bins' || value === 'shared' || value === 'lover' ? value : 'loves';
+  return binfluencersSorts.find(option => option.value === value)?.value ?? 'lover';
 }
 
 export function binfluencersWindow(period: BinboardPeriod, now = new Date()) {

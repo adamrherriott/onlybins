@@ -35,9 +35,12 @@ describe('Binfluencers ranking', () => {
     assert.deepEqual(rankBinfluencers([bob, alice, carol], 'bins').map(row => [row.username, row.rank]), [['carol', 1], ['alice', 2]]);
     assert.deepEqual(rankBinfluencers([bob, alice, carol], 'loves').map(row => row.username), ['alice']);
   });
-  it('recognises new URL categories and safely defaults invalid values', () => {
+  it('honours explicit URL categories and defaults to Bin Lover', () => {
+    assert.equal(parseBinfluencersSort('bins'), 'bins');
+    assert.equal(parseBinfluencersSort('loves'), 'loves');
     assert.equal(parseBinfluencersSort('shared'), 'shared');
     assert.equal(parseBinfluencersSort('lover'), 'lover');
-    assert.equal(parseBinfluencersSort('unknown'), 'loves');
+    assert.equal(parseBinfluencersSort(undefined), 'lover');
+    assert.equal(parseBinfluencersSort('unknown'), 'lover');
   });
 });
