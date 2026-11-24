@@ -1,0 +1,5 @@
+{
+  // Nitro merges this source configuration into its generated Worker config.
+  // Branch builds use Workers Previews; bindings and secrets remain separate.
+  "previews": {}
+}
