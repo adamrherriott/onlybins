@@ -1,5 +1,14 @@
+// Non-secret connection settings. Store the service-role key as an encrypted secret.
 {
-  // Nitro merges this source configuration into its generated Worker config.
-  // Branch builds use Workers Previews; bindings and secrets remain separate.
-  "previews": {}
+  "name": "onlybins",
+  "vars": {
+    "SUPABASE_URL": "https://hzlfivmhavnaglxtnzcp.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_k8p7f5u0EPk8eKA1qrDX4g_pCjebRHa"
+  },
+  "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://hzlfivmhavnaglxtnzcp.supabase.co",
+      "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_k8p7f5u0EPk8eKA1qrDX4g_pCjebRHa"
+    }
+  }
 }
