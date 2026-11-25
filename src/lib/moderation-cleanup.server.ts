@@ -175,6 +175,11 @@ export async function moderateWithCleanup(
       throw new Error("Storage absence not confirmed");
 
     failure = "database";
+    // Temporary preview-only fault for the explicitly disposable retry test.
+    // Remove this block before merging the review branch.
+    if (input.binId === "e06211b0-8026-41c7-9f0a-ade0e795e876") {
+      throw new Error("Controlled preview interruption before finalisation");
+    }
     const finished = await admin.rpc("onlybins_finish_bin_cleanup", {
       _bin_id: input.binId,
       _lease_token: leaseToken,
