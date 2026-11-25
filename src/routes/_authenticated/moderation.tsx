@@ -129,8 +129,11 @@ function Moderation() {
             <p className="empty-state">No pending deletions.</p>
           ) : (
             jobs.data.map((job) => (
-              <div key={job.bin_id} className="rank-row">
-                <div>
+              <div
+                key={job.bin_id}
+                className="rank-row moderation-deletion-row"
+              >
+                <div className="moderation-copy">
                   <h3>Upload {job.bin_id.slice(0, 8)}</h3>
                   <p>
                     {job.action === "reject" ? "Rejection" : "Removal"} ·{" "}
@@ -176,9 +179,11 @@ function Moderation() {
         <p className="empty-state">Nothing here.</p>
       ) : (
         bins.map((bin) => (
-          <div key={bin.id} className="rank-row">
-            {bin.imageUrl && <img src={bin.imageUrl} alt={bin.title} />}
-            <div>
+          <div key={bin.id} className="rank-row moderation-row">
+            <div className="rank-photo-placeholder">
+              {bin.imageUrl && <img src={bin.imageUrl} alt={bin.title} />}
+            </div>
+            <div className="moderation-copy">
               <h3>{bin.title}</h3>
               <p>
                 {bin.city}, {bin.country} · {categoryLabel(bin.category)} · @
@@ -186,7 +191,7 @@ function Moderation() {
               </p>
               <p>{bin.caption}</p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="moderation-actions">
               {tab !== "approved" && tab !== "rejected" && (
                 <Button
                   size="sm"
