@@ -1,43 +1,39 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { listByStatus } from "@/lib/bins-api";
+import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
+import { cleanupIsBusy } from "@/lib/moderation-cleanup";
 import {
-  categoryLabel,
-  friendlyError,
-  pageHead,
-  type ModerationStatus,
-} from "@/lib/bins";
-import {
-  cleanupIsBusy,
-  cleanupMessage,
-  type ModerationAction,
-} from "@/lib/moderation-cleanup";
-import {
-  listPendingDeletions,
-  moderateSubmission,
-} from "@/lib/moderation-cleanup.functions";
+  moderationTab,
+  useModerationAction,
+  useModerationJobs,
+} from "@/hooks/use-moderation";
+import type { z } from "zod";
+
+type ModerationSearch = { tab?: z.infer<typeof moderationTab> };
 
 export const Route = createFileRoute("/_authenticated/moderation")({
+  validateSearch: (search: Record<string, unknown>): ModerationSearch => ({
+    tab: moderationTab.safeParse(search.tab).data,
+  }),
   head: () => pageHead("Moderation", "Review OnlyBins submissions."),
   component: Moderation,
 });
 
 function Moderation() {
   const { isAdmin, ready } = useAuth();
-  const qc = useQueryClient();
-  const [tab, setTab] = useState<ModerationStatus | "deletions">("pending");
+  const navigate = useNavigate({ from: Route.fullPath });
+  const { tab = "pending" } = Route.useSearch();
   const [msg, setMsg] = useState("");
-  const jobs = useQuery({
-    queryKey: ["mod-deletions"],
-    enabled: isAdmin,
-    queryFn: () => listPendingDeletions(),
-    refetchInterval: 5000,
-  });
+  const jobs = useModerationJobs(isAdmin);
+  function setTab(next: NonNullable<ModerationSearch["tab"]>) {
+    void navigate({ search: { tab: next } });
+  }
   const q = useQuery({
     queryKey: ["mod", tab],
     enabled: isAdmin && tab !== "deletions",
@@ -57,16 +53,7 @@ function Moderation() {
       return data;
     },
   });
-  const act = useMutation({
-    mutationFn: (data: ModerationAction) => moderateSubmission({ data }),
-    onSuccess: (result) => setMsg(cleanupMessage(result)),
-    onError: (e) => setMsg(friendlyError(e)),
-    // A lost response can still have queued/completed the operation. Refresh
-    // on either outcome, including affected public results and owner lists.
-    onSettled: () => {
-      void qc.invalidateQueries();
-    },
-  });
+  const act = useModerationAction(setMsg, setMsg);
   if (!ready) return <Loading />;
   if (!isAdmin)
     return (
@@ -153,7 +140,7 @@ function Moderation() {
                   size="sm"
                   disabled={disabled || cleanupIsBusy(job, checkedAt)}
                   onClick={() =>
-                    act.mutate({ binId: job.bin_id, action: "retry" })
+                    act.submit({ binId: job.bin_id, action: "retry" })
                   }
                 >
                   Retry deletion
@@ -180,11 +167,26 @@ function Moderation() {
       ) : (
         bins.map((bin) => (
           <div key={bin.id} className="rank-row moderation-row">
-            <div className="rank-photo-placeholder">
-              {bin.imageUrl && <img src={bin.imageUrl} alt={bin.title} />}
-            </div>
+            <Link
+              className="rank-photo-placeholder"
+              to="/bin/$id"
+              params={{ id: bin.id }}
+              search={{ moderation: tab }}
+              aria-label={`Review ${bin.title}`}
+            >
+              {bin.imageUrl && <img src={bin.imageUrl} alt="" />}
+            </Link>
             <div className="moderation-copy">
-              <h3>{bin.title}</h3>
+              <h3>
+                <Link
+                  to="/bin/$id"
+                  params={{ id: bin.id }}
+                  search={{ moderation: tab }}
+                  className="hover:underline"
+                >
+                  {bin.title}
+                </Link>
+              </h3>
               <p>
                 {bin.city}, {bin.country} · {categoryLabel(bin.category)} · @
                 {bin.username}
@@ -197,7 +199,7 @@ function Moderation() {
                   size="sm"
                   disabled={disabled}
                   onClick={() =>
-                    act.mutate({ binId: bin.id, action: "approve" })
+                    act.submit({ binId: bin.id, action: "approve" })
                   }
                 >
                   Approve
@@ -208,14 +210,9 @@ function Moderation() {
                   size="sm"
                   variant="outline"
                   disabled={disabled}
-                  onClick={() => {
-                    if (
-                      confirm(
-                        "Reject this upload and permanently delete its photo and upload record?",
-                      )
-                    )
-                      act.mutate({ binId: bin.id, action: "reject" });
-                  }}
+                  onClick={() =>
+                    act.submit({ binId: bin.id, action: "reject" })
+                  }
                 >
                   {tab === "rejected" ? "Delete rejected upload" : "Reject"}
                 </Button>
@@ -225,7 +222,7 @@ function Moderation() {
                   size="sm"
                   variant="outline"
                   disabled={disabled}
-                  onClick={() => act.mutate({ binId: bin.id, action: "hide" })}
+                  onClick={() => act.submit({ binId: bin.id, action: "hide" })}
                 >
                   Hide
                 </Button>
@@ -238,7 +235,7 @@ function Moderation() {
                   if (
                     confirm("Permanently delete this photo and upload record?")
                   )
-                    act.mutate({ binId: bin.id, action: "remove" });
+                    act.submit({ binId: bin.id, action: "remove" });
                 }}
               >
                 Remove
