@@ -146,7 +146,7 @@ describe("signup declarations and form", () => {
     );
     expect(
       await screen.findByText(
-        "Check your email to confirm your account, then sign in.",
+        "Check your email",
       ),
     ).toBeInTheDocument();
     expect(mocks.signUp).toHaveBeenCalledWith({
@@ -167,8 +167,10 @@ describe("signup declarations and form", () => {
         },
       },
     });
-    for (const check of screen.getAllByRole("checkbox"))
-      expect(check).not.toBeChecked();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+    expect(screen.getByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toHaveValue("");
   });
   it("clears declarations when the signup form is left", () => {
     join();
