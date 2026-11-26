@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeading } from "@/components/onlybins";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const { redirect } = Route.useSearch();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
+  const [mode, setMode] = useState<"in" | "up" | "forgot" | "check-email">("in");
   const [f, setF] = useState({
     email: "",
     password: "",
@@ -43,6 +44,15 @@ function AuthPage() {
   });
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const confirmationHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (mode === "check-email") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      confirmationHeading.current?.focus({ preventScroll: true });
+    }
+  }, [mode]);
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setErr("");
@@ -59,7 +69,8 @@ function AuthPage() {
       } else if (mode === "up") {
         await registerWithLegalAgreement(f, declarations);
         setDeclarations({ terms: false, adult: false });
-        setMsg("Check your email to confirm your account, then sign in.");
+        setF((fields) => ({ ...fields, password: "", username: "", display: "" }));
+        setMode("check-email");
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(f.email, {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -90,6 +101,37 @@ function AuthPage() {
       />
     </label>
   );
+  if (mode === "check-email") {
+    return (
+      <section
+        className="mx-auto grid min-h-[60svh] max-w-sm place-items-center px-5 py-10 text-center"
+        aria-labelledby="signup-confirmation-heading"
+      >
+        <div className="space-y-4">
+          <Mail aria-hidden="true" className="mx-auto size-10 text-primary" />
+          <h1
+            id="signup-confirmation-heading"
+            ref={confirmationHeading}
+            tabIndex={-1}
+            className="text-3xl font-bold focus:outline-none"
+          >
+            Check your email
+          </h1>
+          <p>
+            Thanks for signing up to OnlyBins. Open the link in your confirmation
+            email to verify your account, then come back to sign in.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            If it hasn’t arrived after a few minutes, check your junk folder.
+          </p>
+          <Button type="button" onClick={() => changeMode("in")}>
+            Back to sign in
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div className="form-layout">
       <PageHeading
