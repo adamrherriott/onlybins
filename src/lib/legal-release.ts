@@ -9,12 +9,12 @@ export type LegalRelease = {
   privacySha256: string;
 };
 export const legalRelease: LegalRelease = {
-  status: "draft",
-  id: "onlybins-legal-review-2026-11-26",
-  termsVersion: "1.2-draft",
-  privacyVersion: "1.5-draft",
+  status: "published",
+  id: "onlybins-legal-2026-11-26",
+  termsVersion: "1.2",
+  privacyVersion: "1.5",
   termsSha256:
-    "7486c398f58143f691fe5a8a5bc081ae15c679ee80f29f3e2da085caa8c1e0f5",
+    "279325d17d06df660986f9d8560ea911e2871caf829584069b1d20a87e61b47d",
   privacySha256:
-    "665c59a2ab66582e36ef6fbefa34d227c5d6ee185bc8f9fd58074450ba9f514d",
+    "46be531d69eb6896e944a218eef9b53bef6b70ac9c5b9caab155a42e1df77365",
 };
