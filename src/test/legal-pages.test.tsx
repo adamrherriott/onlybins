@@ -10,7 +10,7 @@ vi.mock("@/components/onlybins", () => ({
 import { LegalDocumentPage } from "@/components/legal-document";
 afterEach(cleanup);
 
-describe("public legal review pages", () => {
+describe("public legal publication pages", () => {
   it("preserves the agreed launch policies rather than an older export", () => {
     const terms = legalDocumentSnapshot("terms");
     const privacy = legalDocumentSnapshot("privacy");
@@ -24,8 +24,13 @@ describe("public legal review pages", () => {
       /\[(OPERATOR|CONFIRM|ADD|INSERT|VERIFY)/,
     );
   });
-  it("ships as draft, with hashes tied to the exact review snapshots", () => {
-    expect(legalRelease.status).toBe("draft");
+  it("ties the publication release to the exact complete document snapshots", () => {
+    expect(legalRelease.status).toBe("published");
+    expect(
+      legalDocumentSnapshot("terms") + legalDocumentSnapshot("privacy"),
+    ).not.toMatch(
+      /Draft for review|\[PUBLICATION DATE\]|Proposed legitimate interests/,
+    );
     expect(
       createHash("sha256").update(legalDocumentSnapshot("terms")).digest("hex"),
     ).toBe(legalRelease.termsSha256);
@@ -36,12 +41,10 @@ describe("public legal review pages", () => {
     ).toBe(legalRelease.privacySha256);
   });
   it.each(["terms", "privacy"] as const)(
-    "renders the entire %s copy including unresolved review fields",
+    "renders the entire %s publication copy",
     (document) => {
       render(<LegalDocumentPage document={document} />);
-      expect(screen.getByLabelText("Draft document")).toHaveTextContent(
-        "Draft for review",
-      );
+      expect(screen.queryByLabelText("Draft document")).not.toBeInTheDocument();
       for (const block of legalDocuments[document].blocks) {
         if (block.type === "table") continue;
         expect(
