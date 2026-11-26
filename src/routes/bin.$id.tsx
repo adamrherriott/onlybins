@@ -1,5 +1,5 @@
 import { AccountAgreementGate } from "@/components/account-agreement";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   useMutation,
   useQuery,
@@ -24,6 +24,15 @@ import {
 import { BinSharing } from "@/components/bin-sharing";
 import { submitVote } from "@/lib/voting.functions";
 import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import type { z } from "zod";
+import {
+  moderationBinTab,
+  useModerationAction,
+  useModerationJobs,
+} from "@/hooks/use-moderation";
+
+type BinSearch = { moderation?: z.infer<typeof moderationBinTab> };
 
 const publicBinQuery = (id: string) =>
   queryOptions({
@@ -32,6 +41,9 @@ const publicBinQuery = (id: string) =>
     staleTime: 0,
   });
 export const Route = createFileRoute("/bin/$id")({
+  validateSearch: (search: Record<string, unknown>): BinSearch => ({
+    moderation: moderationBinTab.safeParse(search.moderation).data,
+  }),
   loader: ({ params, context }) =>
     context.queryClient.fetchQuery(publicBinQuery(params.id)),
   head: ({ loaderData: bin, params }) => {
@@ -69,7 +81,9 @@ export const Route = createFileRoute("/bin/$id")({
 });
 function BinDetail() {
   const { id } = Route.useParams();
-  const { user, ready } = useAuth();
+  const { user, ready, isAdmin } = useAuth();
+  const { moderation } = Route.useSearch();
+  const moderationTab = user && isAdmin ? moderation : undefined;
   const publicQuery = useSuspenseQuery(publicBinQuery(id));
   // Preserve the existing owner/admin view of hidden submissions without exposing them to public loaders or metadata.
   const q = useQuery({
@@ -113,16 +127,28 @@ function BinDetail() {
       <div className="empty-state">
         <h2>This bin has moved on.</h2>
         <Button asChild>
-          <Link to="/">Back to Discover</Link>
+          {moderationTab ? (
+            <Link to="/moderation" search={{ tab: moderationTab }}>
+              Back to moderation
+            </Link>
+          ) : (
+            <Link to="/">Back to Discover</Link>
+          )}
         </Button>
       </div>
     );
   return (
     <div className="form-layout">
       <Button variant="ghost" asChild className="mb-5">
-        <Link to="/">
-          <ArrowLeft /> Back to Discover
-        </Link>
+        {moderationTab ? (
+          <Link to="/moderation" search={{ tab: moderationTab }}>
+            <ArrowLeft /> Back to moderation
+          </Link>
+        ) : (
+          <Link to="/">
+            <ArrowLeft /> Back to Discover
+          </Link>
+        )}
       </Button>
       <div className="grid md:grid-cols-2 gap-8 items-start">
         {bin.imageUrl && (
@@ -145,6 +171,13 @@ function BinDetail() {
             <p className="text-sm text-muted-foreground mt-5">
               Submitted by @{bin.username}
             </p>
+          )}
+          {user && isAdmin && bin.moderation_status === "pending" && (
+            <ProfileModeration
+              key={bin.id}
+              binId={bin.id}
+              tab={moderationTab ?? "pending"}
+            />
           )}
           {bin.moderation_status === "approved" && user && (
             <AccountAgreementGate>
@@ -180,6 +213,77 @@ function BinDetail() {
         </div>
       </div>
     </div>
+  );
+}
+
+function ProfileModeration({
+  binId,
+  tab,
+}: {
+  binId: string;
+  tab: NonNullable<BinSearch["moderation"]>;
+}) {
+  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const jobs = useModerationJobs(true);
+  const action = useModerationAction((message) => {
+    toast(message);
+    void navigate({ to: "/moderation", search: { tab }, replace: true });
+  }, setError);
+  const queued = jobs.data?.some((job) => job.bin_id === binId);
+  const disabled = !jobs.isSuccess || queued || action.isPending;
+
+  return (
+    <section className="mt-6" aria-label="Moderation decision">
+      <div className="flex flex-wrap gap-3">
+        <Button
+          disabled={disabled}
+          onClick={() => action.submit({ binId, action: "approve" })}
+        >
+          Approve
+        </Button>
+        <Button
+          variant="outline"
+          disabled={disabled}
+          onClick={() => action.submit({ binId, action: "reject" })}
+        >
+          Reject
+        </Button>
+      </div>
+      {action.isPending && (
+        <p role="status" className="mt-2 text-sm">
+          Saving decision…
+        </p>
+      )}
+      {queued && (
+        <Link
+          to="/moderation"
+          search={{ tab: "deletions" }}
+          className="mt-2 inline-block text-sm underline"
+        >
+          View pending deletion
+        </Link>
+      )}
+      {jobs.isError && (
+        <div className="mt-2">
+          <p role="alert" className="text-sm">
+            {friendlyError(jobs.error)}
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void jobs.refetch()}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-sm">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
 
