@@ -21,16 +21,21 @@ import { prepareAvatarImage, removeAvatar, replaceAvatar } from "@/lib/avatars";
 
 export const Route = createFileRoute("/_authenticated/my-onlybins")({
   head: () => pageHead("My OnlyBins", "Your profile and your submitted bins."),
+  validateSearch: (search: Record<string, unknown>): { section?: "bins" } =>
+    search.section === "bins" ? { section: "bins" } : {},
   component: Mine,
 });
 
 function Mine() {
   const { user, profile } = useAuth();
+  const { section } = Route.useSearch();
   return (
     <MineAccount
       key={user?.id ?? "signed-out"}
       userId={user?.id ?? null}
       profile={profile}
+      email={user?.email ?? ""}
+      showBins={section === "bins"}
     />
   );
 }
@@ -40,17 +45,16 @@ type PhotoAction = { kind: "upload"; file: File } | { kind: "remove" };
 function MineAccount({
   userId,
   profile,
+  email,
+  showBins,
 }: {
   userId: string | null;
   profile: Profile | null;
+  email: string;
+  showBins: boolean;
 }) {
   const qc = useQueryClient();
   const photoInput = useRef<HTMLInputElement>(null);
-  const bins = useQuery({
-    queryKey: ["own-bins", userId],
-    enabled: !!userId,
-    queryFn: () => listOwn(userId!),
-  });
   const [display, setDisplay] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const [photoMsg, setPhotoMsg] = useState("");
@@ -104,17 +108,24 @@ function MineAccount({
     },
     onError: (error) => setMsg(friendlyError(error)),
   });
-  const remove = useMutation({
-    mutationFn: async (bin: { id: string; image_path: string }) => {
-      const { error } = await supabase.from("bins").delete().eq("id", bin.id);
+  const [newEmail, setNewEmail] = useState("");
+  const emailChange = useMutation({
+    mutationFn: async (address: string) => {
+      const { error } = await supabase.auth.updateUser(
+        { email: address },
+        { emailRedirectTo: window.location.origin },
+      );
       if (error) throw error;
-      await supabase.storage.from("bin-images").remove([bin.image_path]);
     },
-    onSuccess: () => {
-      setMsg("Bin deleted.");
-      void qc.invalidateQueries({ queryKey: ["own-bins"] });
+    onSuccess: () => setNewEmail(""),
+  });
+  const passwordReset = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: new URL("/reset-password", window.location.origin).href,
+      });
+      if (error) throw error;
     },
-    onError: (error) => setMsg(friendlyError(error)),
   });
 
   const photoBusy = photo.isPending;
@@ -132,120 +143,215 @@ function MineAccount({
       <AccountAgreementGate allowRead>
         <span />
       </AccountAgreementGate>
-      <section aria-labelledby="support-onlybins-title" className="mb-4">
-        <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 id="support-onlybins-title" className="font-semibold">
-              Help keep OnlyBins rolling <span aria-hidden="true">🗑️</span>
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              OnlyBins is free and always will be. The servers, unfortunately,
-              haven’t agreed to that arrangement. If you enjoy the app, a small
-              tip helps cover the running costs.
-            </p>
-          </div>
-          <Button asChild variant="outline" className="shrink-0">
-            <a
-              href="https://ko-fi.com/onlybins"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Buy us some bin bags
-              <span className="sr-only"> (opens Ko-fi in a new tab)</span>
-            </a>
-          </Button>
-        </Card>
-      </section>
-      <section
-        className="profile-photo-panel"
-        aria-labelledby="profile-photo-title"
-        aria-busy={photoBusy}
-      >
-        <ProfileAvatar
-          username={profile?.username ?? ""}
-          path={profile?.avatar_url}
-          large
-        />
-        <div className="profile-photo-details">
-          <h2 id="profile-photo-title">Profile picture</h2>
-          <p id="profile-photo-help">
-            JPG, PNG or WebP, up to 10 MB. We crop the centre to a square. Your
-            picture can appear beside your username on Binfluencers.
-          </p>
-          <input
-            ref={photoInput}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            hidden
-            aria-label="Upload profile picture"
-            aria-describedby="profile-photo-help"
-            disabled={photoBusy || !profile}
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = "";
-              if (file) photo.mutate({ kind: "upload", file });
-            }}
-          />
-          <div className="profile-photo-actions">
-            <Button
-              type="button"
-              disabled={photoBusy || !profile}
-              onClick={() => photoInput.current?.click()}
-            >
-              {photoBusy && photo.variables?.kind === "upload"
-                ? "Uploading…"
-                : hasPhoto
-                  ? "Change picture"
-                  : "Upload picture"}
-            </Button>
-            {hasPhoto && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={photoBusy}
-                onClick={() => photo.mutate({ kind: "remove" })}
-              >
-                {photoBusy && photo.variables?.kind === "remove"
-                  ? "Removing…"
-                  : "Remove picture"}
-              </Button>
-            )}
-          </div>
-          <p role="status" aria-live="polite">
-            {photoMsg || (photoBusy ? "Saving your profile picture…" : "")}
-          </p>
-        </div>
-      </section>
-      <div className="form-grid">
-        <label className="field full">
-          Display name
-          <input
-            maxLength={50}
-            value={display ?? profile?.display_name ?? ""}
-            onChange={(event) => setDisplay(event.target.value)}
-          />
-        </label>
-      </div>
-      <div className="form-actions">
-        <Button
-          onClick={() => saveProfile.mutate()}
-          disabled={saveProfile.isPending || !profile}
-        >
-          {saveProfile.isPending ? "Saving…" : "Save profile"}
+      <nav aria-label="My OnlyBins" className="mb-6 flex flex-wrap gap-2">
+        <Button asChild variant={showBins ? "outline" : "default"}>
+          <Link to="/my-onlybins" search={{}} aria-current={showBins ? undefined : "page"}>
+            Account details
+          </Link>
         </Button>
-      </div>
-      <p role="status" className="text-sm mt-3">
-        {msg}
+        <Button asChild variant={showBins ? "default" : "outline"}>
+          <Link to="/my-onlybins" search={{ section: "bins" }} aria-current={showBins ? "page" : undefined}>
+            My Bins
+          </Link>
+        </Button>
+      </nav>
+      {showBins ? (
+        userId && <MyBins userId={userId} />
+      ) : (
+        <div className="space-y-6">
+          <section aria-labelledby="support-onlybins-title" className="mb-4">
+            <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 id="support-onlybins-title" className="font-semibold">
+                  Help keep OnlyBins rolling <span aria-hidden="true">🗑️</span>
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  OnlyBins is free and always will be. The servers, unfortunately,
+                  haven’t agreed to that arrangement. If you enjoy the app, a small
+                  tip helps cover the running costs.
+                </p>
+              </div>
+              <Button asChild variant="outline" className="shrink-0">
+                <a
+                  href="https://ko-fi.com/onlybins"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Buy us some bin bags
+                  <span className="sr-only"> (opens Ko-fi in a new tab)</span>
+                </a>
+              </Button>
+            </Card>
+          </section>
+          <section
+            className="profile-photo-panel"
+            aria-labelledby="profile-photo-title"
+            aria-busy={photoBusy}
+          >
+            <ProfileAvatar
+              username={profile?.username ?? ""}
+              path={profile?.avatar_url}
+              large
+            />
+            <div className="profile-photo-details">
+              <h2 id="profile-photo-title">Profile picture</h2>
+              <p id="profile-photo-help">
+                JPG, PNG or WebP, up to 10 MB. We crop the centre to a square. Your
+                picture can appear beside your username on Binfluencers.
+              </p>
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                aria-label="Upload profile picture"
+                aria-describedby="profile-photo-help"
+                disabled={photoBusy || !profile}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (file) photo.mutate({ kind: "upload", file });
+                }}
+              />
+              <div className="profile-photo-actions">
+                <Button
+                  type="button"
+                  disabled={photoBusy || !profile}
+                  onClick={() => photoInput.current?.click()}
+                >
+                  {photoBusy && photo.variables?.kind === "upload"
+                    ? "Uploading…"
+                    : hasPhoto
+                      ? "Change picture"
+                      : "Upload picture"}
+                </Button>
+                {hasPhoto && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={photoBusy}
+                    onClick={() => photo.mutate({ kind: "remove" })}
+                  >
+                    {photoBusy && photo.variables?.kind === "remove"
+                      ? "Removing…"
+                      : "Remove picture"}
+                  </Button>
+                )}
+              </div>
+              <p role="status" aria-live="polite">
+                {photoMsg || (photoBusy ? "Saving your profile picture…" : "")}
+              </p>
+            </div>
+          </section>
+          <div className="form-grid">
+            <label className="field full">
+              Display name
+              <input
+                maxLength={50}
+                value={display ?? profile?.display_name ?? ""}
+                onChange={(event) => setDisplay(event.target.value)}
+              />
+            </label>
+          </div>
+          <div className="form-actions">
+            <Button
+              onClick={() => saveProfile.mutate()}
+              disabled={saveProfile.isPending || !profile}
+            >
+              {saveProfile.isPending ? "Saving…" : "Save profile"}
+            </Button>
+          </div>
+          <p role="status" className="text-sm mt-3">
+            {msg}
+          </p>
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              emailChange.mutate(newEmail.trim());
+            }}
+          >
+            <h2 className="text-xl font-semibold">Email address</h2>
+            <p className="text-sm">Current email: {email || "Unavailable"}</p>
+            <label className="field full">
+              New email address
+              <input
+                type="email"
+                autoComplete="email"
+                required
+                value={newEmail}
+                onChange={(event) => {
+                  emailChange.reset();
+                  setNewEmail(event.target.value);
+                }}
+                disabled={emailChange.isPending}
+              />
+            </label>
+            <Button type="submit" disabled={!email || emailChange.isPending || !newEmail.trim() || newEmail.trim().toLowerCase() === email.toLowerCase()}>
+              {emailChange.isPending ? "Sending…" : "Change email address"}
+            </Button>
+            <p role="status" className="text-sm">
+              {emailChange.isError && friendlyError(emailChange.error)}
+              {emailChange.isSuccess && "Follow the confirmation emails we send to complete your email change. Check both inboxes."}
+            </p>
+          </form>
+          <section className="space-y-3" aria-labelledby="password-title">
+            <h2 id="password-title" className="text-xl font-semibold">Password</h2>
+            <Button type="button" variant="outline" disabled={!email || passwordReset.isPending} onClick={() => passwordReset.mutate()}>
+              {passwordReset.isPending ? "Sending…" : "Send password reset link"}
+            </Button>
+            <p role="status" className="text-sm">
+              {passwordReset.isError && friendlyError(passwordReset.error)}
+              {passwordReset.isSuccess && "Check your inbox for a link to choose a new password."}
+            </p>
+          </section>
+        </div>
+      )}
+      <section className="my-legal-links" aria-label="Policies and contact">
+        <LegalLinks />
+      </section>
+    </div>
+  );
+}
+
+function MyBins({ userId }: { userId: string }) {
+  const qc = useQueryClient();
+  const [selected, setSelected] = useState<string | null>(null);
+  const bins = useQuery({
+    queryKey: ["own-bins", userId],
+    queryFn: () => listOwn(userId),
+  });
+  const remove = useMutation({
+    mutationFn: async (bin: { id: string; image_path: string }) => {
+      const { data, error } = await supabase.from("bins").delete()
+        .eq("id", bin.id).eq("owner_id", userId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("This bin could not be deleted. Refresh and try again.");
+      const result = await supabase.storage.from("bin-images").remove([bin.image_path]);
+      return !result.error;
+    },
+    onSuccess: (_, bin) => {
+      setSelected(null);
+      void qc.invalidateQueries({ queryKey: ["own-bins", userId] });
+      void qc.invalidateQueries({ queryKey: ["bin", bin.id] });
+      void qc.invalidateQueries({ queryKey: ["public-bin", bin.id] });
+      void qc.invalidateQueries({ queryKey: ["discover-voting"] });
+      void qc.invalidateQueries({ queryKey: ["binboard"] });
+      void qc.invalidateQueries({ queryKey: ["binfluencers"] });
+    },
+  });
+
+  return (
+    <section aria-labelledby="my-bins-title" className="space-y-4">
+      <h2 id="my-bins-title" className="text-2xl">My Bins</h2>
+      <p role="status" className="text-sm">
+        {remove.isError && friendlyError(remove.error)}
+        {remove.isSuccess && (remove.data ? "Bin deleted." : "Bin deleted. The photo could not be removed from storage.")}
       </p>
-      <div className="side-rule" />
-      <h2 className="text-2xl mb-4">Your bins</h2>
       {bins.isPending ? (
         <Loading />
       ) : bins.isError ? (
-        <ErrorState
-          message={friendlyError(bins.error)}
-          onRetry={() => void bins.refetch()}
-        />
+        <ErrorState message={friendlyError(bins.error)} onRetry={() => void bins.refetch()} />
       ) : !bins.data.length ? (
         <div className="empty-state">
           <p>No bins yet.</p>
@@ -254,31 +360,45 @@ function MineAccount({
           </Button>
         </div>
       ) : (
-        bins.data.map((bin) => (
-          <div key={bin.id} className="rank-row">
-            {bin.imageUrl && <img src={bin.imageUrl} alt={bin.title} />}
-            <div>
-              <h3>{bin.title}</h3>
-              <p>
-                {bin.city}, {bin.country} · {categoryLabel(bin.category)}
-              </p>
-              <StatusPill status={bin.moderation_status} />
-            </div>
-            <Button
-              variant="outline"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (confirm("Delete this bin?")) remove.mutate(bin);
-              }}
-            >
-              Delete
-            </Button>
-          </div>
-        ))
+        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2">
+          {bins.data.map((bin) => (
+            <li key={bin.id}>
+              <Card className="h-full overflow-hidden">
+                <Link to="/bin/$id" params={{ id: bin.id }} className="block">
+                  {bin.imageUrl && (
+                    <img src={bin.imageUrl} alt="" loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover" />
+                  )}
+                  <h3 className="break-words px-4 pt-4 text-lg font-semibold">{bin.title}</h3>
+                </Link>
+                <div className="space-y-3 px-4 pb-4">
+                  <p className="text-sm text-muted-foreground">
+                    {bin.city}, {bin.country} · {categoryLabel(bin.category)}
+                  </p>
+                  <StatusPill status={bin.moderation_status} />
+                  {selected === bin.id ? (
+                    <div className="space-y-2">
+                      <p className="text-sm">Delete this bin permanently?</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" disabled={remove.isPending} onClick={() => setSelected(null)}>Cancel</Button>
+                        <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(bin)}>
+                          {remove.isPending ? "Deleting…" : "Delete bin"}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <Button variant="outline" disabled={remove.isPending} aria-label={`Delete ${bin.title}`} onClick={() => {
+                        remove.reset();
+                        setSelected(bin.id);
+                      }}>Delete</Button>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
       )}
-      <section className="my-legal-links" aria-label="Policies and contact">
-        <LegalLinks />
-      </section>
-    </div>
+    </section>
   );
 }
