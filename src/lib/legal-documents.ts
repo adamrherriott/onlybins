@@ -1,5 +1,5 @@
 // Proposed launch wording updated on 26 November 2026.
-// This is an unpublished review copy. Complete the companion review checks first.
+// Publication candidate. Deploy only with the matching reviewed database release.
 export type LegalBlock =
   | { type: "heading" | "paragraph" | "bullet"; text: string }
   | { type: "table"; rows: string[][] };
@@ -11,15 +11,15 @@ export type LegalDocument = {
 export const legalDocuments: Record<"terms" | "privacy", LegalDocument> = {
   terms: {
     title: "Terms of Use",
-    version: "1.2-draft",
+    version: "1.2",
     blocks: [
       {
         type: "paragraph",
-        text: "Draft for review | Version 1.2 | Updated 26 November 2026",
+        text: "Version 1.2",
       },
       {
         type: "paragraph",
-        text: "Effective date: [PUBLICATION DATE]",
+        text: "Effective date: 26 November 2026",
       },
       {
         type: "paragraph",
@@ -309,15 +309,15 @@ export const legalDocuments: Record<"terms" | "privacy", LegalDocument> = {
   },
   privacy: {
     title: "Privacy Notice",
-    version: "1.5-draft",
+    version: "1.5",
     blocks: [
       {
         type: "paragraph",
-        text: "Draft for review | Version 1.5 | Updated 26 November 2026",
+        text: "Version 1.5",
       },
       {
         type: "paragraph",
-        text: "Effective date: [PUBLICATION DATE]",
+        text: "Effective date: 26 November 2026",
       },
       {
         type: "paragraph",
@@ -397,7 +397,7 @@ export const legalDocuments: Record<"terms" | "privacy", LegalDocument> = {
           ],
           [
             "Feature selected approved bins, their public details and usernames in OnlyBins' LinkedIn and Instagram highlights promoting the app; manage objections and removal.",
-            "Proposed legitimate interests: promoting the OnlyBins community through limited, expected public features with clear notice and a simple way to object.",
+            "Legitimate interests: promoting the OnlyBins community through limited, expected public features with clear notice and a simple way to object.",
           ],
           [
             "Keep private evidence of the Terms version you agreed to and your 18+ declaration.",
