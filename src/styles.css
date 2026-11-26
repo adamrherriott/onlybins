@@ -350,3 +350,60 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 
 .mobile-moderation-link { display: none; }
 @media(max-width: 1100px) { .mobile-moderation-link { display: inline-flex; } }
+
+/* Public legal pages and registration declarations. */
+.legal-footer-links { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.legal-footer-links a, .signup-legal a, .legal-document a { text-decoration: underline; text-underline-offset: 3px; }
+.app-footer { flex-wrap: wrap; gap: 12px 24px; }
+.signup-legal { border: 0; padding: 0; margin: 24px 0 0; min-width: 0; }
+.signup-legal legend { font-weight: 700; margin-bottom: 12px; }
+.legal-check { display: flex; gap: 12px; align-items: flex-start; margin: 16px 0; line-height: 1.6; }
+.legal-check input { appearance: auto; flex: 0 0 20px; width: 20px; height: 20px; margin: 3px 0; accent-color: var(--primary); }
+.legal-check label { cursor: pointer; }
+.legal-check input:focus-visible, .legal-document a:focus-visible, .legal-footer-links a:focus-visible, .legal-table-wrap:focus-visible { outline: 3px solid var(--foreground); outline-offset: 4px; }
+.signup-privacy { font-size: 14px; line-height: 1.7; }
+.legal-draft { border: 1px solid var(--border); border-left: 4px solid var(--primary); background: var(--accent); border-radius: 8px; padding: 16px; line-height: 1.6; }
+.legal-draft p { margin: 6px 0 0; }
+.legal-document { max-width: 880px; margin: 0 auto; overflow-wrap: anywhere; }
+.legal-document-actions { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 20px 0; }
+.legal-document-actions button { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.legal-copy { line-height: 1.8; font-size: 16px; }
+.legal-copy h2 { font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 1.3; margin: 32px 0 16px; }
+.legal-copy p, .legal-copy ul { margin: 16px 0; }
+.legal-copy ul { list-style: disc; padding-left: 24px; }
+.legal-table-wrap { max-width: 100%; overflow-x: auto; margin: 20px 0; }
+.legal-copy table { border-collapse: collapse; min-width: 600px; width: 100%; font-size: 14px; }
+.legal-copy th, .legal-copy td { border: 1px solid var(--border); text-align: left; vertical-align: top; padding: 12px; }
+.legal-copy th { background: var(--accent); font-weight: 700; }
+.legal-contact { margin-top: 28px; }
+@media (max-width: 767px) { .legal-footer-links { flex-basis: 100%; } }
+@media print {
+  .app-header, .mobile-nav, .app-footer, .legal-document-actions { display: none !important; }
+  .main-content { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .legal-document { max-width: none; color: black; }
+  .legal-copy { font-size: 11pt; }
+  .legal-copy h2 { break-after: avoid; }
+  .legal-copy table { min-width: 0; font-size: 9pt; }
+  .legal-table-wrap { overflow: visible; }
+  .legal-copy tr { break-inside: avoid; }
+}
+
+
+
+/* Policy access without a repeated footer on every signed-in screen. */
+.public-account-actions { display:flex; align-items:center; gap:12px; }
+.legal-menu { position:relative; font-size:14px; }
+.legal-menu summary { cursor:pointer; padding:10px 6px; }
+.legal-menu nav { position:absolute; z-index:30; right:0; top:100%; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; min-width:190px; box-shadow:var(--shadow-photo); flex-direction:column; }
+.my-legal-links { border-top:1px solid var(--border); margin-top:32px; padding-top:24px; }
+.agreement-panel { border:1px solid var(--border); border-radius:16px; background:var(--card); padding:24px; margin:0 0 24px; overflow-wrap:anywhere; }
+.agreement-panel h2 { font-size:24px; }
+.agreement-panel p { margin:12px 0; line-height:1.7; }
+.agreement-panel a { text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:767px) { .agreement-panel { padding:18px; } .public-account-actions { gap:8px; } .legal-menu summary { font-size:12px; } }
+
+@media (max-width:767px) {
+ .header-inner { gap:8px; padding-inline:12px; }
+ .public-account-actions { gap:4px; }
+ .legal-menu summary { padding:6px 2px; }
+}
