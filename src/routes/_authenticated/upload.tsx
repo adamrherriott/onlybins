@@ -1,9 +1,10 @@
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Camera, CheckCircle2, ImagePlus } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { BinPhotoCrop, type PhotoCrop } from "@/components/bin-photo-crop";
 import { PageHeading } from "@/components/onlybins";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -31,6 +32,17 @@ function Upload() {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
+  const [crop, setCrop] = useState<PhotoCrop | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [photoSize, setPhotoSize] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
   const [f, setF] = useState({
     title: "",
     city: "",
@@ -43,6 +55,7 @@ function Upload() {
   const [done, setDone] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy || editing) return;
     setErr("");
     if (!file) {
       setErr("Choose a photograph first.");
@@ -55,8 +68,8 @@ function Upload() {
     }
     setBusy(true);
     try {
-      const blob = await reencodeImage(file);
-      const path = `${user.id}/${crypto.randomUUID()}.webp`;
+      const blob = await reencodeImage(file, undefined, crop?.area);
+      const path = `${user.id}/${crypto.randomUUID()}${crop ? "-crop" : ""}.webp`;
       const up = await supabase.storage
         .from("bin-images")
         .upload(path, blob, { contentType: "image/webp" });
@@ -120,11 +133,55 @@ function Upload() {
       <form onSubmit={submit}>
         <div className="upload-zone">
           {preview ? (
-            <div>
-              <img src={preview} alt="Selected photograph preview" />
+            <div className="w-full min-w-0">
+              {crop ? (
+                <div
+                  role="img"
+                  aria-label="Cropped photograph preview"
+                  className="relative mx-auto overflow-hidden rounded-[10px]"
+                  style={{
+                    aspectRatio: crop.area.width / crop.area.height,
+                    width: `min(100%, ${(240 * crop.area.width) / crop.area.height}px)`,
+                    minWidth: 1,
+                  }}
+                >
+                  <img
+                    src={preview}
+                    alt=""
+                    className="absolute"
+                    style={{
+                      width: `${(photoSize.width / crop.area.width) * 100}%`,
+                      height: `${(photoSize.height / crop.area.height) * 100}%`,
+                      left: `${(-crop.area.x / crop.area.width) * 100}%`,
+                      top: `${(-crop.area.y / crop.area.height) * 100}%`,
+                      maxWidth: "none",
+                      borderRadius: 0,
+                    }}
+                  />
+                </div>
+              ) : (
+                <img
+                  src={preview}
+                  alt="Selected photograph preview"
+                  onLoad={(event) => {
+                    const { naturalWidth: width, naturalHeight: height } =
+                      event.currentTarget;
+                    setPhotoSize({ width, height });
+                  }}
+                />
+              )}
+              <Button
+                variant="outline"
+                type="button"
+                disabled={busy || !photoSize.width}
+                onClick={() => setEditing(true)}
+              >
+                Adjust photo
+              </Button>
               <Button
                 variant="ghost"
                 type="button"
+                disabled={busy}
                 onClick={() => input.current?.click()}
               >
                 Change photograph
@@ -153,6 +210,7 @@ function Upload() {
             aria-label="Bin photograph"
             onChange={(e) => {
               const x = e.target.files?.[0];
+              e.target.value = "";
               if (!x) return;
               const issue = validatePhoto(x);
               if (issue) {
@@ -161,7 +219,9 @@ function Upload() {
               }
               setErr("");
               setFile(x);
-              setPreview(URL.createObjectURL(x));
+              setPreview("");
+              setCrop(null);
+              setPhotoSize({ width: 0, height: 0 });
             }}
           />
         </div>
@@ -201,6 +261,17 @@ function Upload() {
           </Button>
         </div>
       </form>
+      {editing && (
+        <BinPhotoCrop
+          src={preview}
+          applied={crop}
+          onClose={() => setEditing(false)}
+          onApply={(next) => {
+            setCrop(next);
+            setEditing(false);
+          }}
+        />
+      )}
     </div>
   );
 }
