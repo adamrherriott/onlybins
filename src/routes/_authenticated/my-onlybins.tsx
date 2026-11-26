@@ -1,88 +1,118 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { ErrorState, Loading, PageHeading, StatusPill } from '@/components/onlybins';
-import { ProfileAvatar } from '@/components/profile-avatar';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth, type Profile } from '@/hooks/use-auth';
-import { listOwn } from '@/lib/bins-api';
-import { categoryLabel, friendlyError, pageHead } from '@/lib/bins';
-import { prepareAvatarImage, removeAvatar, replaceAvatar } from '@/lib/avatars';
+import { AccountAgreementGate } from "@/components/account-agreement";
+import { LegalLinks } from "@/components/legal-links";
+import { requireCurrentAgreement } from "@/lib/account-legal";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  ErrorState,
+  Loading,
+  PageHeading,
+  StatusPill,
+} from "@/components/onlybins";
+import { ProfileAvatar } from "@/components/profile-avatar";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth, type Profile } from "@/hooks/use-auth";
+import { listOwn } from "@/lib/bins-api";
+import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
+import { prepareAvatarImage, removeAvatar, replaceAvatar } from "@/lib/avatars";
 
-export const Route = createFileRoute('/_authenticated/my-onlybins')({
-  head: () => pageHead('My OnlyBins', 'Your profile and your submitted bins.'),
+export const Route = createFileRoute("/_authenticated/my-onlybins")({
+  head: () => pageHead("My OnlyBins", "Your profile and your submitted bins."),
   component: Mine,
 });
 
 function Mine() {
   const { user, profile } = useAuth();
-  return <MineAccount key={user?.id ?? 'signed-out'} userId={user?.id ?? null} profile={profile} />;
+  return (
+    <MineAccount
+      key={user?.id ?? "signed-out"}
+      userId={user?.id ?? null}
+      profile={profile}
+    />
+  );
 }
 
-type PhotoAction = { kind: 'upload'; file: File } | { kind: 'remove' };
+type PhotoAction = { kind: "upload"; file: File } | { kind: "remove" };
 
-function MineAccount({ userId, profile }: { userId: string | null; profile: Profile | null }) {
+function MineAccount({
+  userId,
+  profile,
+}: {
+  userId: string | null;
+  profile: Profile | null;
+}) {
   const qc = useQueryClient();
   const photoInput = useRef<HTMLInputElement>(null);
   const bins = useQuery({
-    queryKey: ['own-bins', userId],
+    queryKey: ["own-bins", userId],
     enabled: !!userId,
     queryFn: () => listOwn(userId!),
   });
   const [display, setDisplay] = useState<string | null>(null);
-  const [msg, setMsg] = useState('');
-  const [photoMsg, setPhotoMsg] = useState('');
+  const [msg, setMsg] = useState("");
+  const [photoMsg, setPhotoMsg] = useState("");
 
   const photo = useMutation({
     mutationFn: async (action: PhotoAction) => {
-      if (!userId || !profile) throw new Error('Wait for your profile to load, then try again.');
-      setPhotoMsg('');
-      if (action.kind === 'remove') return removeAvatar(supabase, userId, profile.avatar_url);
+      if (!userId || !profile)
+        throw new Error("Wait for your profile to load, then try again.");
+      setPhotoMsg("");
+      if (action.kind === "remove")
+        return removeAvatar(supabase, userId, profile.avatar_url);
+      await requireCurrentAgreement();
       const image = await prepareAvatarImage(action.file);
       return replaceAvatar(supabase, userId, profile.avatar_url, image);
     },
     onSuccess: (path, action) => {
-      qc.setQueryData<Profile | null>(['profile', userId], (current) =>
+      qc.setQueryData<Profile | null>(["profile", userId], (current) =>
         current ? { ...current, avatar_url: path } : current,
       );
-      void qc.invalidateQueries({ queryKey: ['profile', userId] });
-      void qc.invalidateQueries({ queryKey: ['binfluencers'] });
-      setPhotoMsg(action.kind === 'remove' ? 'Profile picture removed.' : 'Profile picture saved.');
+      void qc.invalidateQueries({ queryKey: ["profile", userId] });
+      void qc.invalidateQueries({ queryKey: ["binfluencers"] });
+      setPhotoMsg(
+        action.kind === "remove"
+          ? "Profile picture removed."
+          : "Profile picture saved.",
+      );
     },
     onError: (error) =>
       setPhotoMsg(
         error instanceof Error
           ? error.message
-          : 'Your profile picture could not be saved. Try again.',
+          : "Your profile picture could not be saved. Try again.",
       ),
   });
 
   const saveProfile = useMutation({
     mutationFn: async () => {
-      if (!userId || !profile) throw new Error('Your profile is still loading.');
+      if (!userId || !profile)
+        throw new Error("Your profile is still loading.");
       const { error } = await supabase
-        .from('profiles')
-        .update({ display_name: (display ?? profile.display_name ?? '').trim() || null })
-        .eq('id', userId);
+        .from("profiles")
+        .update({
+          display_name: (display ?? profile.display_name ?? "").trim() || null,
+        })
+        .eq("id", userId);
       if (error) throw error;
     },
     onSuccess: () => {
-      setMsg('Profile saved.');
-      void qc.invalidateQueries({ queryKey: ['profile', userId] });
+      setMsg("Profile saved.");
+      void qc.invalidateQueries({ queryKey: ["profile", userId] });
     },
     onError: (error) => setMsg(friendlyError(error)),
   });
   const remove = useMutation({
     mutationFn: async (bin: { id: string; image_path: string }) => {
-      const { error } = await supabase.from('bins').delete().eq('id', bin.id);
+      const { error } = await supabase.from("bins").delete().eq("id", bin.id);
       if (error) throw error;
-      await supabase.storage.from('bin-images').remove([bin.image_path]);
+      await supabase.storage.from("bin-images").remove([bin.image_path]);
     },
     onSuccess: () => {
-      setMsg('Bin deleted.');
-      void qc.invalidateQueries({ queryKey: ['own-bins'] });
+      setMsg("Bin deleted.");
+      void qc.invalidateQueries({ queryKey: ["own-bins"] });
     },
     onError: (error) => setMsg(friendlyError(error)),
   });
@@ -92,13 +122,16 @@ function MineAccount({ userId, profile }: { userId: string | null; profile: Prof
   return (
     <div className="form-layout">
       <PageHeading
-        title={profile?.display_name || `@${profile?.username ?? ''}`}
+        title={profile?.display_name || `@${profile?.username ?? ""}`}
         subtitle={
           profile
             ? `@${profile.username} · joined ${new Date(profile.created_at).toLocaleDateString()}`
-            : 'Loading profile…'
+            : "Loading profile…"
         }
       />
+      <AccountAgreementGate allowRead>
+        <span />
+      </AccountAgreementGate>
       <section aria-labelledby="support-onlybins-title" className="mb-4">
         <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -106,12 +139,17 @@ function MineAccount({ userId, profile }: { userId: string | null; profile: Prof
               Help keep OnlyBins rolling <span aria-hidden="true">🗑️</span>
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              OnlyBins is free and always will be. The servers, unfortunately, haven’t agreed to that
-              arrangement. If you enjoy the app, a small tip helps cover the running costs.
+              OnlyBins is free and always will be. The servers, unfortunately,
+              haven’t agreed to that arrangement. If you enjoy the app, a small
+              tip helps cover the running costs.
             </p>
           </div>
           <Button asChild variant="outline" className="shrink-0">
-            <a href="https://ko-fi.com/onlybins" target="_blank" rel="noopener noreferrer">
+            <a
+              href="https://ko-fi.com/onlybins"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Buy us some bin bags
               <span className="sr-only"> (opens Ko-fi in a new tab)</span>
             </a>
@@ -123,12 +161,16 @@ function MineAccount({ userId, profile }: { userId: string | null; profile: Prof
         aria-labelledby="profile-photo-title"
         aria-busy={photoBusy}
       >
-        <ProfileAvatar username={profile?.username ?? ''} path={profile?.avatar_url} large />
+        <ProfileAvatar
+          username={profile?.username ?? ""}
+          path={profile?.avatar_url}
+          large
+        />
         <div className="profile-photo-details">
           <h2 id="profile-photo-title">Profile picture</h2>
           <p id="profile-photo-help">
-            JPG, PNG or WebP, up to 10 MB. We crop the centre to a square. Your picture can appear
-            beside your username on Binfluencers.
+            JPG, PNG or WebP, up to 10 MB. We crop the centre to a square. Your
+            picture can appear beside your username on Binfluencers.
           </p>
           <input
             ref={photoInput}
@@ -140,8 +182,8 @@ function MineAccount({ userId, profile }: { userId: string | null; profile: Prof
             disabled={photoBusy || !profile}
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = '';
-              if (file) photo.mutate({ kind: 'upload', file });
+              event.currentTarget.value = "";
+              if (file) photo.mutate({ kind: "upload", file });
             }}
           />
           <div className="profile-photo-actions">
@@ -150,25 +192,27 @@ function MineAccount({ userId, profile }: { userId: string | null; profile: Prof
               disabled={photoBusy || !profile}
               onClick={() => photoInput.current?.click()}
             >
-              {photoBusy && photo.variables?.kind === 'upload'
-                ? 'Uploading…'
+              {photoBusy && photo.variables?.kind === "upload"
+                ? "Uploading…"
                 : hasPhoto
-                  ? 'Change picture'
-                  : 'Upload picture'}
+                  ? "Change picture"
+                  : "Upload picture"}
             </Button>
             {hasPhoto && (
               <Button
                 type="button"
                 variant="outline"
                 disabled={photoBusy}
-                onClick={() => photo.mutate({ kind: 'remove' })}
+                onClick={() => photo.mutate({ kind: "remove" })}
               >
-                {photoBusy && photo.variables?.kind === 'remove' ? 'Removing…' : 'Remove picture'}
+                {photoBusy && photo.variables?.kind === "remove"
+                  ? "Removing…"
+                  : "Remove picture"}
               </Button>
             )}
           </div>
           <p role="status" aria-live="polite">
-            {photoMsg || (photoBusy ? 'Saving your profile picture…' : '')}
+            {photoMsg || (photoBusy ? "Saving your profile picture…" : "")}
           </p>
         </div>
       </section>
@@ -177,14 +221,17 @@ function MineAccount({ userId, profile }: { userId: string | null; profile: Prof
           Display name
           <input
             maxLength={50}
-            value={display ?? profile?.display_name ?? ''}
+            value={display ?? profile?.display_name ?? ""}
             onChange={(event) => setDisplay(event.target.value)}
           />
         </label>
       </div>
       <div className="form-actions">
-        <Button onClick={() => saveProfile.mutate()} disabled={saveProfile.isPending || !profile}>
-          {saveProfile.isPending ? 'Saving…' : 'Save profile'}
+        <Button
+          onClick={() => saveProfile.mutate()}
+          disabled={saveProfile.isPending || !profile}
+        >
+          {saveProfile.isPending ? "Saving…" : "Save profile"}
         </Button>
       </div>
       <p role="status" className="text-sm mt-3">
@@ -195,7 +242,10 @@ function MineAccount({ userId, profile }: { userId: string | null; profile: Prof
       {bins.isPending ? (
         <Loading />
       ) : bins.isError ? (
-        <ErrorState message={friendlyError(bins.error)} onRetry={() => void bins.refetch()} />
+        <ErrorState
+          message={friendlyError(bins.error)}
+          onRetry={() => void bins.refetch()}
+        />
       ) : !bins.data.length ? (
         <div className="empty-state">
           <p>No bins yet.</p>
@@ -218,7 +268,7 @@ function MineAccount({ userId, profile }: { userId: string | null; profile: Prof
               variant="outline"
               disabled={remove.isPending}
               onClick={() => {
-                if (confirm('Delete this bin?')) remove.mutate(bin);
+                if (confirm("Delete this bin?")) remove.mutate(bin);
               }}
             >
               Delete
@@ -226,6 +276,9 @@ function MineAccount({ userId, profile }: { userId: string | null; profile: Prof
           </div>
         ))
       )}
+      <section className="my-legal-links" aria-label="Policies and contact">
+        <LegalLinks />
+      </section>
     </div>
   );
 }
