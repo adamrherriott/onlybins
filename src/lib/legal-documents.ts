@@ -309,11 +309,11 @@ export const legalDocuments: Record<"terms" | "privacy", LegalDocument> = {
   },
   privacy: {
     title: "Privacy Notice",
-    version: "1.4-draft",
+    version: "1.5-draft",
     blocks: [
       {
         type: "paragraph",
-        text: "Draft for review | Version 1.4 | Updated 26 November 2026",
+        text: "Draft for review | Version 1.5 | Updated 26 November 2026",
       },
       {
         type: "paragraph",
@@ -463,7 +463,7 @@ export const legalDocuments: Record<"terms" | "privacy", LegalDocument> = {
       },
       {
         type: "paragraph",
-        text: "Supabase provides authentication, the database, image storage and the current account-email service. Cloudflare hosts onlybins.app and provides domain, security and email-forwarding services. Messages to support@onlybins.app and hello@onlybins.app are forwarded to a personal Gmail account, provided by Google. Lovable is used for app development and previews. Google Fonts supplies the app fonts; font requests send Google technical information, including your IP address. LinkedIn and Instagram receive the public content included in our own social features.",
+        text: "Supabase provides authentication, the database and image storage. Supabase Auth sends account-verification, password-reset and necessary security emails through Resend. Resend handles the recipient email address, message content and delivery information needed to send and troubleshoot these messages. Cloudflare hosts onlybins.app and provides domain, security and email-forwarding services. Messages to support@onlybins.app and hello@onlybins.app are forwarded to a personal Gmail account, provided by Google. Lovable is used for app development and previews. Google Fonts supplies the app fonts; font requests send Google technical information, including your IP address. LinkedIn and Instagram receive the public content included in our own social features.",
       },
       {
         type: "paragraph",
@@ -483,7 +483,11 @@ export const legalDocuments: Record<"terms" | "privacy", LegalDocument> = {
       },
       {
         type: "paragraph",
-        text: "These services may process information in the European Economic Area, the United States, Singapore and other countries used by their networks and subprocessors. For restricted transfers through Supabase and Cloudflare, the applicable data-processing terms provide contractual safeguards, including the UK Addendum to the standard contractual clauses where required. Google describes its use of UK adequacy arrangements, including the UK Extension to the EU–US Data Privacy Framework for covered transfers, and standard contractual clauses where needed. Google’s consumer privacy terms apply to the personal Gmail mailbox; we do not describe it as Google Workspace. Independent social and payment services explain their own transfers in their privacy notices. Contact us for the applicable safeguards and information about how to obtain a copy.",
+        text: "These services may process information in the European Economic Area, the United States, Singapore and other countries used by their networks and subprocessors. For restricted transfers through Supabase, Cloudflare and Resend, the applicable data-processing terms provide contractual safeguards, including the UK Addendum to the standard contractual clauses where required. Google describes its use of UK adequacy arrangements, including the UK Extension to the EU–US Data Privacy Framework for covered transfers, and standard contractual clauses where needed. Google’s consumer privacy terms apply to the personal Gmail mailbox; we do not describe it as Google Workspace. Independent social and payment services explain their own transfers in their privacy notices. Contact us for the applicable safeguards and information about how to obtain a copy.",
+      },
+      {
+        type: "paragraph",
+        text: "Resend stores account-email content and delivery logs in the United States. Its data-processing agreement includes standard contractual clauses and the UK Addendum for UK transfers. We use its Ireland sending region; this controls sending location, not where Resend stores the information.",
       },
       {
         type: "paragraph",
@@ -535,6 +539,10 @@ export const legalDocuments: Record<"terms" | "privacy", LegalDocument> = {
       },
       {
         type: "bullet",
+        text: "Account-email delivery records. Resend normally keeps sent email content and delivery logs for 30 days; backup copies persist for seven days. We include those records when handling an erasure request and ask Resend to remove specific sent emails earlier where required. Information lawfully retained for a particular security or legal need is restricted to that purpose.",
+      },
+      {
+        type: "bullet",
         text: "Technical logs and backups. Supabase’s published retention for API and database logs on the current Free plan is one day. This plan does not include customer-restorable scheduled project backups, and we do not keep separate manual user-data exports or backups. Hosting, security, email and payment providers may retain operational, security or recovery information under their applicable policies. Such provider-held copies are not a live app archive and are not used by us for continued public display or promotion.",
       },
       {
@@ -555,7 +563,7 @@ export const legalDocuments: Record<"terms" | "privacy", LegalDocument> = {
       },
       {
         type: "paragraph",
-        text: "We use your email for account verification, password resets, necessary security or service messages and replies to your enquiries. We do not send promotional emails at launch. Service messages do not depend on marketing permission.",
+        text: "We use your email for account verification, password resets, necessary security or service messages and replies to your enquiries. We do not send promotional emails at launch. Service messages do not depend on marketing permission. We do not enable open or click tracking for these account messages.",
       },
       {
         type: "paragraph",
