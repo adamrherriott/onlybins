@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import {
   Compass,
@@ -54,6 +54,97 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
     </nav>
   );
 }
+type InstallPrompt = Event & {
+  prompt(): Promise<unknown>;
+};
+
+function InstallOnlyBins() {
+  const prompt = useRef<InstallPrompt | null>(null);
+  const instructions = useRef<HTMLDialogElement>(null);
+  const [installed, setInstalled] = useState(false);
+  const [appleMobile, setAppleMobile] = useState(false);
+
+  useEffect(() => {
+    const mode = window.matchMedia("(display-mode: standalone)");
+    const ios = navigator as Navigator & { standalone?: boolean };
+    const updateMode = () => setInstalled(mode.matches || ios.standalone === true);
+    const rememberPrompt = (event: Event) => {
+      event.preventDefault();
+      prompt.current = event as InstallPrompt;
+    };
+    const finishInstall = () => {
+      prompt.current = null;
+      instructions.current?.close();
+      setInstalled(true);
+    };
+
+    updateMode();
+    setAppleMobile(
+      /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+    );
+    mode.addEventListener("change", updateMode);
+    window.addEventListener("beforeinstallprompt", rememberPrompt);
+    window.addEventListener("appinstalled", finishInstall);
+    return () => {
+      mode.removeEventListener("change", updateMode);
+      window.removeEventListener("beforeinstallprompt", rememberPrompt);
+      window.removeEventListener("appinstalled", finishInstall);
+    };
+  }, []);
+
+  async function install() {
+    const nativePrompt = prompt.current;
+    prompt.current = null;
+    if (nativePrompt) {
+      try {
+        await nativePrompt.prompt();
+        return;
+      } catch {
+        // Show manual instructions if the browser can no longer open its prompt.
+      }
+    }
+    instructions.current?.showModal();
+  }
+
+  if (installed) return null;
+
+  return (
+    <>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="shrink-0 rounded-full px-2 sm:px-3"
+        aria-label="Install OnlyBins"
+        onClick={() => void install()}
+      >
+        Install<span className="hidden xl:inline"> OnlyBins</span>
+      </Button>
+      <dialog
+        ref={instructions}
+        aria-labelledby="onlybins-install-title"
+        className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border bg-background p-5 text-foreground shadow-xl backdrop:bg-black/50"
+      >
+        <h2 id="onlybins-install-title" className="text-lg font-semibold">
+          Install OnlyBins
+        </h2>
+        <p className="mt-2 text-sm">
+          {appleMobile
+            ? "In Safari, open Share and tap Add to Home Screen. Turn on Open as Web App if shown, then tap Add."
+            : "Open your browser menu and look for Install app or Add to Home screen."}
+        </p>
+        <p className="mt-2 text-sm">
+          If you opened this link inside another app, open onlybins.app in your regular browser first.
+        </p>
+        <form method="dialog" className="mt-4 flex justify-end">
+          <Button type="submit" size="sm">Done</Button>
+        </form>
+      </dialog>
+    </>
+  );
+}
+
 function Account() {
   const { user, ready, profile, signOut, isAdmin } = useAuth();
   if (!ready)
@@ -67,6 +158,7 @@ function Account() {
     return (
       <div className="public-account-actions">
         <PublicLegalMenu />
+        <InstallOnlyBins />
         <Button asChild size="sm" className="rounded-full">
           <Link to="/auth">
             <LogIn /> Sign in
@@ -95,6 +187,7 @@ function Account() {
       >
         @{profile?.username ?? "…"}
       </Link>
+      <InstallOnlyBins />
       <Button
         variant="ghost"
         size="icon"
