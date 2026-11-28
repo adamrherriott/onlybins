@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PushSend } from "@/components/push-send";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -72,6 +73,7 @@ function Moderation() {
         title="Moderation"
         subtitle="Approve, reject, hide or remove submissions."
       />
+      <PushSend />
       <div
         className="period-tabs flex-wrap"
         role="group"
