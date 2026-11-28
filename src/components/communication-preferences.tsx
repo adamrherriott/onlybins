@@ -1,4 +1,12 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "@tanstack/react-router";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
@@ -11,8 +19,19 @@ import { getPushPublicKey } from "@/lib/push.functions";
 const db = supabase as unknown as SupabaseClient;
 const workerPath = "/push-sw.js";
 
-export function CommunicationPreferences({ userId }: { userId: string }) {
-  const { isAdmin } = useAuth();
+function promptKey(userId: string) {
+  return `onlybins-push-intro:${userId}`;
+}
+
+function rememberPushChoice(userId: string) {
+  try {
+    window.localStorage.setItem(promptKey(userId), "seen");
+  } catch {
+    // The current session can continue if the device blocks storage.
+  }
+}
+
+function useDevicePush(userId: string) {
   const client = useQueryClient();
   const [registration, setRegistration] = useState<{
     active: ServiceWorkerRegistration;
@@ -74,7 +93,8 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
     mutationFn: async (enable: boolean) => {
       if (!registration) return;
       const existing = device.data?.subscription;
-      if (!enable && existing) {
+      if (!enable) {
+        if (!existing) return;
         const { error } = await db
           .from("push_subscriptions")
           .delete()
@@ -114,9 +134,99 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
         throw new Error("Could not save your push subscription. Please try again.");
       }
     },
+    onSuccess: () => rememberPushChoice(userId),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
 
+  return { registration, pushStatus, device, push };
+}
+
+export function InstalledPushPrompt() {
+  const { user, ready } = useAuth();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  if (!ready || !user || pathname === "/auth" || pathname === "/reset-password") return null;
+  return <InstalledPushPromptForUser key={user.id} userId={user.id} />;
+}
+
+function InstalledPushPromptForUser({ userId }: { userId: string }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (
+      !window.matchMedia?.("(display-mode: standalone)").matches &&
+      (navigator as Navigator & { standalone?: boolean }).standalone !== true
+    )
+      return;
+    if (!("Notification" in window) || Notification.permission === "denied") return;
+
+    try {
+      if (window.localStorage.getItem(promptKey(userId))) return;
+    } catch {
+      // Storage can be unavailable even if Web Push is supported.
+    }
+    setShow(true);
+  }, [userId]);
+
+  function finish() {
+    rememberPushChoice(userId);
+    setShow(false);
+  }
+
+  return show && <PushPermissionDialog userId={userId} onClose={finish} />;
+}
+
+function PushPermissionDialog({ userId, onClose }: { userId: string; onClose: () => void }) {
+  const { device, push } = useDevicePush(userId);
+  const open = device.isSuccess && !device.data.enabled;
+  if (!open) return null;
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next && !push.isPending) onClose();
+      }}
+    >
+      <DialogContent className="max-w-sm rounded-lg">
+        <DialogTitle>Get OnlyBins notifications?</DialogTitle>
+        <DialogDescription>
+          Get a nudge when there are new bins to rate or something new in OnlyBins. You can change
+          this any time in My OnlyBins.
+        </DialogDescription>
+        {push.error && (
+          <p role="alert" className="text-sm">
+            {push.error instanceof Error
+              ? push.error.message
+              : "Could not enable notifications. Please try again."}
+          </p>
+        )}
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={push.isPending} onClick={onClose}>
+            Not now
+          </Button>
+          <Button
+            type="button"
+            disabled={push.isPending}
+            onClick={() => {
+              push.mutate(true, {
+                onSuccess: onClose,
+                onError: () => {
+                  if (Notification.permission === "denied") onClose();
+                },
+              });
+            }}
+          >
+            Enable notifications
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function CommunicationPreferences({ userId }: { userId: string }) {
+  const { isAdmin } = useAuth();
+  const client = useQueryClient();
+  const { registration, pushStatus, device, push } = useDevicePush(userId);
   const emailKey = ["email-update-preference", userId];
   const email = useQuery({
     queryKey: emailKey,

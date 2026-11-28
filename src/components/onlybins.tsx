@@ -58,8 +58,19 @@ type InstallPrompt = Event & {
   prompt(): Promise<unknown>;
 };
 
-function InstallOnlyBins() {
-  const prompt = useRef<InstallPrompt | null>(null);
+const installOfferKey = "onlybins-install-offer-seen";
+
+function InstallOnlyBins({
+  offerOnSignIn = false,
+  nativePrompt,
+  clearNativePrompt,
+}: {
+  offerOnSignIn?: boolean;
+  nativePrompt: InstallPrompt | null;
+  clearNativePrompt: () => void;
+}) {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const offer = useRef<HTMLDialogElement>(null);
   const instructions = useRef<HTMLDialogElement>(null);
   const [installed, setInstalled] = useState(false);
   const [appleMobile, setAppleMobile] = useState(false);
@@ -68,13 +79,9 @@ function InstallOnlyBins() {
     const mode = window.matchMedia("(display-mode: standalone)");
     const ios = navigator as Navigator & { standalone?: boolean };
     const updateMode = () => setInstalled(mode.matches || ios.standalone === true);
-    const rememberPrompt = (event: Event) => {
-      event.preventDefault();
-      prompt.current = event as InstallPrompt;
-    };
     const finishInstall = () => {
-      prompt.current = null;
       instructions.current?.close();
+      offer.current?.close();
       setInstalled(true);
     };
 
@@ -84,18 +91,37 @@ function InstallOnlyBins() {
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
     );
     mode.addEventListener("change", updateMode);
-    window.addEventListener("beforeinstallprompt", rememberPrompt);
     window.addEventListener("appinstalled", finishInstall);
     return () => {
       mode.removeEventListener("change", updateMode);
-      window.removeEventListener("beforeinstallprompt", rememberPrompt);
       window.removeEventListener("appinstalled", finishInstall);
     };
   }, []);
 
+  useEffect(() => {
+    if (!offerOnSignIn || installed || pathname === "/auth" || pathname === "/reset-password") return;
+    if (!appleMobile && !(nativePrompt && window.matchMedia("(pointer: coarse)").matches)) return;
+    try {
+      if (window.localStorage.getItem(installOfferKey)) return;
+    } catch {
+      // Keep installation available through the header if storage is unavailable.
+      return;
+    }
+    if (offer.current && !offer.current.open) offer.current.showModal();
+  }, [appleMobile, installed, nativePrompt, offerOnSignIn, pathname]);
+
+  function rememberInstallOffer() {
+    try {
+      window.localStorage.setItem(installOfferKey, "seen");
+    } catch {
+      // The install action still works when storage is unavailable.
+    }
+  }
+
   async function install() {
-    const nativePrompt = prompt.current;
-    prompt.current = null;
+    rememberInstallOffer();
+    offer.current?.close();
+    clearNativePrompt();
     if (nativePrompt) {
       try {
         await nativePrompt.prompt();
@@ -121,6 +147,25 @@ function InstallOnlyBins() {
       >
         Install<span className="hidden xl:inline"> OnlyBins</span>
       </Button>
+      {offerOnSignIn && (
+        <dialog
+          ref={offer}
+          onClose={rememberInstallOffer}
+          aria-labelledby="onlybins-install-offer-title"
+          className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border bg-background p-5 text-foreground shadow-xl backdrop:bg-black/50"
+        >
+          <h2 id="onlybins-install-offer-title" className="text-lg font-semibold">
+            Add OnlyBins to your Home Screen?
+          </h2>
+          <p className="mt-2 text-sm">Open OnlyBins straight from your Home Screen.</p>
+          <form method="dialog" className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button type="submit" size="sm" variant="outline">Not now</Button>
+            <Button type="button" size="sm" onClick={() => void install()}>
+              {appleMobile ? "Show me how" : "Install OnlyBins"}
+            </Button>
+          </form>
+        </dialog>
+      )}
       <dialog
         ref={instructions}
         aria-labelledby="onlybins-install-title"
@@ -147,6 +192,25 @@ function InstallOnlyBins() {
 
 function Account() {
   const { user, ready, profile, signOut, isAdmin } = useAuth();
+  const [nativePrompt, setNativePrompt] = useState<InstallPrompt | null>(null);
+
+  useEffect(() => {
+    function rememberPrompt(event: Event) {
+      event.preventDefault();
+      setNativePrompt(event as InstallPrompt);
+    }
+    function clearPrompt() {
+      setNativePrompt(null);
+    }
+    window.addEventListener("beforeinstallprompt", rememberPrompt);
+    window.addEventListener("appinstalled", clearPrompt);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", rememberPrompt);
+      window.removeEventListener("appinstalled", clearPrompt);
+    };
+  }, []);
+
+  const installProps = { nativePrompt, clearNativePrompt: () => setNativePrompt(null) };
   if (!ready)
     return (
       <Loader2
@@ -158,7 +222,7 @@ function Account() {
     return (
       <div className="public-account-actions">
         <PublicLegalMenu />
-        <InstallOnlyBins />
+        <InstallOnlyBins {...installProps} />
         <Button asChild size="sm" className="rounded-full">
           <Link to="/auth">
             <LogIn /> Sign in
@@ -187,7 +251,7 @@ function Account() {
       >
         @{profile?.username ?? "…"}
       </Link>
-      <InstallOnlyBins />
+      <InstallOnlyBins {...installProps} offerOnSignIn />
       <Button
         variant="ghost"
         size="icon"
