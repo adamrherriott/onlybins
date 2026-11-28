@@ -43,7 +43,7 @@ function PublicDiscover() {
     <>
       <div className="mb-6">
         <Button asChild>
-          <Link to="/auth">Sign in to vote</Link>
+          <Link to="/auth">Sign in / sign up to vote</Link>
         </Button>
       </div>
       {q.isPending ? (
