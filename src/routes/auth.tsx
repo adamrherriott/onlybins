@@ -9,10 +9,10 @@ import { SignupLegalFields } from "@/components/signup-legal-fields";
 import { registerWithLegalAgreement } from "@/lib/signup-legal";
 import { legalRelease } from "@/lib/legal-release";
 
+import { emailUpdatesLabel } from "@/lib/communication-preferences";
+
 export const Route = createFileRoute("/auth")({
-  validateSearch: (
-    s: Record<string, unknown>,
-  ): { redirect?: string | undefined } => ({
+  validateSearch: (s: Record<string, unknown>): { redirect?: string | undefined } => ({
     redirect:
       typeof s["redirect"] === "string" &&
       s["redirect"].startsWith("/") &&
@@ -20,11 +20,7 @@ export const Route = createFileRoute("/auth")({
         ? s["redirect"]
         : undefined,
   }),
-  head: () =>
-    pageHead(
-      "Sign in",
-      "Sign in or join OnlyBins to share the world’s hottest bins.",
-    ),
+  head: () => pageHead("Sign in", "Sign in or join OnlyBins to share the world’s hottest bins."),
   component: AuthPage,
 });
 function AuthPage() {
@@ -42,6 +38,7 @@ function AuthPage() {
     terms: false,
     adult: false,
   });
+  const [emailUpdates, setEmailUpdates] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const confirmationHeading = useRef<HTMLHeadingElement>(null);
@@ -67,9 +64,10 @@ function AuthPage() {
         if (error) throw error;
         navigate({ to: redirect ?? "/my-onlybins", replace: true });
       } else if (mode === "up") {
-        await registerWithLegalAgreement(f, declarations);
+        await registerWithLegalAgreement(f, { ...declarations, emailUpdates });
         setDeclarations({ terms: false, adult: false });
         setF((fields) => ({ ...fields, password: "", username: "", display: "" }));
+        setEmailUpdates(false);
         setMode("check-email");
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(f.email, {
@@ -86,6 +84,7 @@ function AuthPage() {
   }
   function changeMode(next: "in" | "up" | "forgot") {
     setMode(next);
+    setEmailUpdates(false);
     setDeclarations({ terms: false, adult: false });
     setErr("");
     setMsg("");
@@ -118,8 +117,8 @@ function AuthPage() {
             Check your email
           </h1>
           <p>
-            Thanks for signing up to OnlyBins. Open the link in your confirmation
-            email to verify your account, then come back to sign in.
+            Thanks for signing up to OnlyBins. Open the link in your confirmation email to verify
+            your account, then come back to sign in.
           </p>
           <p className="text-sm text-muted-foreground">
             If it hasn’t arrived after a few minutes, check your junk folder.
@@ -136,11 +135,7 @@ function AuthPage() {
     <div className="form-layout">
       <PageHeading
         title={
-          mode === "up"
-            ? "Join OnlyBins"
-            : mode === "forgot"
-              ? "Reset password"
-              : "Welcome back"
+          mode === "up" ? "Join OnlyBins" : mode === "forgot" ? "Reset password" : "Welcome back"
         }
         subtitle="Some bins deserve to be seen."
       />
@@ -156,7 +151,20 @@ function AuthPage() {
           )}
         </div>
         {mode === "up" && (
-          <SignupLegalFields value={declarations} onChange={setDeclarations} />
+          <>
+            <SignupLegalFields value={declarations} onChange={setDeclarations} />
+            <label className="mt-3 flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={emailUpdates}
+                onChange={(event) => setEmailUpdates(event.target.checked)}
+              />
+              {emailUpdatesLabel}
+            </label>
+            <p className="mt-1 text-sm text-muted-foreground">
+              We currently send essential account emails only. Change your choice in My OnlyBins.
+            </p>
+          </>
         )}
         <p role="alert" className="text-destructive text-sm mt-4">
           {err}
@@ -167,9 +175,7 @@ function AuthPage() {
         <div className="form-actions">
           <Button
             type="submit"
-            disabled={
-              busy || (mode === "up" && legalRelease.status !== "published")
-            }
+            disabled={busy || (mode === "up" && legalRelease.status !== "published")}
           >
             {busy
               ? "Please wait…"
@@ -183,29 +189,17 @@ function AuthPage() {
       </form>
       <div className="flex flex-wrap gap-3 mt-6 text-sm">
         {mode !== "in" && (
-          <Button
-            variant="link"
-            disabled={busy}
-            onClick={() => changeMode("in")}
-          >
+          <Button variant="link" disabled={busy} onClick={() => changeMode("in")}>
             Sign in
           </Button>
         )}
         {mode !== "up" && (
-          <Button
-            variant="link"
-            disabled={busy}
-            onClick={() => changeMode("up")}
-          >
+          <Button variant="link" disabled={busy} onClick={() => changeMode("up")}>
             Create an account
           </Button>
         )}
         {mode !== "forgot" && (
-          <Button
-            variant="link"
-            disabled={busy}
-            onClick={() => changeMode("forgot")}
-          >
+          <Button variant="link" disabled={busy} onClick={() => changeMode("forgot")}>
             Forgot password?
           </Button>
         )}
