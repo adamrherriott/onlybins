@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { InstalledPushPrompt } from "@/components/communication-preferences";
 import { AppShell } from '@/components/onlybins';
 import { AuthProvider } from '@/hooks/use-auth';
 import { Toaster } from '@/components/ui/sonner';
@@ -140,7 +141,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AuthProvider><AppShell><Outlet /></AppShell><Toaster /></AuthProvider>
+      <AuthProvider><AppShell><Outlet /><InstalledPushPrompt /></AppShell><Toaster /></AuthProvider>
     </QueryClientProvider>
   );
 }
