@@ -135,7 +135,8 @@ async function deliverPush(
   try {
     response = await fetch(endpoint, {
       ...request,
-      redirect: "error",
+      // Workers reject "error". Keep redirects manual so credentials stay on the push host.
+      redirect: "manual",
       signal: AbortSignal.timeout(8_000),
     });
   } catch {
