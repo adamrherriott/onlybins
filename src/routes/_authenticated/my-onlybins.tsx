@@ -20,10 +20,14 @@ import { listOwn } from "@/lib/bins-api";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { prepareAvatarImage, removeAvatar, replaceAvatar } from "@/lib/avatars";
 
+type AccountSection = "bins" | "communications";
+
 export const Route = createFileRoute("/_authenticated/my-onlybins")({
   head: () => pageHead("My OnlyBins", "Your profile and your submitted bins."),
-  validateSearch: (search: Record<string, unknown>): { section?: "bins" } =>
-    search.section === "bins" ? { section: "bins" } : {},
+  validateSearch: (search: Record<string, unknown>): { section?: AccountSection } => {
+    const section = search["section"];
+    return section === "bins" || section === "communications" ? { section } : {};
+  },
   component: Mine,
 });
 
@@ -36,7 +40,7 @@ function Mine() {
       userId={user?.id ?? null}
       profile={profile}
       email={user?.email ?? ""}
-      showBins={section === "bins"}
+      section={section}
     />
   );
 }
@@ -47,12 +51,12 @@ function MineAccount({
   userId,
   profile,
   email,
-  showBins,
+  section,
 }: {
   userId: string | null;
   profile: Profile | null;
   email: string;
-  showBins: boolean;
+  section: AccountSection | undefined;
 }) {
   const qc = useQueryClient();
   const photoInput = useRef<HTMLInputElement>(null);
@@ -145,22 +149,36 @@ function MineAccount({
         <span />
       </AccountAgreementGate>
       <nav aria-label="My OnlyBins" className="mb-6 flex flex-wrap gap-2">
-        <Button asChild variant={showBins ? "outline" : "default"}>
-          <Link to="/my-onlybins" search={{}} aria-current={showBins ? undefined : "page"}>
+        <Button asChild variant={section ? "outline" : "default"}>
+          <Link to="/my-onlybins" search={{}} aria-current={section ? undefined : "page"}>
             Account details
           </Link>
         </Button>
-        <Button asChild variant={showBins ? "default" : "outline"}>
-          <Link to="/my-onlybins" search={{ section: "bins" }} aria-current={showBins ? "page" : undefined}>
+        <Button asChild variant={section === "bins" ? "default" : "outline"}>
+          <Link
+            to="/my-onlybins"
+            search={{ section: "bins" }}
+            aria-current={section === "bins" ? "page" : undefined}
+          >
             My Bins
           </Link>
         </Button>
+        <Button asChild variant={section === "communications" ? "default" : "outline"}>
+          <Link
+            to="/my-onlybins"
+            search={{ section: "communications" }}
+            aria-current={section === "communications" ? "page" : undefined}
+          >
+            Communication preferences
+          </Link>
+        </Button>
       </nav>
-      {showBins ? (
+      {section === "bins" ? (
         userId && <MyBins userId={userId} />
+      ) : section === "communications" ? (
+        userId && <CommunicationPreferences userId={userId} />
       ) : (
         <div className="space-y-6">
-          {userId && <CommunicationPreferences userId={userId} />}
           <section aria-labelledby="support-onlybins-title" className="mb-4">
             <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
