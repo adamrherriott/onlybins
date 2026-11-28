@@ -2,6 +2,7 @@
 {
   "name": "onlybins",
   "vars": {
+    "VAPID_PUBLIC_KEY": "BFsuL9JRemlrIKtq8J9RcR8nt2Fh5aWevdhqwzFFeZyUdaXW6dYDXn-wd0aVeEH74N3IS58CPIiitSulQPZj_SY",
     "SUPABASE_URL": "https://hzlfivmhavnaglxtnzcp.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_k8p7f5u0EPk8eKA1qrDX4g_pCjebRHa",
   },
