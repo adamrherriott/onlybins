@@ -1,3 +1,4 @@
+import { CommunicationPreferences } from "@/components/communication-preferences";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { LegalLinks } from "@/components/legal-links";
 import { requireCurrentAgreement } from "@/lib/account-legal";
@@ -159,6 +160,7 @@ function MineAccount({
         userId && <MyBins userId={userId} />
       ) : (
         <div className="space-y-6">
+          {userId && <CommunicationPreferences userId={userId} />}
           <section aria-labelledby="support-onlybins-title" className="mb-4">
             <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
