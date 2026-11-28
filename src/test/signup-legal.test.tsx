@@ -93,14 +93,13 @@ function join() {
 }
 
 describe("signup declarations and form", () => {
-  it("starts both required declarations unticked and provides a privacy link without a consent checkbox", () => {
+  it("starts the required declarations and optional email choice unticked", () => {
     join();
     const checks = screen.getAllByRole("checkbox");
-    expect(checks).toHaveLength(2);
-    for (const check of checks) {
-      expect(check).not.toBeChecked();
-      expect(check).toBeRequired();
-    }
+    expect(checks).toHaveLength(3);
+    for (const check of checks) expect(check).not.toBeChecked();
+    expect(checks.filter((check) => check.hasAttribute("required"))).toHaveLength(2);
+    expect(screen.getByRole("checkbox", { name: /may email me/i })).not.toBeRequired();
     expect(
       screen.getByRole("link", {
         name: "Read the Terms of Use (opens in a new tab)",
@@ -109,46 +108,43 @@ describe("signup declarations and form", () => {
     expect(
       screen.getByRole("link", { name: "Privacy Notice (opens in a new tab)" }),
     ).toHaveAttribute("href", "/privacy");
-    expect(
-      screen.queryByRole("checkbox", { name: /privacy|marketing/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /privacy|marketing/i })).not.toBeInTheDocument();
   });
   it.each([
     { terms: false, adult: false },
     { terms: true, adult: false },
     { terms: false, adult: true },
-  ])(
-    "blocks direct form submission with declarations %j",
-    async (declarations) => {
-      join();
-      if (declarations.terms)
-        fireEvent.click(screen.getByLabelText("I agree to the Terms of Use."));
-      if (declarations.adult)
-        fireEvent.click(
-          screen.getByLabelText("I confirm that I am 18 or over."),
-        );
-      fireEvent.submit(
-        screen.getByRole("button", { name: "Create account" }).closest("form")!,
-      );
-      expect(
-        await screen.findByText(declarationIssue(declarations)!),
-      ).toBeInTheDocument();
-      expect(mocks.rpc).not.toHaveBeenCalled();
-      expect(mocks.signUp).not.toHaveBeenCalled();
-    },
-  );
+  ])("blocks direct form submission with declarations %j", async (declarations) => {
+    join();
+    if (declarations.terms) fireEvent.click(screen.getByLabelText("I agree to the Terms of Use."));
+    if (declarations.adult)
+      fireEvent.click(screen.getByLabelText("I confirm that I am 18 or over."));
+    fireEvent.submit(screen.getByRole("button", { name: "Create account" }).closest("form")!);
+    expect(await screen.findByText(declarationIssue(declarations)!)).toBeInTheDocument();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.signUp).not.toHaveBeenCalled();
+  });
+  it("includes the versioned email choice when the member opts in", async () => {
+    join();
+    fireEvent.click(screen.getByLabelText("I agree to the Terms of Use."));
+    fireEvent.click(screen.getByLabelText("I confirm that I am 18 or over."));
+    fireEvent.click(screen.getByRole("checkbox", { name: /may email me/i }));
+    fireEvent.submit(screen.getByRole("button", { name: "Create account" }).closest("form")!);
+    await screen.findByText("Check your email");
+    expect(mocks.signUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: expect.objectContaining({
+          data: expect.objectContaining({ onlybins_email_updates: "onlybins-updates-v1" }),
+        }),
+      }),
+    );
+  });
   it("records the matching document versions only after both explicit choices", async () => {
     join();
     fireEvent.click(screen.getByLabelText("I agree to the Terms of Use."));
     fireEvent.click(screen.getByLabelText("I confirm that I am 18 or over."));
-    fireEvent.submit(
-      screen.getByRole("button", { name: "Create account" }).closest("form")!,
-    );
-    expect(
-      await screen.findByText(
-        "Check your email",
-      ),
-    ).toBeInTheDocument();
+    fireEvent.submit(screen.getByRole("button", { name: "Create account" }).closest("form")!);
+    expect(await screen.findByText("Check your email")).toBeInTheDocument();
     expect(mocks.signUp).toHaveBeenCalledWith({
       email: fields.email,
       password: fields.password,
@@ -177,21 +173,15 @@ describe("signup declarations and form", () => {
     fireEvent.click(screen.getByLabelText("I agree to the Terms of Use."));
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
-    expect(
-      screen.getByLabelText("I agree to the Terms of Use."),
-    ).not.toBeChecked();
+    expect(screen.getByLabelText("I agree to the Terms of Use.")).not.toBeChecked();
   });
   it("shows draft status and prevents registration even if the submit handler is invoked", async () => {
     mocks.release.status = "draft";
     join();
-    expect(
-      screen.getByRole("button", { name: "Create account" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeDisabled();
     fireEvent.click(screen.getByLabelText("I agree to the Terms of Use."));
     fireEvent.click(screen.getByLabelText("I confirm that I am 18 or over."));
-    fireEvent.submit(
-      screen.getByRole("button", { name: "Create account" }).closest("form")!,
-    );
+    fireEvent.submit(screen.getByRole("button", { name: "Create account" }).closest("form")!);
     expect(
       await screen.findByText(
         "New registrations will open when our Terms of Use and Privacy Notice are ready.",
@@ -209,9 +199,7 @@ describe("signup declarations and form", () => {
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: fields.password },
     });
-    fireEvent.submit(
-      screen.getByRole("button", { name: "Sign in" }).closest("form")!,
-    );
+    fireEvent.submit(screen.getByRole("button", { name: "Sign in" }).closest("form")!);
     await vi.waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
     expect(mocks.signIn).toHaveBeenCalledWith({
       email: fields.email,
@@ -226,13 +214,9 @@ describe("signup declarations and form", () => {
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: fields.email },
     });
-    fireEvent.submit(
-      screen.getByRole("button", { name: "Send reset link" }).closest("form")!,
-    );
+    fireEvent.submit(screen.getByRole("button", { name: "Send reset link" }).closest("form")!);
     expect(
-      await screen.findByText(
-        "If that email has an account, a reset link is on its way.",
-      ),
+      await screen.findByText("If that email has an account, a reset link is on its way."),
     ).toBeInTheDocument();
     expect(mocks.reset).toHaveBeenCalledWith(fields.email, {
       redirectTo: `${window.location.origin}/reset-password`,
