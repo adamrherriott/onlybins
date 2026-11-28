@@ -7,6 +7,7 @@
   },
   "previews": {
     "vars": {
+      "VAPID_PUBLIC_KEY": "BNdXP5d4plTge5kdTL4q0ONb1Q1a4UB2CqTU5l2lSdRl633AgOpBgcp0UY_Tepo6HYPnG0bEef36A6Gn-kQNHPU",
       "SUPABASE_URL": "https://fkptpzmppnceuaowdkqr.supabase.co",
       "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_W-PU0YKNvMubYYsFOVHkaA_BHAp5Ht5",
     },
