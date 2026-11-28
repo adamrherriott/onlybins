@@ -225,7 +225,7 @@ function Account() {
         <InstallOnlyBins {...installProps} />
         <Button asChild size="sm" className="rounded-full">
           <Link to="/auth">
-            <LogIn /> Sign in
+            <LogIn /> Sign in / sign up 
           </Link>
         </Button>
       </div>
