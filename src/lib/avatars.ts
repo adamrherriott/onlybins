@@ -91,12 +91,17 @@ export async function prepareAvatarImage(file: File): Promise<Blob> {
   }
 }
 
-async function discardAvatar(client: Client, ownerId: string, path: string | null) {
+type AvatarMirror = {
+  put: (path: string, bytes: ArrayBuffer) => Promise<void>;
+  remove: (path: string) => Promise<void>;
+};
+
+async function discardAvatar(client: Client, ownerId: string, path: string | null, mirror?: AvatarMirror) {
   const ownPath = avatarPathForUser(path, ownerId);
   if (!ownPath) return;
   // A cleanup failure must not undo an already-confirmed profile update.
   try {
-    await client.storage.from(AVATAR_BUCKET).remove([ownPath]);
+    await Promise.allSettled([client.storage.from(AVATAR_BUCKET).remove([ownPath]), mirror?.remove(ownPath)]);
   } catch {
     /* Best effort. */
   }
@@ -107,6 +112,7 @@ async function persistAvatarPath(
   ownerId: string,
   previousPath: string | null,
   nextPath: string | null,
+  mirror?: AvatarMirror,
 ) {
   try {
     const update = client.from('profiles').update({ avatar_url: nextPath }).eq('id', ownerId);
@@ -132,7 +138,7 @@ async function persistAvatarPath(
   }
   if (current && current.avatar_url === nextPath) return;
   if (current) {
-    if (nextPath) await discardAvatar(client, ownerId, nextPath);
+    if (nextPath) await discardAvatar(client, ownerId, nextPath, mirror);
     throw new Error('Your profile photo could not be saved. Refresh the page and try again.');
   }
   throw new Error('We could not confirm the photo change. Refresh the page before trying again.');
@@ -143,6 +149,7 @@ export async function replaceAvatar(
   ownerId: string,
   previousPath: string | null,
   image: Blob,
+  mirror?: AvatarMirror,
 ): Promise<string> {
   if (!uuid.test(ownerId)) throw new Error('Sign in again before changing your photo.');
   if (image.type !== 'image/jpeg' || !image.size || image.size > MAX_AVATAR_BYTES)
@@ -155,12 +162,13 @@ export async function replaceAvatar(
       upsert: false,
     });
     if (error) throw error;
+    if (mirror) await mirror.put(path, await image.arrayBuffer());
   } catch {
-    await discardAvatar(client, ownerId, path);
+    await discardAvatar(client, ownerId, path, mirror);
     throw new Error('Your photo could not be uploaded. Check your connection and try again.');
   }
-  await persistAvatarPath(client, ownerId, previousPath, path);
-  await discardAvatar(client, ownerId, previousPath);
+  await persistAvatarPath(client, ownerId, previousPath, path, mirror);
+  await discardAvatar(client, ownerId, previousPath, mirror);
   return path;
 }
 
@@ -168,10 +176,11 @@ export async function removeAvatar(
   client: Client,
   ownerId: string,
   previousPath: string | null,
+  mirror?: AvatarMirror,
 ): Promise<null> {
   if (!uuid.test(ownerId)) throw new Error('Sign in again before changing your photo.');
-  await persistAvatarPath(client, ownerId, previousPath, null);
-  await discardAvatar(client, ownerId, previousPath);
+  await persistAvatarPath(client, ownerId, previousPath, null, mirror);
+  await discardAvatar(client, ownerId, previousPath, mirror);
   return null;
 }
 
