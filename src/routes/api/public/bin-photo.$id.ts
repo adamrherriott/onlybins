@@ -11,7 +11,8 @@ export const Route = createFileRoute('/api/public/bin-photo/$id')({
       const bin = await readApprovedBin(client, params.id);
       if (!bin) return new Response(null, { status: 404, headers });
       const { readPublicBinPhoto } = await import('@/lib/public-media.server');
-      const photo = await readPublicBinPhoto(client, bin.image_path);
+      const thumbnail = new URL(request.url).searchParams.get('size') === 'thumbnail';
+      const photo = await readPublicBinPhoto(client, bin.image_path, thumbnail);
       if (!photo) return new Response(null, { status: 404, headers });
       // Recheck visibility and identity after fetching the object.
       const current = await readApprovedBin(client, params.id);
@@ -19,7 +20,19 @@ export const Route = createFileRoute('/api/public/bin-photo/$id')({
         if (photo.body instanceof ReadableStream) await photo.body.cancel();
         return new Response(null, { status: 404, headers });
       }
-      return new Response(photo.body, { headers: { ...headers, 'Content-Type': photo.contentType } });
+      const responseHeaders = new Headers(headers);
+      responseHeaders.set('Content-Type', photo.contentType);
+      if (thumbnail && photo.etag) {
+        // Revalidate with OnlyBins on each reuse so moderation always takes effect.
+        responseHeaders.set('Cache-Control', 'private, no-cache, must-revalidate');
+        responseHeaders.set('ETag', photo.etag);
+        const validators = request.headers.get('If-None-Match')?.split(',').map(tag => tag.trim().replace(/^W\//, ''));
+        if (validators?.includes(photo.etag) || validators?.includes('*')) {
+          if (photo.body instanceof ReadableStream) await photo.body.cancel();
+          return new Response(null, { status: 304, headers: responseHeaders });
+        }
+      }
+      return new Response(photo.body, { headers: responseHeaders });
     } catch {
       return new Response(null, { status: 503, headers });
     }
