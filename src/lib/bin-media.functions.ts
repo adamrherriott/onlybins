@@ -38,21 +38,12 @@ export const uploadBin = createServerFn({ method: 'POST' })
     }
     const path = `${userId}/${crypto.randomUUID()}${read('cropped') === '1' ? '-crop' : ''}.webp`;
     const storage = supabase.storage.from('bin-images');
-    const { mirrorBinPhoto, mirrorBinThumbnail, removeBinPhotoMirror } = await import('./public-media.server');
+    const { mirrorBinPhoto, removeBinPhotoMirror } = await import('./public-media.server');
     // Supabase's existing ownership and agreement policies authorise the upload.
     const uploaded = await storage.upload(path, photo, { contentType: 'image/webp' });
     if (uploaded.error) throw new Error(uploaded.error.message);
     try {
       await mirrorBinPhoto(path, bytes);
-      if (process.env['ONLYBINS_R2_READS'] === '1') {
-        try {
-          const { previewPhoto } = await import('./preview-photo.server');
-          const thumbnail = await previewPhoto(photo, 320, 320);
-          await mirrorBinThumbnail(path, await thumbnail.arrayBuffer());
-        } catch {
-          console.warn('Bin thumbnail unavailable; the original will be used.');
-        }
-      }
     } catch {
       await Promise.allSettled([storage.remove([path]), removeBinPhotoMirror(path)]);
       throw new Error('Could not store your photo. Please try again.');
