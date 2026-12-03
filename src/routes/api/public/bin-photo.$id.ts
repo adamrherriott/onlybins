@@ -10,13 +10,16 @@ export const Route = createFileRoute('/api/public/bin-photo/$id')({
       const client = publicBinsClient(process.env['SUPABASE_URL'], process.env['SUPABASE_PUBLISHABLE_KEY']);
       const bin = await readApprovedBin(client, params.id);
       if (!bin) return new Response(null, { status: 404, headers });
-      const storage = client.storage.from('bin-images');
-      const photo = await storage.download(bin.image_path);
-      if (photo.error || !photo.data) return new Response(null, { status: 404, headers });
-      const body = photo.data;
-      // Check again after the storage fetch, covering moderation changes during download.
-      if (!await readApprovedBin(client, params.id)) return new Response(null, { status: 404, headers });
-      return new Response(body, { headers: { ...headers, 'Content-Type': body.type || 'image/webp' } });
+      const { readPublicBinPhoto } = await import('@/lib/public-media.server');
+      const photo = await readPublicBinPhoto(client, bin.image_path);
+      if (!photo) return new Response(null, { status: 404, headers });
+      // Recheck visibility and identity after fetching the object.
+      const current = await readApprovedBin(client, params.id);
+      if (current?.image_path !== bin.image_path) {
+        if (photo.body instanceof ReadableStream) await photo.body.cancel();
+        return new Response(null, { status: 404, headers });
+      }
+      return new Response(photo.body, { headers: { ...headers, 'Content-Type': photo.contentType } });
     } catch {
       return new Response(null, { status: 503, headers });
     }
