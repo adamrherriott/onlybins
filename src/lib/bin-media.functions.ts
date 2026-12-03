@@ -45,9 +45,13 @@ export const uploadBin = createServerFn({ method: 'POST' })
     try {
       await mirrorBinPhoto(path, bytes);
       if (process.env['ONLYBINS_R2_READS'] === '1') {
-        const { previewPhoto } = await import('./preview-photo.server');
-        const thumbnail = await previewPhoto(photo, 320, 320);
-        await mirrorBinThumbnail(path, await thumbnail.arrayBuffer());
+        try {
+          const { previewPhoto } = await import('./preview-photo.server');
+          const thumbnail = await previewPhoto(photo, 320, 320);
+          await mirrorBinThumbnail(path, await thumbnail.arrayBuffer());
+        } catch {
+          console.warn('Bin thumbnail unavailable; the original will be used.');
+        }
       }
     } catch {
       await Promise.allSettled([storage.remove([path]), removeBinPhotoMirror(path)]);
