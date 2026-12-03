@@ -44,7 +44,7 @@ export function DiscoverVoting({ userId }: { userId: string }) {
     if (decision) { event.preventDefault(); void swipe.decide(decision); }
   }}>
     <div className="voting-stage"><article ref={swipe.cardRef} key={bin.id} className="photo-card voting-card" tabIndex={0} aria-label={`${bin.title}, ${bin.city}, ${bin.country}. Tap to view bin.`} {...swipe.handlers} onClick={() => { if (!swipe.busy) void navigate({ to: '/bin/$id', params: { id: bin.id } }); }} onKeyDown={event => { if (event.key === 'Enter' && !swipe.busy) { event.preventDefault(); void navigate({ to: '/bin/$id', params: { id: bin.id } }); } }}>
-      {bin.imageUrl ? <img src={bin.imageUrl} alt={bin.title} draggable={false} style={/-crop\.webp(?:[?#]|$)/.test(bin.imageUrl) ? { objectFit: "contain" } : undefined} /> : <div className="photo-unavailable">Photo unavailable</div>}
+      {bin.imageUrl ? <img src={bin.imageUrl} alt={bin.title} draggable={false} style={bin.image_path.endsWith("-crop.webp") ? { objectFit: "contain" } : undefined} /> : <div className="photo-unavailable">Photo unavailable</div>}
       <div className="photo-top"><span className="category-pill">{categoryLabel(bin.category)}</span></div>
       <div className="photo-info"><h2>{bin.title}</h2><p className="flex items-center gap-1"><MapPin size={14} /> {bin.city}, {bin.country}</p>{bin.caption && <p className="caption">{bin.caption}</p>}<p className="submitter">{bin.username ? `@${bin.username}` : 'OnlyBins member'}</p></div>
     </article></div>
