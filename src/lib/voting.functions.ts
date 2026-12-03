@@ -8,15 +8,16 @@ export const getVotingQueue = createServerFn({ method: 'POST' })
     const { data: bins, error } = await context.supabase.rpc('discover_unvoted');
     if (error) throw new Error(error.message);
     if (!bins?.length) return [];
-    const [photos, people] = await Promise.all([
-      context.supabase.storage.from('bin-images').createSignedUrls(bins.map(b => b.image_path), 3600),
-      context.supabase.from('profiles').select('id, username').in('id', [...new Set(bins.map(b => b.owner_id))]),
-    ]);
-    if (photos.error) throw new Error('Could not load bin photos. Please try again.');
+    const people = await context.supabase.from('profiles')
+      .select('id, username')
+      .in('id', [...new Set(bins.map(b => b.owner_id))]);
     if (people.error) throw new Error(people.error.message);
-    const urls = new Map((photos.data ?? []).map(p => [p.path, p.signedUrl]));
     const names = new Map((people.data ?? []).map(p => [p.id, p.username]));
-    return bins.map(b => ({ ...b, imageUrl: urls.get(b.image_path), username: names.get(b.owner_id) }));
+    return bins.map(b => ({
+      ...b,
+      imageUrl: `/api/public/bin-photo/${encodeURIComponent(b.id)}`,
+      username: names.get(b.owner_id),
+    }));
   });
 
 export const submitVote = createServerFn({ method: 'POST' })
