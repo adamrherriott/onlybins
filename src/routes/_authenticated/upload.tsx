@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { BinPhotoCrop, type PhotoCrop } from "@/components/bin-photo-crop";
 import { PageHeading } from "@/components/onlybins";
-import { supabase } from "@/integrations/supabase/client";
+import { uploadBin } from "@/lib/bin-media.functions";
 import { useAuth } from "@/hooks/use-auth";
 import {
   categories,
@@ -69,24 +69,11 @@ function Upload() {
     setBusy(true);
     try {
       const blob = await reencodeImage(file, undefined, crop?.area);
-      const path = `${user.id}/${crypto.randomUUID()}${crop ? "-crop" : ""}.webp`;
-      const up = await supabase.storage
-        .from("bin-images")
-        .upload(path, blob, { contentType: "image/webp" });
-      if (up.error) throw up.error;
-      const { error } = await supabase.from("bins").insert({
-        owner_id: user.id,
-        title: f.title.trim(),
-        city: f.city.trim(),
-        country: f.country.trim(),
-        caption: f.caption.trim() || null,
-        category: f.category as never,
-        image_path: path,
-      });
-      if (error) {
-        await supabase.storage.from("bin-images").remove([path]);
-        throw error;
-      }
+      const data = new FormData();
+      data.set("photo", blob, "bin.webp");
+      for (const [key, value] of Object.entries(f)) data.set(key, value);
+      if (crop) data.set("cropped", "1");
+      await uploadBin({ data });
       void qc.invalidateQueries({ queryKey: ["own-bins"] });
       setDone(true);
     } catch (x) {
