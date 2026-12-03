@@ -53,13 +53,14 @@ export const mirrorAvatarPhoto = (path: string, bytes: ArrayBuffer) =>
   putMirror(`avatars/${path}`, bytes, 'image/jpeg');
 export const removeAvatarPhotoMirror = (path: string) => removeMirror(`avatars/${path}`);
 
-export async function readPublicBinPhoto(
+async function readPublicPhoto(
   client: SupabaseClient<Database>,
+  area: 'bin-images' | 'avatars',
   path: string,
 ): Promise<PublicPhoto | null> {
   const bucket = mediaBucket();
   if (bucket) {
-    const object = await bucket.get(`bin-images/${path}`);
+    const object = await bucket.get(`${area}/${path}`);
     if (object) {
       const contentType = object.httpMetadata?.contentType ?? '';
       if (!/^image\/(jpeg|png|webp|gif|avif)$/i.test(contentType)) {
@@ -70,7 +71,12 @@ export async function readPublicBinPhoto(
     }
   }
 
-  const { data, error } = await client.storage.from('bin-images').download(path);
+  const { data, error } = await client.storage.from(area).download(path);
   if (error || !data) return null;
   return { body: data, contentType: data.type || 'image/webp' };
 }
+
+export const readPublicBinPhoto = (client: SupabaseClient<Database>, path: string) =>
+  readPublicPhoto(client, 'bin-images', path);
+export const readPublicAvatar = (client: SupabaseClient<Database>, path: string) =>
+  readPublicPhoto(client, 'avatars', path);
