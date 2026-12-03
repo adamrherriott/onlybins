@@ -9,20 +9,50 @@ interface MediaObject {
 
 interface MediaBucket {
   get(key: string): Promise<MediaObject | null>;
+  head(key: string): Promise<unknown | null>;
+  put(key: string, value: ArrayBuffer, options: {
+    onlyIf: Headers;
+    httpMetadata: { contentType: string };
+  }): Promise<unknown | null>;
+  delete(key: string): Promise<void>;
 }
 
 type PublicPhoto = { body: Blob | ReadableStream<Uint8Array>; contentType: string };
+
+function mediaBucket(): MediaBucket | undefined {
+  if (process.env['ONLYBINS_R2_READS'] !== '1') return undefined;
+  const request = getRequest() as Request & {
+    runtime?: { cloudflare?: { env?: { ONLYBINS_MEDIA?: MediaBucket } } };
+  };
+  const bucket = request.runtime?.cloudflare?.env?.ONLYBINS_MEDIA;
+  if (!bucket) throw new Error('OnlyBins media binding is missing.');
+  return bucket;
+}
+
+export async function mirrorBinPhoto(path: string, bytes: ArrayBuffer): Promise<void> {
+  const bucket = mediaBucket();
+  if (!bucket) return;
+  const stored = await bucket.put(`bin-images/${path}`, bytes, {
+    onlyIf: new Headers({ 'If-None-Match': '*' }),
+    httpMetadata: { contentType: 'image/webp' },
+  });
+  if (!stored) throw new Error('The photo path is already in use.');
+}
+
+export async function removeBinPhotoMirror(path: string): Promise<void> {
+  const bucket = mediaBucket();
+  if (!bucket) return;
+  const key = `bin-images/${path}`;
+  await bucket.delete(key);
+  if (await bucket.head(key)) throw new Error('R2 photo removal was not confirmed.');
+}
 
 export async function readPublicBinPhoto(
   client: SupabaseClient<Database>,
   path: string,
 ): Promise<PublicPhoto | null> {
-  if (process.env['ONLYBINS_R2_READS'] === '1') {
-    const request = getRequest() as Request & {
-      runtime?: { cloudflare?: { env?: { ONLYBINS_MEDIA?: MediaBucket } } };
-    };
-    const bucket = request.runtime?.cloudflare?.env?.ONLYBINS_MEDIA;
-    if (!bucket) throw new Error('OnlyBins media binding is missing.');
+  const bucket = mediaBucket();
+  if (bucket) {
     const object = await bucket.get(`bin-images/${path}`);
     if (object) {
       const contentType = object.httpMetadata?.contentType ?? '';
