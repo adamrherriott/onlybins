@@ -3,8 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { brokeredPreviewStorage } from "@/integrations/supabase/previewAuthStorage";
 
-const url = "https://fkptpzmppnceuaowdkqr.supabase.co";
-const publicKey = "sb_publishable_W-PU0YKNvMubYYsFOVHkaA_BHAp5Ht5";
+const url = "https://kblmoatoltkyqwkbhryp.supabase.co";
+const publicKey = "sb_publishable_t5T1lWRHiWGhbA1Kw_yxcg_dTRei0Lj";
 if (
   typeof window !== "undefined" &&
   ["onlybins.app", "www.onlybins.app"].includes(window.location.hostname)
