@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { getRequest } from '@tanstack/react-start/server';
 import type { Database } from '@/integrations/supabase/types';
 
 interface MediaObject {
@@ -17,9 +18,10 @@ export async function readPublicBinPhoto(
   path: string,
 ): Promise<PublicPhoto | null> {
   if (process.env['ONLYBINS_R2_READS'] === '1') {
-    // @ts-expect-error Cloudflare provides this virtual module at Worker runtime.
-    const { env } = await import('cloudflare:workers');
-    const bucket = env.ONLYBINS_MEDIA as MediaBucket | undefined;
+    const request = getRequest() as Request & {
+      runtime?: { cloudflare?: { env?: { ONLYBINS_MEDIA?: MediaBucket } } };
+    };
+    const bucket = request.runtime?.cloudflare?.env?.ONLYBINS_MEDIA;
     if (!bucket) throw new Error('OnlyBins media binding is missing.');
     const object = await bucket.get(`bin-images/${path}`);
     if (object) {
