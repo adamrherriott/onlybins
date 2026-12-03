@@ -7,6 +7,13 @@
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_k8p7f5u0EPk8eKA1qrDX4g_pCjebRHa",
   },
   "previews": {
+    "r2_buckets": [
+      {
+        "binding": "ONLYBINS_MEDIA",
+        "bucket_name": "onlybins-media-preview",
+        "jurisdiction": "eu",
+      },
+    ],
     "vars": {
       "VAPID_PUBLIC_KEY": "BNdXP5d4plTge5kdTL4q0ONb1Q1a4UB2CqTU5l2lSdRl633AgOpBgcp0UY_Tepo6HYPnG0bEef36A6Gn-kQNHPU",
       "SUPABASE_URL": "https://fkptpzmppnceuaowdkqr.supabase.co",
