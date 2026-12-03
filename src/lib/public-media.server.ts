@@ -29,23 +29,29 @@ function mediaBucket(): MediaBucket | undefined {
   return bucket;
 }
 
-export async function mirrorBinPhoto(path: string, bytes: ArrayBuffer): Promise<void> {
+async function putMirror(key: string, bytes: ArrayBuffer, contentType: string): Promise<void> {
   const bucket = mediaBucket();
   if (!bucket) return;
-  const stored = await bucket.put(`bin-images/${path}`, bytes, {
+  const stored = await bucket.put(key, bytes, {
     onlyIf: new Headers({ 'If-None-Match': '*' }),
-    httpMetadata: { contentType: 'image/webp' },
+    httpMetadata: { contentType },
   });
   if (!stored) throw new Error('The photo path is already in use.');
 }
 
-export async function removeBinPhotoMirror(path: string): Promise<void> {
+async function removeMirror(key: string): Promise<void> {
   const bucket = mediaBucket();
   if (!bucket) return;
-  const key = `bin-images/${path}`;
   await bucket.delete(key);
   if (await bucket.head(key)) throw new Error('R2 photo removal was not confirmed.');
 }
+
+export const mirrorBinPhoto = (path: string, bytes: ArrayBuffer) =>
+  putMirror(`bin-images/${path}`, bytes, 'image/webp');
+export const removeBinPhotoMirror = (path: string) => removeMirror(`bin-images/${path}`);
+export const mirrorAvatarPhoto = (path: string, bytes: ArrayBuffer) =>
+  putMirror(`avatars/${path}`, bytes, 'image/jpeg');
+export const removeAvatarPhotoMirror = (path: string) => removeMirror(`avatars/${path}`);
 
 export async function readPublicBinPhoto(
   client: SupabaseClient<Database>,
