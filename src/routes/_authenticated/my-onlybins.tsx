@@ -19,7 +19,8 @@ import { useAuth, type Profile } from "@/hooks/use-auth";
 import { listOwn } from "@/lib/bins-api";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { deleteOwnBin } from "@/lib/bin-media.functions";
-import { prepareAvatarImage, removeAvatar, replaceAvatar } from "@/lib/avatars";
+import { prepareAvatarImage } from "@/lib/avatars";
+import { changeAvatar } from "@/lib/avatar-media.functions";
 
 type AccountSection = "bins" | "communications";
 
@@ -70,11 +71,14 @@ function MineAccount({
       if (!userId || !profile)
         throw new Error("Wait for your profile to load, then try again.");
       setPhotoMsg("");
-      if (action.kind === "remove")
-        return removeAvatar(supabase, userId, profile.avatar_url);
-      await requireCurrentAgreement();
-      const image = await prepareAvatarImage(action.file);
-      return replaceAvatar(supabase, userId, profile.avatar_url, image);
+      const data = new FormData();
+      data.set("action", action.kind);
+      if (profile.avatar_url) data.set("previousPath", profile.avatar_url);
+      if (action.kind === "upload") {
+        await requireCurrentAgreement();
+        data.set("photo", await prepareAvatarImage(action.file), "avatar.jpg");
+      }
+      return changeAvatar({ data });
     },
     onSuccess: (path, action) => {
       qc.setQueryData<Profile | null>(["profile", userId], (current) =>
