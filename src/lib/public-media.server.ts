@@ -49,8 +49,6 @@ async function removeMirror(key: string): Promise<void> {
 
 export const mirrorBinPhoto = (path: string, bytes: ArrayBuffer) =>
   putMirror(`bin-images/${path}`, bytes, 'image/webp');
-export const mirrorBinThumbnail = (path: string, bytes: ArrayBuffer) =>
-  putMirror(`bin-thumbnails/${path}`, bytes, 'image/jpeg');
 export async function removeBinPhotoMirror(path: string): Promise<void> {
   await Promise.all([
     removeMirror(`bin-images/${path}`),
