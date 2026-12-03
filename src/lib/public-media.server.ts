@@ -4,6 +4,7 @@ import type { Database } from '@/integrations/supabase/types';
 
 interface MediaObject {
   body: ReadableStream<Uint8Array>;
+  httpEtag: string;
   httpMetadata?: { contentType?: string };
 }
 
@@ -17,7 +18,7 @@ interface MediaBucket {
   delete(key: string): Promise<void>;
 }
 
-type PublicPhoto = { body: Blob | ReadableStream<Uint8Array>; contentType: string };
+type PublicPhoto = { body: Blob | ReadableStream<Uint8Array>; contentType: string; etag?: string };
 
 function mediaBucket(): MediaBucket | undefined {
   if (process.env['ONLYBINS_R2_READS'] !== '1') return undefined;
@@ -48,7 +49,14 @@ async function removeMirror(key: string): Promise<void> {
 
 export const mirrorBinPhoto = (path: string, bytes: ArrayBuffer) =>
   putMirror(`bin-images/${path}`, bytes, 'image/webp');
-export const removeBinPhotoMirror = (path: string) => removeMirror(`bin-images/${path}`);
+export const mirrorBinThumbnail = (path: string, bytes: ArrayBuffer) =>
+  putMirror(`bin-thumbnails/${path}`, bytes, 'image/webp');
+export async function removeBinPhotoMirror(path: string): Promise<void> {
+  await Promise.all([
+    removeMirror(`bin-images/${path}`),
+    removeMirror(`bin-thumbnails/${path}`),
+  ]);
+}
 export const mirrorAvatarPhoto = (path: string, bytes: ArrayBuffer) =>
   putMirror(`avatars/${path}`, bytes, 'image/jpeg');
 export const removeAvatarPhotoMirror = (path: string) => removeMirror(`avatars/${path}`);
@@ -57,17 +65,19 @@ async function readPublicPhoto(
   client: SupabaseClient<Database>,
   area: 'bin-images' | 'avatars',
   path: string,
+  thumbnail = false,
 ): Promise<PublicPhoto | null> {
   const bucket = mediaBucket();
   if (bucket) {
-    const object = await bucket.get(`${area}/${path}`);
+    const small = thumbnail ? await bucket.get(`bin-thumbnails/${path}`) : null;
+    const object = small ?? await bucket.get(`${area}/${path}`);
     if (object) {
       const contentType = object.httpMetadata?.contentType ?? '';
       if (!/^image\/(jpeg|png|webp|gif|avif)$/i.test(contentType)) {
         await object.body.cancel();
         return null;
       }
-      return { body: object.body, contentType };
+      return { body: object.body, contentType, etag: object.httpEtag };
     }
   }
 
@@ -76,7 +86,7 @@ async function readPublicPhoto(
   return { body: data, contentType: data.type || 'image/webp' };
 }
 
-export const readPublicBinPhoto = (client: SupabaseClient<Database>, path: string) =>
-  readPublicPhoto(client, 'bin-images', path);
+export const readPublicBinPhoto = (client: SupabaseClient<Database>, path: string, thumbnail = false) =>
+  readPublicPhoto(client, 'bin-images', path, thumbnail);
 export const readPublicAvatar = (client: SupabaseClient<Database>, path: string) =>
   readPublicPhoto(client, 'avatars', path);
