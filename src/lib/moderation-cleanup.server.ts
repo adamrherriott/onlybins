@@ -165,6 +165,8 @@ export async function moderateWithCleanup(
     }
 
     failure = "storage";
+    const { removeBinPhotoMirror } = await import("./public-media.server");
+    await removeBinPhotoMirror(claim.image_path);
     const storage = service.storage.from("bin-images");
     // The exact path is from the protected DB job, never from the browser.
     const removed = await storage.remove([claim.image_path]);
