@@ -8,11 +8,11 @@ const cols = 'id, owner_id, title, caption, city, country, category, image_path,
 
 async function withExtras(rows: BinRow[]): Promise<BinView[]> {
   const [urls, people] = await Promise.all([
-    signedUrls('bin-images', rows.map(r => r.image_path)),
+    signedUrls('bin-images', rows.filter(r => r.moderation_status !== 'approved').map(r => r.image_path)),
     rows.length ? supabase.from('profiles').select('id, username, display_name').in('id', [...new Set(rows.map(r => r.owner_id))]) : Promise.resolve({ data: [], error: null }),
   ]);
   const byId = new Map((people.data ?? []).map(p => [p.id, p]));
-  return rows.map(r => ({ ...r, imageUrl: urls[r.image_path], username: byId.get(r.owner_id)?.username, displayName: byId.get(r.owner_id)?.display_name }));
+  return rows.map(r => ({ ...r, imageUrl: r.moderation_status === 'approved' ? `/api/public/bin-photo/${encodeURIComponent(r.id)}` : urls[r.image_path], username: byId.get(r.owner_id)?.username, displayName: byId.get(r.owner_id)?.display_name }));
 }
 export async function listApproved(limit = 50) {
   const { data, error } = await supabase.from('bins').select(cols).eq('moderation_status', 'approved').order('created_at', { ascending: false }).limit(limit);

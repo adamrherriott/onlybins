@@ -24,6 +24,29 @@ export function LegalDocumentPage({ document }: { document: "terms" | "privacy" 
           Print or save a copy
         </button>
       </p>
+      {document === "privacy" && (
+        <section className="legal-copy" id="image-storage" aria-labelledby="image-storage-title">
+          <h2 id="image-storage-title">Privacy Notice update · Image storage</h2>
+          <p><time dateTime="2026-12-05">5 December 2026</time></p>
+          <p>
+            Cloudflare R2 stores and delivers bin photos, profile pictures and thumbnails in a
+            bucket restricted to the European Union. Cloudflare may process information elsewhere
+            when providing delivery, security or support.
+          </p>
+          <p>
+            Supabase continues to provide authentication and the database. During the transition
+            it also holds image copies so we can restore delivery if needed. When we remove a
+            photo or profile picture, we remove the live copies in both services, including any
+            thumbnail.
+          </p>
+          <p>
+            This update supersedes the information about image storage and the Supabase Free plan
+            below. Supabase retains technical logs and may retain database backups according to
+            our plan and its published retention periods. We reapply completed deletion requests
+            before using restored data.
+          </p>
+        </section>
+      )}
       <div className="legal-copy">
         {content.blocks.map((block, index) => {
           if (block.type === "heading") return <h2 key={index}>{block.text}</h2>;

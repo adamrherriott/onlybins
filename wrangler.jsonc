@@ -1,16 +1,32 @@
 // Non-secret connection settings. Store the service-role key as an encrypted secret.
 {
   "name": "onlybins",
+  "r2_buckets": [
+    {
+      "binding": "ONLYBINS_MEDIA",
+      "bucket_name": "onlybins-media-production",
+      "jurisdiction": "eu",
+    },
+  ],
   "vars": {
+    "ONLYBINS_R2_READS": "1",
     "VAPID_PUBLIC_KEY": "BFsuL9JRemlrIKtq8J9RcR8nt2Fh5aWevdhqwzFFeZyUdaXW6dYDXn-wd0aVeEH74N3IS58CPIiitSulQPZj_SY",
     "SUPABASE_URL": "https://hzlfivmhavnaglxtnzcp.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_k8p7f5u0EPk8eKA1qrDX4g_pCjebRHa",
   },
   "previews": {
+    "r2_buckets": [
+      {
+        "binding": "ONLYBINS_MEDIA",
+        "bucket_name": "onlybins-media-preview",
+        "jurisdiction": "eu",
+      },
+    ],
     "vars": {
+      "ONLYBINS_R2_READS": "1",
       "VAPID_PUBLIC_KEY": "BNdXP5d4plTge5kdTL4q0ONb1Q1a4UB2CqTU5l2lSdRl633AgOpBgcp0UY_Tepo6HYPnG0bEef36A6Gn-kQNHPU",
-      "SUPABASE_URL": "https://fkptpzmppnceuaowdkqr.supabase.co",
-      "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_W-PU0YKNvMubYYsFOVHkaA_BHAp5Ht5",
+      "SUPABASE_URL": "https://kblmoatoltkyqwkbhryp.supabase.co",
+      "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_t5T1lWRHiWGhbA1Kw_yxcg_dTRei0Lj",
     },
   },
 }

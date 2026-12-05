@@ -18,7 +18,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth, type Profile } from "@/hooks/use-auth";
 import { listOwn } from "@/lib/bins-api";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
-import { prepareAvatarImage, removeAvatar, replaceAvatar } from "@/lib/avatars";
+import { deleteOwnBin } from "@/lib/bin-media.functions";
+import { prepareAvatarImage } from "@/lib/avatars";
+import { changeAvatar } from "@/lib/avatar-media.functions";
 
 type AccountSection = "bins" | "communications";
 
@@ -69,11 +71,14 @@ function MineAccount({
       if (!userId || !profile)
         throw new Error("Wait for your profile to load, then try again.");
       setPhotoMsg("");
-      if (action.kind === "remove")
-        return removeAvatar(supabase, userId, profile.avatar_url);
-      await requireCurrentAgreement();
-      const image = await prepareAvatarImage(action.file);
-      return replaceAvatar(supabase, userId, profile.avatar_url, image);
+      const data = new FormData();
+      data.set("action", action.kind);
+      if (profile.avatar_url) data.set("previousPath", profile.avatar_url);
+      if (action.kind === "upload") {
+        await requireCurrentAgreement();
+        data.set("photo", await prepareAvatarImage(action.file), "avatar.jpg");
+      }
+      return changeAvatar({ data });
     },
     onSuccess: (path, action) => {
       qc.setQueryData<Profile | null>(["profile", userId], (current) =>
@@ -342,14 +347,7 @@ function MyBins({ userId }: { userId: string }) {
     queryFn: () => listOwn(userId),
   });
   const remove = useMutation({
-    mutationFn: async (bin: { id: string; image_path: string }) => {
-      const { data, error } = await supabase.from("bins").delete()
-        .eq("id", bin.id).eq("owner_id", userId).select("id").maybeSingle();
-      if (error) throw error;
-      if (!data) throw new Error("This bin could not be deleted. Refresh and try again.");
-      const result = await supabase.storage.from("bin-images").remove([bin.image_path]);
-      return !result.error;
-    },
+    mutationFn: (bin: { id: string }) => deleteOwnBin({ data: bin.id }),
     onSuccess: (_, bin) => {
       setSelected(null);
       void qc.invalidateQueries({ queryKey: ["own-bins", userId] });
