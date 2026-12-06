@@ -9,7 +9,9 @@ const QUEUE_SIZE = 40;
 
 export const getVotingQueue = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ seed: z.string().uuid() }).strict().parse(input))
+  .inputValidator((input: unknown) =>
+    z.object({ seed: z.string().uuid() }).strict().optional().parse(input),
+  )
   .handler(async ({ context, data }) => {
     const eligible: Tables<"bins">[] = [];
     let cursor: string | undefined;
@@ -34,7 +36,9 @@ export const getVotingQueue = createServerFn({ method: "POST" })
       cursor = page.at(-1)?.id;
     }
 
-    const bins = (await rankDiscoverBins(eligible, data.seed)).slice(0, QUEUE_SIZE);
+    // Older installed clients call this endpoint without a payload.
+    const seed = data?.seed ?? context.userId;
+    const bins = (await rankDiscoverBins(eligible, seed)).slice(0, QUEUE_SIZE);
     if (!bins.length) return [];
     const people = await context.supabase
       .from("profiles")
