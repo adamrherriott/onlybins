@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnlyBins Admin preview</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#27172a;background:#fcf7fa;--pink:#a92367;--line:#ecdde6}
+*{box-sizing:border-box}body{margin:0}header,main{max-width:1320px;margin:auto;padding:24px clamp(16px,4vw,52px)}header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line)}header strong{font-size:1.4rem;color:var(--pink)}h1{margin:0 0 6px;font-size:2.4rem;letter-spacing:-.05em}h2{margin:0 0 12px;font-size:1.2rem}h3{margin:0 0 7px;font-size:1rem}p{margin:0 0 12px;color:#645064}a{color:var(--pink)}.badge{padding:5px 10px;background:#f8dfed;border-radius:20px;color:#792052;font-size:.8rem}.totals,.layout,.board{display:grid;gap:14px;margin-top:18px}.totals{grid-template-columns:repeat(4,1fr)}.layout{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.board{grid-template-columns:repeat(3,1fr)}.card{background:white;border:1px solid var(--line);padding:18px;border-radius:18px;min-width:0}.value{display:block;font-weight:750;font-size:2rem}.actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}button{background:white;border:1px solid var(--line);border-radius:9px;color:#41243c;padding:8px 12px;cursor:pointer;font:inherit;font-size:.85rem}button[aria-pressed=true]{background:#9c215d;color:white;border-color:#9c215d}button:focus-visible,a:focus-visible{outline:3px solid #6e488c;outline-offset:2px}canvas{width:100%;height:215px;display:block}.muted{font-size:.85rem;color:#6b5365}.leader{padding:18px;background:#f8deec;border-radius:13px;margin-bottom:10px}.leader strong{font-size:1.3rem;display:block}.rank{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.meter{height:7px;background:#f6e7ef;border-radius:6px;overflow:hidden;margin:5px 0 10px}.meter span{display:block;height:100%;background:#bf3c83;border-radius:6px}.feature{padding:8px 0;border-bottom:1px solid var(--line)}details{margin-top:12px}summary{cursor:pointer;color:var(--pink)}@media(max-width:760px){.layout{grid-template-columns:1fr}.totals{grid-template-columns:1fr 1fr}}@media(max-width:460px){.board{grid-template-columns:1fr}}
+</style>
+<header><strong>OnlyBins Admin</strong><span class="badge">Sample data</span></header>
+<main>
+<h1>Overview</h1>
+<p>Community activity, the weekly Binboard and what needs attention.</p>
+<section class="totals" aria-label="Headline statistics">
+<div class="card">Registered accounts<strong class="value">146</strong></div>
+<div class="card">Active in the last 7 days<strong class="value">39</strong></div>
+<div class="card">Published bins<strong class="value">213</strong></div>
+<div class="card">Votes recorded<strong class="value">3,284</strong></div>
+</section>
+<div class="layout">
+<section class="card">
+<h2>Community activity</h2>
+<div class="actions" id="metric" role="group" aria-label="Metric"></div>
+<div class="actions" id="period" role="group" aria-label="Active user period"></div>
+<canvas id="chart" role="img"></canvas>
+<p id="caption" class="muted" aria-live="polite"></p>
+<details><summary>View chart values</summary><div id="chart-values"></div></details>
+</section>
+<section class="card">
+<h2>Bins of the Week</h2>
+<div id="race-tabs" class="actions" role="group" aria-label="Weekly Binboard view"></div>
+<div id="race"></div>
+<a href="https://onlybins.app/binboard?period=weekly">Open the weekly Binboard</a>
+</section>
+<section class="card">
+<h2>Top users</h2>
+<div id="top-tabs" class="actions" role="group" aria-label="Leaderboard measure"></div>
+<div id="top"></div>
+</section>
+<section class="card">
+<h2>Needs attention</h2>
+<div class="rank"><span>Bins awaiting moderation</span><strong>4</strong></div>
+<div class="rank"><a href="https://mail.google.com/mail/u/0/#search/to%3Asupport%40onlybins.app">support@onlybins.app</a><span class="muted">Gmail</span></div>
+<div class="rank"><a href="https://mail.google.com/mail/u/0/#search/to%3Ahello%40onlybins.app">hello@onlybins.app</a><span class="muted">Gmail</span></div>
+</section>
+</div>
+<section class="card" style="margin-top:14px">
+<h2>Development</h2>
+<div class="board">
+<div><h3>Outstanding</h3><div class="feature">#1 World bin map</div><div class="feature">#21 Head-to-head</div></div>
+<div><h3>In progress</h3><div class="feature">OnlyBins Admin</div></div>
+<div><h3>Live</h3><div class="feature">#7 Push notifications</div><div class="feature">#23–25 Discover 2.0</div></div>
+</div>
+</section>
+</main>
+<script>
+const labels = ['30 Nov','1 Dec','2 Dec','3 Dec','4 Dec','5 Dec','6 Dec'];
+const data = {
+  'Active users': {
+    Daily: [[9,14,11,21,20,16,18]],
+    Weekly: [[25,28,29,33,35,37,39]],
+    Monthly: [[55,56,60,61,65,67,70]],
+  },
+  Registrations: {Daily:[[128,130,132,134,139,142,146]]},
+  Uploads: {Daily:[[3,6,4,7,8,5,10]]},
+  Votes: {Daily:[[31,44,40,60,74,51,67],[12,16,15,27,29,18,23]]},
+};
+let metric = 'Active users';
+let period = 'Daily';
+let race = 'This week';
+let top = 'Bins uploaded';
+function tabs(id, choices, selected, change) {
+  const group = document.getElementById(id);
+  group.replaceChildren(...choices.map(choice => {
+    const button = document.createElement('button');
+    button.textContent = choice;
+    button.setAttribute('aria-pressed', choice === selected);
+    button.addEventListener('click', () => {
+      change(choice);
+      [...group.children].find(item => item.textContent === choice)?.focus();
+    });
+    return button;
+  }));
+}
+function draw() {
+  const canvas = document.getElementById('chart');
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  const series = data[metric][period];
+  const maximum = Math.ceil(Math.max(...series.flat()) / 10) * 10;
+  const bottom = height - 26;
+  const chartHeight = bottom - 16;
+  const stride = (width - 44) / labels.length;
+  ctx.font = '11px system-ui';
+  for (let tick = 0; tick <= 4; tick++) {
+    const y = bottom - chartHeight * tick / 4;
+    ctx.strokeStyle = '#ecdde6';
+    ctx.beginPath(); ctx.moveTo(32,y); ctx.lineTo(width,y); ctx.stroke();
+    ctx.fillStyle = '#6b5365'; ctx.fillText(Math.round(maximum*tick/4),0,y+3);
+  }
+  labels.forEach((label,index) => {
+    const x = 34 + stride * (index + .5);
+    ctx.fillStyle = '#6b5365';
+    ctx.textAlign = 'center';
+    ctx.fillText(label,x,bottom+18);
+    ctx.textAlign = 'start';
+  });
+  const bars = metric === 'Votes' || metric === 'Uploads';
+  series.forEach((points, seriesIndex) => {
+    const colour = ['#b32c77','#745099'][seriesIndex];
+    ctx.beginPath();
+    points.forEach((point,index) => {
+      const x = 34 + stride * (index + .5);
+      const y = bottom - point / maximum * chartHeight;
+      ctx.fillStyle = colour;
+      if (bars) {
+        const barWidth = Math.min(20,stride/3);
+        ctx.fillRect(x + (seriesIndex - series.length/2)*barWidth,y,barWidth-2,bottom-y);
+      } else if (index === 0) ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    });
+    if (!bars) {
+      ctx.lineWidth = 3; ctx.strokeStyle = colour; ctx.stroke();
+    }
+  });
+  canvas.setAttribute('aria-label', metric + ' from 30 November to 6 December. Exact figures are below.');
+  document.getElementById('caption').textContent = {
+    'Active users': 'Unique accounts that voted or uploaded. Weekly and monthly show rolling 7- and 30-day counts.',
+    Registrations: 'Cumulative registered accounts at the end of each day.',
+    Uploads: 'Bins submitted each day.',
+    Votes: 'Pink shows Loves. Purple shows Passes.',
+  }[metric];
+  document.getElementById('chart-values').textContent = labels.map((label,index) =>
+    label + ' · ' + (metric === 'Votes' ? series[0][index] + ' Loves / ' + series[1][index] + ' Passes' : series[0][index])
+  ).join('  |  ');
+}
+function community() {
+  tabs('metric',Object.keys(data),metric,choice => { metric=choice; period='Daily'; community(); });
+  tabs('period',Object.keys(data[metric]),period,choice => { period=choice; community(); });
+  document.getElementById('period').hidden = metric !== 'Active users';
+  draw();
+}
+function weekly() {
+  tabs('race-tabs',['This week','Past winners'],race,choice => { race=choice; weekly(); });
+  document.getElementById('race').innerHTML = race === 'This week'
+    ? '<div class="leader"><span class="muted">Currently leading</span><strong>Park Life</strong><span>28 Loves</span></div><div class="rank"><span>2. Midnight Wheelie</span><span>24 Loves · 4 behind</span></div><div class="rank"><span>3. The Sorter</span><span>19 Loves · 9 behind</span></div><div class="rank"><span>4. Kerb Appeal</span><span>15 Loves · 13 behind</span></div><div class="rank"><span>5. Bin There</span><span>12 Loves · 16 behind</span></div><p class="muted" style="margin-top:10px">Sample weekly tally</p>'
+    : '<div class="rank"><span>23–29 Nov · Kerb Appeal</span><strong>32 Loves</strong></div><div class="rank"><span>16–22 Nov · Bin There</span><strong>25 Loves</strong></div><p class="muted" style="margin-top:10px">Sample winners archive</p>';
+}
+const rankings = {
+  'Bins uploaded': [['WheelieGood',17],['BinThere',12],['KerbCrawler',9]],
+  'Votes cast': [['BinThere',130],['KerbCrawler',110],['WheelieGood',78]],
+  'Loves received': [['KerbCrawler',115],['WheelieGood',104],['BinThere',90]],
+};
+function communityRanks() {
+  tabs('top-tabs',Object.keys(rankings),top,choice => { top=choice; communityRanks(); });
+  const entries = rankings[top];
+  document.getElementById('top').innerHTML = entries.map(([name,count]) =>
+    '<div class="rank"><span>'+name+'</span><strong>'+count+'</strong></div><div class="meter" aria-hidden="true"><span style="width:'+count/entries[0][1]*100+'%"></span></div>'
+  ).join('');
+}
+community(); weekly(); communityRanks();
+window.addEventListener('resize',draw);
+</script>
+</html>
