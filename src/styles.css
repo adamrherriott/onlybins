@@ -289,7 +289,25 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 .photo-enter { animation: photo-enter 0.35s ease-out; }
 .voting-feed { width: 100%; max-width: 440px; margin: auto; }
 .voting-stage { overflow: clip; margin: -24px; padding: 24px; }
-.voting-card { cursor: grab; user-select: none; will-change: transform; touch-action: pan-y; }
+.voting-stack { position: relative; isolation: isolate; }
+.voting-stack-card {
+  position: absolute;
+  inset: 0 calc(var(--stack-depth) * 5px);
+  z-index: calc(5 - var(--stack-depth));
+  transform: translateY(calc(var(--stack-depth) * 4px));
+  border: 1px solid color-mix(in oklab, var(--primary) 38%, var(--border));
+  border-radius: 23px;
+  background: color-mix(in oklab, var(--primary) 17%, var(--card));
+  pointer-events: none;
+}
+.voting-card .caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.voting-card { z-index: 5; cursor: grab; user-select: none; will-change: transform; touch-action: pan-y; }
 .voting-card:active { cursor: grabbing; }
 .voting-card:focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
 .voting-card .photo-info h2 { overflow-wrap: anywhere; }
