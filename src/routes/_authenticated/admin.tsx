@@ -1,0 +1,433 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => ({
+    meta: [{ title: "OnlyBins Admin" }, { name: "robots", content: "noindex" }],
+  }),
+  component: Admin,
+});
+
+const metrics = {
+  daily: "Daily active",
+  weekly: "Weekly active",
+  monthly: "Monthly active",
+  registered: "Registered accounts",
+  signups: "New sign-ups",
+  uploads: "Uploads",
+  loves: "Loves and Passes",
+} as const;
+
+type Metric = keyof typeof metrics;
+type Day = Record<Metric | "passes", number> & { day: string };
+const rankingLabels = {
+  uploads: "Bins uploaded",
+  votes: "Votes cast",
+  loves: "Loves received",
+} as const;
+type Ranking = keyof typeof rankingLabels;
+type Overview = {
+  registered: number;
+  published: number;
+  votes: number;
+  pending: number;
+  series: Day[];
+  rankings: { metric: Ranking; rank: number; name: string; total: number }[];
+  weekEnds: string;
+  pastWinners: {
+    week: string;
+    id: string;
+    title: string;
+    uploader: string;
+    loves: number;
+  }[];
+  weeklyBins: { id: string; title: string; rank: number; loves: number }[];
+};
+
+const number = new Intl.NumberFormat("en-GB");
+const date = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="min-w-0 rounded-2xl border bg-card p-4 sm:p-5">
+      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Admin() {
+  const { user, ready } = useAuth();
+  const [metric, setMetric] = useState<Metric>("daily");
+  const [history, setHistory] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const [ranking, setRanking] = useState<Ranking>("uploads");
+  const query = useQuery({
+    queryKey: ["admin-overview", user?.id],
+    enabled: ready && !!user,
+    refetchInterval: 60_000,
+    retry: false,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .rpc("onlybins_admin_overview")
+        .abortSignal(signal);
+      if (error) throw error;
+      return data as unknown as Overview;
+    },
+  });
+
+  if (!ready) return <Loading />;
+  if (!user)
+    return (
+      <ErrorState message="This area is for OnlyBins administrators only." />
+    );
+  if (query.isPending) return <Loading label="Loading admin statistics…" />;
+  if (query.isError && (query.error as { code?: string }).code === "42501") {
+    return (
+      <ErrorState message="This area is for OnlyBins administrators only." />
+    );
+  }
+  if (query.isError)
+    return (
+      <ErrorState
+        message="Could not load admin statistics."
+        onRetry={() => void query.refetch()}
+      />
+    );
+  const stats = query.data;
+  const rankings = stats.rankings.filter((entry) => entry.metric === ranking);
+  const leader = stats.weeklyBins[0];
+  const minutesRemaining = Math.max(
+    0,
+    Math.ceil((Date.parse(stats.weekEnds) - now) / 60_000),
+  );
+  const timeRemaining =
+    minutesRemaining === 0
+      ? "Updating standings…"
+      : minutesRemaining >= 1440
+        ? Math.floor(minutesRemaining / 1440) +
+          "d " +
+          Math.floor((minutesRemaining % 1440) / 60) +
+          "h left"
+        : Math.floor(minutesRemaining / 60) +
+          "h " +
+          (minutesRemaining % 60) +
+          "m left";
+  const last = stats.series.at(-1);
+  const ceiling = Math.max(
+    1,
+    ...stats.series.map((day) =>
+      metric === "loves" ? day.loves + day.passes : day[metric],
+    ),
+  );
+
+  return (
+    <div className="space-y-4">
+      <PageHeading
+        title="OnlyBins Admin"
+        subtitle="Community activity, the weekly Binboard and what needs attention."
+      />
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: "Registered accounts", value: stats.registered },
+          { label: "Active in the last 7 days", value: last?.weekly ?? 0 },
+          { label: "Published bins", value: stats.published },
+          { label: "Votes recorded", value: stats.votes },
+        ].map(({ label, value }) => (
+          <div className="rounded-2xl border bg-card p-4" key={label}>
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="text-2xl font-bold tabular-nums">
+              {number.format(value)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Community activity">
+          <div
+            className="mb-3 flex flex-wrap gap-2"
+            role="group"
+            aria-label="Activity measure"
+          >
+            {(Object.keys(metrics) as Metric[]).map((key) => (
+              <Button
+                key={key}
+                size="sm"
+                variant={metric === key ? "default" : "outline"}
+                aria-pressed={metric === key}
+                onClick={() => setMetric(key)}
+              >
+                {metrics[key]}
+              </Button>
+            ))}
+          </div>
+          <div
+            aria-hidden="true"
+            className="flex h-40 items-end gap-px border-b"
+          >
+            {stats.series.map((day) => (
+              <div
+                key={day.day}
+                className="flex h-full flex-1 flex-col-reverse"
+              >
+                <div
+                  className="rounded-t-sm bg-primary"
+                  style={{ height: (day[metric] / ceiling) * 100 + "%" }}
+                />
+                {metric === "loves" && (
+                  <div
+                    className="rounded-t-sm bg-violet-600"
+                    style={{ height: (day.passes / ceiling) * 100 + "%" }}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+            {stats.series[0] && (
+              <span>{date.format(new Date(stats.series[0].day))}</span>
+            )}
+            {last && <span>{date.format(new Date(last.day))}</span>}
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {metric === "loves"
+              ? "Pink shows Loves. Purple shows Passes."
+              : "Dates use UK time. Today is still in progress."}
+            {["daily", "weekly", "monthly"].includes(metric) &&
+              " Active means a unique account with a retained vote or submission. Weekly and monthly use rolling 7- and 30-day windows."}
+          </p>
+          <details className="mt-2 text-sm">
+            <summary className="cursor-pointer">View chart values</summary>
+            <ul>
+              {stats.series.map((day) => (
+                <li key={day.day}>
+                  {date.format(new Date(day.day))} ·{" "}
+                  {number.format(day[metric])}
+                  {metric === "loves" &&
+                    " Loves / " + number.format(day.passes) + " Passes"}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </Panel>
+        <Panel title="Bins of the Week">
+          <div
+            className="mb-3 flex flex-wrap gap-2"
+            role="group"
+            aria-label="Weekly Binboard view"
+          >
+            <Button
+              size="sm"
+              variant={history ? "outline" : "default"}
+              aria-pressed={!history}
+              onClick={() => setHistory(false)}
+            >
+              This week
+            </Button>
+            <Button
+              size="sm"
+              variant={history ? "default" : "outline"}
+              aria-pressed={history}
+              onClick={() => setHistory(true)}
+            >
+              Past winners
+            </Button>
+          </div>
+          {history ? (
+            <>
+              <p className="mb-2 text-sm text-muted-foreground">
+                The past 12 completed weeks, calculated from retained Loves on
+                bins that are still published.
+              </p>
+              {stats.pastWinners.length ? (
+                <ul className="grid grid-cols-2 gap-2">
+                  {stats.pastWinners.map((bin) => (
+                    <li key={bin.week}>
+                      <Link
+                        to="/bin/$id"
+                        params={{ id: bin.id }}
+                        className="block rounded-xl border p-2"
+                      >
+                        <img
+                          alt=""
+                          loading="lazy"
+                          width="160"
+                          height="100"
+                          className="mb-2 aspect-video w-full rounded-lg object-cover"
+                          src={
+                            "/api/public/bin-photo/" +
+                            encodeURIComponent(bin.id) +
+                            "?size=thumbnail"
+                          }
+                        />
+                        <span className="block text-xs text-muted-foreground">
+                          Week of {date.format(new Date(bin.week))}
+                        </span>
+                        <strong className="block break-words">
+                          {bin.title}
+                        </strong>
+                        <span className="block break-words text-sm">
+                          {bin.uploader} · {number.format(bin.loves)}{" "}
+                          {bin.loves === 1 ? "Love" : "Loves"}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No past winners in the retained data.</p>
+              )}
+            </>
+          ) : (
+            <>
+              <p
+                className="mb-2 text-sm text-muted-foreground"
+                title="The weekly Binboard closes at Monday 00:00 UTC"
+              >
+                {timeRemaining}
+              </p>
+              {leader ? (
+                <ol className="space-y-2">
+                  {stats.weeklyBins.map((bin, index) => (
+                    <li key={bin.id}>
+                      <Link
+                        to="/bin/$id"
+                        params={{ id: bin.id }}
+                        className={
+                          index === 0
+                            ? "flex items-center gap-3 rounded-xl bg-primary/10 p-3"
+                            : "flex items-center gap-3 border-b py-2"
+                        }
+                      >
+                        {index === 0 && (
+                          <img
+                            alt=""
+                            width="96"
+                            height="96"
+                            className="h-20 w-20 rounded-lg object-cover"
+                            src={
+                              "/api/public/bin-photo/" +
+                              encodeURIComponent(bin.id) +
+                              "?size=thumbnail"
+                            }
+                          />
+                        )}
+                        <span className="min-w-0 flex-1 break-words">
+                          {bin.rank}. {bin.title}
+                        </span>
+                        <span className="text-right text-sm">
+                          <strong>
+                            {number.format(bin.loves)}{" "}
+                            {bin.loves === 1 ? "Love" : "Loves"}
+                          </strong>
+                          {leader.loves > bin.loves && (
+                            <span className="block text-muted-foreground">
+                              {leader.loves - bin.loves} behind
+                            </span>
+                          )}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p>No Loves recorded on the weekly Binboard yet.</p>
+              )}
+            </>
+          )}
+          <Link
+            to="/binboard"
+            search={{ period: "weekly" }}
+            className="mt-3 inline-block text-primary underline"
+          >
+            Open the weekly Binboard
+          </Link>
+        </Panel>
+        <Panel title="Top users · all time">
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label="Ranking measure"
+          >
+            {(Object.keys(rankingLabels) as Ranking[]).map((key) => (
+              <Button
+                key={key}
+                size="sm"
+                variant={ranking === key ? "default" : "outline"}
+                aria-pressed={ranking === key}
+                onClick={() => setRanking(key)}
+              >
+                {rankingLabels[key]}
+              </Button>
+            ))}
+          </div>
+          {rankings.length ? (
+            <ol className="mt-3 space-y-2">
+              {rankings.map((entry) => (
+                <li key={entry.rank}>
+                  <div className="flex justify-between gap-2">
+                    <span>{entry.name}</span>
+                    <strong>{number.format(entry.total)}</strong>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="mt-1 h-2 rounded-full bg-muted"
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{
+                        width: (entry.total / rankings[0].total) * 100 + "%",
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-3">No activity for this ranking yet.</p>
+          )}
+        </Panel>
+        <Panel title="Needs attention">
+          <ul className="space-y-2">
+            <li>
+              <Link
+                to="/moderation"
+                search={{ tab: "pending" }}
+                className="text-primary underline"
+              >
+                Bins awaiting moderation ({number.format(stats.pending)})
+              </Link>
+            </li>
+            {["support", "hello"].map((alias) => (
+              <li key={alias}>
+                <a
+                  className="text-primary underline"
+                  href={
+                    "https://mail.google.com/mail/u/0/#search/" +
+                    encodeURIComponent("to:" + alias + "@onlybins.app")
+                  }
+                >
+                  {alias}@onlybins.app in Gmail
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+    </div>
+  );
+}

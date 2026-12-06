@@ -73,6 +73,7 @@ function Moderation() {
         title="Moderation"
         subtitle="Approve, reject, hide or remove submissions."
       />
+      <Button asChild variant="outline" className="mb-3"><Link to="/admin">OnlyBins Admin</Link></Button>
       <PushSend />
       <div
         className="period-tabs flex-wrap"

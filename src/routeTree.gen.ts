@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BinboardRouteImport } from './routes/binboard'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedMyOnlybinsRouteImport } from './routes/_authenticated/my-onlybins'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
@@ -43,6 +44,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
   id: '/moderation',
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/upload': typeof AuthenticatedUploadRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/upload': typeof AuthenticatedUploadRoute
@@ -99,6 +107,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
@@ -112,6 +121,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/binboard'
     | '/reset-password'
+    | '/admin'
     | '/moderation'
     | '/my-onlybins'
     | '/upload'
@@ -123,6 +133,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/binboard'
     | '/reset-password'
+    | '/admin'
     | '/moderation'
     | '/my-onlybins'
     | '/upload'
@@ -135,6 +146,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/binboard'
     | '/reset-password'
+    | '/_authenticated/admin'
     | '/_authenticated/moderation'
     | '/_authenticated/my-onlybins'
     | '/_authenticated/upload'
@@ -189,6 +201,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/moderation': {
       id: '/_authenticated/moderation'
       path: '/moderation'
@@ -228,12 +247,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
   AuthenticatedMyOnlybinsRoute: typeof AuthenticatedMyOnlybinsRoute
   AuthenticatedUploadRoute: typeof AuthenticatedUploadRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
   AuthenticatedMyOnlybinsRoute: AuthenticatedMyOnlybinsRoute,
   AuthenticatedUploadRoute: AuthenticatedUploadRoute,
