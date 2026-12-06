@@ -12,7 +12,8 @@ import { legalRelease } from "@/lib/legal-release";
 import { emailUpdatesLabel } from "@/lib/communication-preferences";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string | undefined } => ({
+  validateSearch: (s: Record<string, unknown>): { redirect?: string; verification?: "expired" } => ({
+    verification: s["verification"] === "expired" ? "expired" : undefined,
     redirect:
       typeof s["redirect"] === "string" &&
       s["redirect"].startsWith("/") &&
@@ -24,9 +25,13 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 function AuthPage() {
-  const { redirect } = Route.useSearch();
+  const { redirect, verification } = Route.useSearch();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"in" | "up" | "forgot" | "check-email">("in");
+  const [mode, setMode] = useState<"in" | "up" | "forgot" | "check-email">(
+    verification === "expired" ? "check-email" : "in",
+  );
+  const [cooldown, setCooldown] = useState(false);
+  const resendInFlight = useRef(false);
   const [f, setF] = useState({
     email: "",
     password: "",
@@ -50,6 +55,41 @@ function AuthPage() {
     }
   }, [mode]);
 
+  useEffect(() => {
+    if (!cooldown) return;
+    const timer = window.setTimeout(() => setCooldown(false), 60_000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  async function resendVerification(e: FormEvent) {
+    e.preventDefault();
+    if (resendInFlight.current || cooldown) return;
+    resendInFlight.current = true;
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: f.email.trim(),
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (error?.status === 429) {
+        setCooldown(true);
+        setErr("Please wait a minute before requesting another link.");
+        return;
+      }
+      if (error && (!error.status || error.status >= 500)) throw error;
+      setCooldown(true);
+      setMsg("If an account is waiting for verification at that address, a new link is on its way. Check your inbox and junk folder.");
+    } catch {
+      setErr("We couldn’t request a new link right now. Please try again.");
+    } finally {
+      resendInFlight.current = false;
+      setBusy(false);
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setErr("");
@@ -61,6 +101,10 @@ function AuthPage() {
           email: f.email,
           password: f.password,
         });
+        if (error?.code === "email_not_confirmed") {
+          changeMode("check-email");
+          return;
+        }
         if (error) throw error;
         navigate({ to: redirect ?? "/my-onlybins", replace: true });
       } else if (mode === "up") {
@@ -82,8 +126,12 @@ function AuthPage() {
       setBusy(false);
     }
   }
-  function changeMode(next: "in" | "up" | "forgot") {
+  function changeMode(next: "in" | "up" | "forgot" | "check-email") {
     setMode(next);
+    setF((fields) => ({ ...fields, password: "" }));
+    if (verification === "expired") {
+      void navigate({ to: "/auth", search: { redirect }, replace: true });
+    }
     setEmailUpdates(false);
     setDeclarations({ terms: false, adult: false });
     setErr("");
@@ -114,16 +162,22 @@ function AuthPage() {
             tabIndex={-1}
             className="text-3xl font-bold focus:outline-none"
           >
-            Check your email
+            Verify your email
           </h1>
           <p>
-            Thanks for signing up to OnlyBins. Open the link in your confirmation email to verify
-            your account, then come back to sign in.
+            {verification === "expired"
+              ? "This verification link has expired or is invalid. Request a new one below."
+              : "Open the link in your confirmation email to verify your account. If you can’t find it, check your junk folder or request a new link."}
           </p>
-          <p className="text-sm text-muted-foreground">
-            If it hasn’t arrived after a few minutes, check your junk folder.
-          </p>
-          <Button type="button" onClick={() => changeMode("in")}>
+          <form onSubmit={resendVerification} className="space-y-4">
+            {field("email", "Email", "email")}
+            {err && <p role="alert" className="text-destructive text-sm">{err}</p>}
+            <p role="status" className="text-sm">{msg}</p>
+            <Button type="submit" disabled={busy || cooldown}>
+              {busy ? "Requesting…" : cooldown ? "Try again in a minute" : "Resend verification email"}
+            </Button>
+          </form>
+          <Button type="button" variant="link" disabled={busy} onClick={() => changeMode("in")}>
             Back to sign in
           </Button>
         </div>
@@ -196,6 +250,11 @@ function AuthPage() {
         {mode !== "up" && (
           <Button variant="link" disabled={busy} onClick={() => changeMode("up")}>
             Create an account
+          </Button>
+        )}
+        {mode === "in" && (
+          <Button variant="link" disabled={busy} onClick={() => changeMode("check-email")}>
+            Resend verification email
           </Button>
         )}
         {mode !== "forgot" && (

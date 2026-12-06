@@ -1,5 +1,6 @@
 import { AccountAgreementGate } from "@/components/account-agreement";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,17 @@ export const Route = createFileRoute("/")({
   component: Discover,
 });
 function Discover() {
+  const navigate = useNavigate();
   const { user, ready } = useAuth();
+
+  useEffect(() => {
+    // Sign-up confirmation emails already in circulation return to Discover.
+    const { search, hash } = window.location;
+    const callbackParams = [new URLSearchParams(search), new URLSearchParams(hash.slice(1))];
+    if (callbackParams.some((params) => params.get("error_code") === "otp_expired")) {
+      void navigate({ to: "/auth", search: { verification: "expired" }, replace: true });
+    }
+  }, [navigate]);
   return (
     <>
       <PageHeading
