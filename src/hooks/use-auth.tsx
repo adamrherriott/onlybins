@@ -5,7 +5,7 @@ import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
 export type Profile = { id: string; username: string; display_name: string | null; avatar_url: string | null; created_at: string };
-type AuthState = { user: User | null; ready: boolean; profile: Profile | null; isAdmin: boolean; signOut: () => Promise<void> };
+type AuthState = { user: User | null; ready: boolean; adminLoading: boolean; profile: Profile | null; isAdmin: boolean; signOut: () => Promise<void> };
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     navigate({ to: '/auth', replace: true });
   }
-  return <AuthContext.Provider value={{ user, ready, profile: uid ? profile.data ?? null : null, isAdmin: !!uid && !!admin.data, signOut }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, ready, adminLoading: !!uid && admin.isPending, profile: uid ? profile.data ?? null : null, isAdmin: !!uid && !!admin.data, signOut }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {
   const v = useContext(AuthContext);

@@ -1,13 +1,30 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AdminApprovals } from "@/components/admin-approvals";
+import { AdminDevelopment } from "@/components/admin-development";
+import { PushSend } from "@/components/push-send";
+import { moderationTab } from "@/hooks/use-moderation";
 import { AdminBinCatalogue } from "@/components/admin-bin-catalogue";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
+const adminViews = [
+  { id: "overview", label: "Overview" },
+  { id: "bins", label: "Bins" },
+  { id: "approvals", label: "Approvals" },
+  { id: "push", label: "Push notifications" },
+  { id: "development", label: "Development" },
+] as const;
+
 export const Route = createFileRoute("/_authenticated/admin")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    view:
+      adminViews.find((item) => item.id === search["view"])?.id ?? "overview",
+    status: moderationTab.safeParse(search["status"]).data ?? "pending",
+  }),
   head: () => ({
     meta: [{ title: "OnlyBins Admin" }, { name: "robots", content: "noindex" }],
   }),
@@ -67,10 +84,11 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Admin() {
-  const { user, ready } = useAuth();
-  const [view, setView] = useState<"Overview" | "Bins">("Overview");
-  if (!ready) return <Loading />;
-  if (!user)
+  const { user, ready, isAdmin, adminLoading } = useAuth();
+  const { view, status } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  if (!ready || adminLoading) return <Loading />;
+  if (!user || !isAdmin)
     return (
       <ErrorState message="This area is for OnlyBins administrators only." />
     );
@@ -78,25 +96,37 @@ function Admin() {
     <div className="space-y-4">
       <PageHeading
         title="OnlyBins Admin"
-        subtitle="Community activity, the weekly Binboard and bin performance."
+        subtitle="Community activity, moderation and app development."
       />
-      <div className="flex gap-2" role="group" aria-label="Dashboard view">
-        {(["Overview", "Bins"] as const).map((item) => (
+      <nav className="flex flex-wrap gap-2" aria-label="Dashboard view">
+        {adminViews.map((item) => (
           <Button
-            key={item}
-            aria-pressed={view === item}
-            variant={view === item ? "default" : "outline"}
-            onClick={() => setView(item)}
+            asChild
+            key={item.id}
+            variant={view === item.id ? "default" : "outline"}
           >
-            {item}
+            <Link
+              to="/admin"
+              search={{ view: item.id, status }}
+              aria-current={view === item.id ? "page" : undefined}
+            >
+              {item.label}
+            </Link>
           </Button>
         ))}
-      </div>
-      {view === "Overview" ? (
-        <OverviewPanel userId={user.id} />
-      ) : (
-        <AdminBinCatalogue userId={user.id} />
+      </nav>
+      {view === "overview" && <OverviewPanel userId={user.id} />}
+      {view === "bins" && <AdminBinCatalogue userId={user.id} />}
+      {view === "approvals" && (
+        <AdminApprovals
+          tab={status}
+          setTab={(next) =>
+            void navigate({ search: { view: "approvals", status: next } })
+          }
+        />
       )}
+      {view === "push" && <PushSend />}
+      {view === "development" && <AdminDevelopment />}
     </div>
   );
 }
@@ -415,7 +445,8 @@ function OverviewPanel({ userId }: { userId: string }) {
                     <div
                       className="h-full rounded-full bg-primary"
                       style={{
-                        width: (entry.total / (rankings[0]?.total ?? 1)) * 100 + "%",
+                        width:
+                          (entry.total / (rankings[0]?.total ?? 1)) * 100 + "%",
                       }}
                     />
                   </div>
@@ -430,8 +461,8 @@ function OverviewPanel({ userId }: { userId: string }) {
           <ul className="space-y-2">
             <li>
               <Link
-                to="/moderation"
-                search={{ tab: "pending" }}
+                to="/admin"
+                search={{ view: "approvals", status: "pending" }}
                 className="text-primary underline"
               >
                 Bins awaiting moderation ({number.format(stats.pending)})
