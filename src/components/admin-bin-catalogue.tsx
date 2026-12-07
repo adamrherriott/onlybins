@@ -1,8 +1,10 @@
+import { ImageIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Loading } from "@/components/onlybins";
+import { signedUrls } from "@/lib/media";
 import { supabase } from "@/integrations/supabase/client";
 import {
   categories,
@@ -107,6 +109,34 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
         .abortSignal(signal);
       if (error) throw error;
       return data as unknown as Results;
+    },
+  });
+
+  const privateBinIds = (query.data?.bins ?? [])
+    .filter((bin) => bin.moderation_status !== "approved")
+    .map((bin) => bin.id)
+    .sort();
+  const photos = useQuery({
+    queryKey: ["admin-bin-photos", userId, privateBinIds],
+    enabled: privateBinIds.length > 0,
+    retry: false,
+    gcTime: 0,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async ({ signal }) => {
+      // Existing bin and storage policies govern access to unpublished photos.
+      const { data, error } = await supabase
+        .from("bins")
+        .select("id, image_path")
+        .in("id", privateBinIds)
+        .abortSignal(signal);
+      if (error) throw error;
+      const urls = await signedUrls(
+        "bin-images",
+        data.map((row) => row.image_path),
+      );
+      return Object.fromEntries(
+        data.map((row) => [row.id, urls[row.image_path]]),
+      );
     },
   });
 
@@ -299,21 +329,15 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
                   params={{ id: bin.id }}
                   className="flex items-center gap-3"
                 >
-                  {bin.moderation_status === "approved" && (
-                    <img
-                      className="h-16 w-16 shrink-0 rounded-md object-cover"
-                      loading="lazy"
-                      decoding="async"
-                      width="64"
-                      height="64"
-                      alt=""
-                      src={
-                        "/api/public/bin-photo/" +
-                        encodeURIComponent(bin.id) +
-                        "?size=thumbnail"
-                      }
-                    />
-                  )}
+                  <BinThumbnail
+                    src={
+                      bin.moderation_status === "approved"
+                        ? "/api/public/bin-photo/" +
+                          encodeURIComponent(bin.id) +
+                          "?size=thumbnail"
+                        : photos.data?.[bin.id]
+                    }
+                  />
                   <div className="min-w-0 break-words">
                     <h2 className="font-semibold underline">{bin.title}</h2>
                     <p className="text-sm text-muted-foreground">
@@ -368,5 +392,29 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
         </>
       )}
     </section>
+  );
+}
+
+function BinThumbnail({ src }: { src: string | undefined }) {
+  const [failedSrc, setFailedSrc] = useState<string>();
+  return (
+    <span
+      aria-hidden="true"
+      className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground"
+    >
+      <ImageIcon className="h-5 w-5" />
+      {src && src !== failedSrc && (
+        <img
+          className="absolute inset-0 h-full w-full object-cover"
+          loading="lazy"
+          decoding="async"
+          width="64"
+          height="64"
+          alt=""
+          src={src}
+          onError={() => setFailedSrc(src)}
+        />
+      )}
+    </span>
   );
 }
