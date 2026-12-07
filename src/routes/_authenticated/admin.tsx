@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AdminApprovals } from "@/components/admin-approvals";
-import { AdminDevelopment } from "@/components/admin-development";
 import { PushSend } from "@/components/push-send";
 import { moderationTab } from "@/hooks/use-moderation";
 import { AdminBinCatalogue } from "@/components/admin-bin-catalogue";
@@ -16,7 +15,6 @@ const adminViews = [
   { id: "bins", label: "Bins" },
   { id: "approvals", label: "Approvals" },
   { id: "push", label: "Push notifications" },
-  { id: "development", label: "Development" },
 ] as const;
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -96,7 +94,7 @@ function Admin() {
     <div className="space-y-4">
       <PageHeading
         title="OnlyBins Admin"
-        subtitle="Community activity, moderation and app development."
+        subtitle="Community activity, bins and moderation."
       />
       <nav className="flex flex-wrap gap-2" aria-label="Dashboard view">
         {adminViews.map((item) => (
@@ -126,7 +124,6 @@ function Admin() {
         />
       )}
       {view === "push" && <PushSend />}
-      {view === "development" && <AdminDevelopment />}
     </div>
   );
 }
