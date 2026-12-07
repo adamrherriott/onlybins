@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AdminBinCatalogue } from "@/components/admin-bin-catalogue";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
 import { useAuth } from "@/hooks/use-auth";
@@ -67,6 +68,40 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 function Admin() {
   const { user, ready } = useAuth();
+  const [view, setView] = useState<"Overview" | "Bins">("Overview");
+  if (!ready) return <Loading />;
+  if (!user)
+    return (
+      <ErrorState message="This area is for OnlyBins administrators only." />
+    );
+  return (
+    <div className="space-y-4">
+      <PageHeading
+        title="OnlyBins Admin"
+        subtitle="Community activity, the weekly Binboard and bin performance."
+      />
+      <div className="flex gap-2" role="group" aria-label="Dashboard view">
+        {(["Overview", "Bins"] as const).map((item) => (
+          <Button
+            key={item}
+            aria-pressed={view === item}
+            variant={view === item ? "default" : "outline"}
+            onClick={() => setView(item)}
+          >
+            {item}
+          </Button>
+        ))}
+      </div>
+      {view === "Overview" ? (
+        <OverviewPanel userId={user.id} />
+      ) : (
+        <AdminBinCatalogue userId={user.id} />
+      )}
+    </div>
+  );
+}
+
+function OverviewPanel({ userId }: { userId: string }) {
   const [metric, setMetric] = useState<Metric>("daily");
   const [history, setHistory] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -76,8 +111,7 @@ function Admin() {
   }, []);
   const [ranking, setRanking] = useState<Ranking>("uploads");
   const query = useQuery({
-    queryKey: ["admin-overview", user?.id],
-    enabled: ready && !!user,
+    queryKey: ["admin-overview", userId],
     refetchInterval: 60_000,
     retry: false,
     gcTime: 0,
@@ -90,11 +124,6 @@ function Admin() {
     },
   });
 
-  if (!ready) return <Loading />;
-  if (!user)
-    return (
-      <ErrorState message="This area is for OnlyBins administrators only." />
-    );
   if (query.isPending) return <Loading label="Loading admin statistics…" />;
   if (query.isError && (query.error as { code?: string }).code === "42501") {
     return (
@@ -137,10 +166,6 @@ function Admin() {
 
   return (
     <div className="space-y-4">
-      <PageHeading
-        title="OnlyBins Admin"
-        subtitle="Community activity, the weekly Binboard and what needs attention."
-      />
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { label: "Registered accounts", value: stats.registered },

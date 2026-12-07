@@ -343,6 +343,18 @@ export type Database = {
         }
         Returns: boolean
       }
+      onlybins_admin_bins: {
+        Args: {
+          _search: string
+          _category: string | null
+          _status: string | null
+          _from: string | null
+          _through: string | null
+          _sort: string
+          _page: number
+        }
+        Returns: Json
+      }
       onlybins_admin_overview: { Args: never; Returns: Json }
       moderate_bin: {
         Args: { _action: string; _bin_id: string; _reason?: string }
