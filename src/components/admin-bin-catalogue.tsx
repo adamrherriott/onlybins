@@ -77,7 +77,7 @@ function voteDates(filters: Filters) {
   const parts = Object.fromEntries(
     dateParts.formatToParts(new Date()).map(({ type, value }) => [type, value]),
   );
-  const through = parts.year + "-" + parts.month + "-" + parts.day;
+  const through = parts["year"] + "-" + parts["month"] + "-" + parts["day"];
   const start = new Date(through);
   start.setUTCDate(start.getUTCDate() - (filters.period === "seven" ? 6 : 29));
   return { from: start.toISOString().slice(0, 10), through };
@@ -158,6 +158,7 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
             Category
             <select
               className={fieldClass}
+              aria-label="Category"
               value={draft.category}
               onChange={(event) => setField("category", event.target.value)}
             >
@@ -173,6 +174,7 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
             Status
             <select
               className={fieldClass}
+              aria-label="Status"
               value={draft.status}
               onChange={(event) => setField("status", event.target.value)}
             >
@@ -188,6 +190,7 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
             Vote period
             <select
               className={fieldClass}
+              aria-label="Vote period"
               value={draft.period}
               onChange={(event) =>
                 setField("period", event.target.value as Filters["period"])
@@ -204,6 +207,7 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
             Sort by
             <select
               className={fieldClass}
+              aria-label="Sort by"
               value={draft.sort}
               onChange={(event) =>
                 setField("sort", event.target.value as Filters["sort"])

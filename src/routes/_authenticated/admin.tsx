@@ -415,7 +415,7 @@ function OverviewPanel({ userId }: { userId: string }) {
                     <div
                       className="h-full rounded-full bg-primary"
                       style={{
-                        width: (entry.total / rankings[0].total) * 100 + "%",
+                        width: (entry.total / (rankings[0]?.total ?? 1)) * 100 + "%",
                       }}
                     />
                   </div>
