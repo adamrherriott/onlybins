@@ -16,13 +16,16 @@ import {
   act,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ComponentType } from "react";
+import { useState, type ReactNode } from "react";
 
 const mock = vi.hoisted(() => ({
   action: vi.fn(),
   listJobs: vi.fn(),
   bins: vi.fn(),
   isAdmin: true,
+}));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: ReactNode }) => <a href="/bin/test">{children}</a>,
 }));
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({ isAdmin: mock.isAdmin, ready: true }),
@@ -46,8 +49,12 @@ vi.mock("@/integrations/supabase/client", () => ({
     }),
   },
 }));
-import { Route } from "@/routes/_authenticated/moderation";
-const Moderation = Route.options.component as ComponentType;
+import { AdminApprovals, type ApprovalStatus } from "@/components/admin-approvals";
+
+function Moderation() {
+  const [tab, setTab] = useState<ApprovalStatus>("pending");
+  return <AdminApprovals tab={tab} setTab={setTab} />;
+}
 const binId = "00000000-0000-4000-8000-000000000001";
 let client: QueryClient;
 const bin = {
