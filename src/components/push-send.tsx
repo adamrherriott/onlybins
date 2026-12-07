@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useAuth } from "@/hooks/use-auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +11,18 @@ async function pushAuthHeaders() {
   return { Authorization: `Bearer ${data.session.access_token}` };
 }
 
+type Winner = { id: string; title: string; loves: number; week: string };
+const winnerDate = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 export function PushSend() {
+  const { user } = useAuth();
+  const [featured, setFeatured] = useState(false);
+  const [winnerKey, setWinnerKey] = useState("");
   const [open, setOpen] = useState(true);
   const client = useQueryClient();
   const [review, setReview] = useState(false);
@@ -25,10 +37,30 @@ export function PushSend() {
     queryFn: async () => getPushCampaign({ headers: await pushAuthHeaders() }),
     refetchInterval: (query) => (query.state.data?.pending ? 5_000 : false),
   });
+  const winners = useQuery({
+    queryKey: ["push-bin-of-the-week", user?.id],
+    enabled: open && featured && !!user,
+    retry: false,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .rpc("onlybins_admin_overview")
+        .abortSignal(signal);
+      if (error) throw error;
+      return (data as unknown as { pastWinners: Winner[] }).pastWinners;
+    },
+  });
+  const winner = winners.data?.find((item) => item.week === winnerKey);
   const send = useMutation({
     mutationFn: async () => {
       return sendPush({
-        data: { title, body, path, audience },
+        data: {
+          title,
+          body,
+          path,
+          audience,
+          ...(featured && winner ? { binId: winner.id } : {}),
+        },
         headers: await pushAuthHeaders(),
       });
     },
@@ -37,6 +69,7 @@ export function PushSend() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (send.isPending || (featured && !winner)) return;
     if (!review) {
       send.reset();
       setReview(true);
@@ -58,6 +91,75 @@ export function PushSend() {
       <form onSubmit={submit} className="mt-3 space-y-3">
         <fieldset disabled={review || send.isPending} className="space-y-3">
           <label className="field">
+            Notification type
+            <select
+              value={featured ? "winner" : "standard"}
+              onChange={(event) => {
+                setFeatured(event.target.value === "winner");
+                setWinnerKey("");
+              }}
+            >
+              <option value="standard">Standard</option>
+              <option value="winner">Bin of the Week</option>
+            </select>
+          </label>
+          {featured && (
+            <>
+              <label className="field">
+                Winning bin
+                <select
+                  value={winnerKey}
+                  required
+                  onChange={(event) => {
+                    const week = event.target.value;
+                    setWinnerKey(week);
+                    const selected = winners.data?.find(
+                      (item) => item.week === week,
+                    );
+                    if (!selected) return;
+                    setTitle("Bin of the Week 🏆");
+                    setBody(
+                      `The votes are in. ${selected.title} won your hearts with ${selected.loves} ${selected.loves === 1 ? "Love" : "Loves"}. Tap to meet the winner.`,
+                    );
+                  }}
+                >
+                  <option value="">Select a completed week</option>
+                  {winners.data?.map((item) => (
+                    <option key={item.week} value={item.week}>
+                      {winnerDate.format(new Date(item.week))} · {item.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {winners.isPending && <p role="status">Loading past winners…</p>}
+              {winners.isError && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void winners.refetch()}
+                >
+                  Retry loading winners
+                </Button>
+              )}
+              {winners.data?.length === 0 && (
+                <p>No past winners are available.</p>
+              )}
+              {winner && (
+                <figure className="space-y-1">
+                  <img
+                    className="h-28 w-48 rounded-md object-cover"
+                    alt={winner.title}
+                    src={`/api/public/bin-photo/${encodeURIComponent(winner.id)}?size=thumbnail`}
+                  />
+                  <figcaption className="text-sm text-muted-foreground">
+                    Opens the winning bin’s profile. Photo display varies by
+                    device.
+                  </figcaption>
+                </figure>
+              )}
+            </>
+          )}
+          <label className="field">
             Title
             <input
               value={title}
@@ -75,17 +177,19 @@ export function PushSend() {
               maxLength={240}
             />
           </label>
-          <label className="field">
-            Open
-            <select
-              value={path}
-              onChange={(event) => setPath(event.target.value as typeof path)}
-            >
-              <option value="/">Discover</option>
-              <option value="/binboard">Binboard</option>
-              <option value="/my-onlybins">My OnlyBins</option>
-            </select>
-          </label>
+          {!featured && (
+            <label className="field">
+              Open
+              <select
+                value={path}
+                onChange={(event) => setPath(event.target.value as typeof path)}
+              >
+                <option value="/">Discover</option>
+                <option value="/binboard">Binboard</option>
+                <option value="/my-onlybins">My OnlyBins</option>
+              </select>
+            </label>
+          )}
           <label className="field">
             Audience
             <select
@@ -109,7 +213,10 @@ export function PushSend() {
           </p>
         )}
         <div className="flex gap-2">
-          <Button type="submit" disabled={send.isPending}>
+          <Button
+            type="submit"
+            disabled={send.isPending || (featured && !winner)}
+          >
             {review ? "Send notification" : "Review send"}
           </Button>
           {review && (
