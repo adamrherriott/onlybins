@@ -130,7 +130,7 @@ describe("signup declarations and form", () => {
     fireEvent.click(screen.getByLabelText("I confirm that I am 18 or over."));
     fireEvent.click(screen.getByRole("checkbox", { name: /may email me/i }));
     fireEvent.submit(screen.getByRole("button", { name: "Create account" }).closest("form")!);
-    await screen.findByText("Check your email");
+    await screen.findByRole("heading", { name: "Verify your email" });
     expect(mocks.signUp).toHaveBeenCalledWith(
       expect.objectContaining({
         options: expect.objectContaining({
@@ -144,7 +144,7 @@ describe("signup declarations and form", () => {
     fireEvent.click(screen.getByLabelText("I agree to the Terms of Use."));
     fireEvent.click(screen.getByLabelText("I confirm that I am 18 or over."));
     fireEvent.submit(screen.getByRole("button", { name: "Create account" }).closest("form")!);
-    expect(await screen.findByText("Check your email")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Verify your email" })).toBeInTheDocument();
     expect(mocks.signUp).toHaveBeenCalledWith({
       email: fields.email,
       password: fields.password,

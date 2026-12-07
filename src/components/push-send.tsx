@@ -11,7 +11,7 @@ async function pushAuthHeaders() {
 }
 
 export function PushSend() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const client = useQueryClient();
   const [review, setReview] = useState(false);
   const [title, setTitle] = useState("");
@@ -49,9 +49,12 @@ export function PushSend() {
   return (
     <details
       className="mb-5 rounded-lg border p-4"
+      open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="cursor-pointer font-semibold">Send a push notification</summary>
+      <summary className="cursor-pointer font-semibold">
+        Send a push notification
+      </summary>
       <form onSubmit={submit} className="mt-3 space-y-3">
         <fieldset disabled={review || send.isPending} className="space-y-3">
           <label className="field">
@@ -74,7 +77,10 @@ export function PushSend() {
           </label>
           <label className="field">
             Open
-            <select value={path} onChange={(event) => setPath(event.target.value as typeof path)}>
+            <select
+              value={path}
+              onChange={(event) => setPath(event.target.value as typeof path)}
+            >
               <option value="/">Discover</option>
               <option value="/binboard">Binboard</option>
               <option value="/my-onlybins">My OnlyBins</option>
@@ -84,7 +90,9 @@ export function PushSend() {
             Audience
             <select
               value={audience}
-              onChange={(event) => setAudience(event.target.value as typeof audience)}
+              onChange={(event) =>
+                setAudience(event.target.value as typeof audience)
+              }
             >
               <option value="self">My subscribed devices</option>
               <option value="subscribers">All subscribed devices</option>
@@ -93,7 +101,11 @@ export function PushSend() {
         </fieldset>
         {review && (
           <p role="status" className="text-sm">
-            Send to {audience === "self" ? "your subscribed devices" : "all subscribed devices"}?
+            Send to{" "}
+            {audience === "self"
+              ? "your subscribed devices"
+              : "all subscribed devices"}
+            ?
           </p>
         )}
         <div className="flex gap-2">
@@ -101,16 +113,22 @@ export function PushSend() {
             {review ? "Send notification" : "Review send"}
           </Button>
           {review && (
-            <Button type="button" variant="outline" onClick={() => setReview(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setReview(false)}
+            >
               Edit
             </Button>
           )}
         </div>
-        {send.data && !campaign.data && <p role="status">Notification queued.</p>}
+        {send.data && !campaign.data && (
+          <p role="status">Notification queued.</p>
+        )}
         {campaign.data && (
           <p role="status" className="text-sm">
-            Latest send · Pending {campaign.data.pending} · Accepted by push services{" "}
-            {campaign.data.accepted}
+            Latest send · Pending {campaign.data.pending} · Accepted by push
+            services {campaign.data.accepted}
             {" · Expired "}
             {campaign.data.expired} · Failed {campaign.data.failed}
             {" · Skipped "}
