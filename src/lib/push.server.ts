@@ -62,14 +62,14 @@ function deliveryConfig() {
   return { publicKey, privateKey, subject: "mailto:support@onlybins.app" };
 }
 
-export async function queuePush(message: PushMessage, sender: string) {
+export async function queuePush(message: PushMessage, sender: string, winner?: { week: string; kind: "bin" | "binfluencer" }) {
   deliveryConfig();
-  const { data, error } = await db.rpc("onlybins_queue_push", {
+  const { data, error } = await db.rpc(winner ? "onlybins_queue_winner_push" : "onlybins_queue_push", {
     sender,
     audience: message.audience,
     notification_title: message.title,
     notification_body: message.body,
-    notification_path: message.path,
+    ...(winner ? { winner_week: winner.week, winner_kind: winner.kind } : { notification_path: message.path }),
   });
   if (error) throw new Error("Could not queue the notification.");
   if (!data) throw new Error("Wait one minute before sending again to this audience.");
@@ -85,6 +85,8 @@ export async function latestPushCampaign(sender: string) {
 
 export async function runPushBatch() {
   const vapid = deliveryConfig();
+  const closure = await db.rpc("onlybins_close_previous_week");
+  if (closure.error) console.error("Could not archive last week’s winners.", closure.error.code);
   const { data: batch, error } = await db.rpc("onlybins_take_push_batch").maybeSingle<PushBatch>();
   if (error) throw new Error("Could not claim a push batch.");
   if (!batch) return;

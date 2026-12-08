@@ -234,7 +234,7 @@ export function AdminApprovals({
         ))
       )}
       <div className="side-rule" />
-      <h2 className="text-2xl">Open reports</h2>
+      <h2 id="open-reports" className="text-2xl">Open reports</h2>
       {reports.isError ? (
         <ErrorState
           message={friendlyError(reports.error)}

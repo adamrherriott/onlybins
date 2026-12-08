@@ -1,3 +1,8 @@
+import { adminDetailsQuery } from "@/lib/admin-details";
+import {
+  previousBinfluencerWeek,
+  binfluencersWindow,
+} from "@/lib/binfluencers";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ErrorState, Loading } from "@/components/onlybins";
@@ -148,9 +153,19 @@ export function AdminWeeklyBinfluencer({ userId }: { userId: string }) {
     refetchInterval: 60_000,
   });
   const completed = useQuery({
-    queryKey: ["admin-weekly-binfluencer", userId, true],
-    queryFn: () => getAdminWeeklyBinfluencer({ data: { completed: true } }),
-    refetchInterval: 60_000,
+    ...adminDetailsQuery("winners", userId),
+    select: (winners) => {
+      const previous = binfluencersWindow(
+        "weekly",
+        previousBinfluencerWeek(),
+      ).startAt?.slice(0, 10);
+      const winner = winners.find(
+        (entry) => entry.kind === "binfluencer" && entry.week === previous,
+      );
+      return winner
+        ? { username: winner.name, score: winner.score, week: winner.week }
+        : null;
+    },
   });
   return (
     <section className="min-w-0 rounded-2xl border bg-card p-4 sm:p-5">

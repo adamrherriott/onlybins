@@ -1,4 +1,11 @@
 import {
+  AdminAttention,
+  AdminSignupFunnel,
+  AdminUserDirectory,
+  AdminWinnersArchive,
+} from "@/components/admin-details";
+import type { ArchivedWinner } from "@/lib/admin-details";
+import {
   AdminUserRankings,
   AdminWeeklyBinfluencer,
 } from "@/components/admin-user-rankings";
@@ -29,12 +36,14 @@ import { supabase } from "@/integrations/supabase/client";
 const adminViews = [
   { id: "overview", label: "Overview" },
   { id: "bins", label: "Bins" },
+  { id: "users", label: "Users" },
   { id: "approvals", label: "Approvals" },
   { id: "push", label: "Push notifications" },
+  { id: "winners", label: "Weekly winners" },
 ] as const;
 
 type AdminSearch = SearchSchemaInput & {
-  view?: (typeof adminViews)[number]["id"] | "users";
+  view?: (typeof adminViews)[number]["id"];
   status?: ApprovalStatus;
   period?: BinboardPeriod;
   sort?: BinfluencersSort;
@@ -43,10 +52,7 @@ type AdminSearch = SearchSchemaInput & {
 export const Route = createFileRoute("/_authenticated/admin")({
   validateSearch: (search: AdminSearch) => ({
     view:
-      search["view"] === "users"
-        ? ("users" as const)
-        : (adminViews.find((item) => item.id === search["view"])?.id ??
-          "overview"),
+      adminViews.find((item) => item.id === search["view"])?.id ?? "overview",
     period:
       search["period"] === undefined
         ? ("all" as const)
@@ -112,6 +118,11 @@ function Admin() {
   const { user, ready, isAdmin, adminLoading } = useAuth();
   const { view, status, period, sort } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const [preset, setPreset] = useState<ArchivedWinner | null>(null);
+  function preparePush(winner: ArchivedWinner) {
+    setPreset(winner);
+    void navigate({ search: { view: "push", status, period, sort } });
+  }
   if (!ready || adminLoading) return <Loading />;
   const changeRankings = (
     nextPeriod: BinboardPeriod,
@@ -142,6 +153,7 @@ function Admin() {
               to="/admin"
               search={{ view: item.id, status, period, sort }}
               aria-current={view === item.id ? "page" : undefined}
+              onClick={item.id === "push" ? () => setPreset(null) : undefined}
             >
               {item.label}
             </Link>
@@ -157,13 +169,16 @@ function Admin() {
         />
       )}
       {view === "users" && (
-        <AdminUserRankings
-          userId={user.id}
-          period={period}
-          sort={sort}
-          full
-          onChange={changeRankings}
-        />
+        <>
+          <AdminUserDirectory userId={user.id} />
+          <AdminUserRankings
+            userId={user.id}
+            period={period}
+            sort={sort}
+            full
+            onChange={changeRankings}
+          />
+        </>
       )}
       {view === "bins" && <AdminBinCatalogue userId={user.id} />}
       {view === "approvals" && (
@@ -174,7 +189,15 @@ function Admin() {
           }
         />
       )}
-      {view === "push" && <PushSend />}
+      {view === "push" && (
+        <PushSend
+          key={preset ? preset.kind + preset.week : "new"}
+          preset={preset}
+        />
+      )}
+      {view === "winners" && (
+        <AdminWinnersArchive userId={user.id} prepare={preparePush} />
+      )}
     </div>
   );
 }
@@ -260,6 +283,7 @@ function OverviewPanel({
 
   return (
     <div className="space-y-4">
+      <AdminAttention userId={userId} />
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { label: "Registered accounts", value: stats.registered },
@@ -390,50 +414,13 @@ function OverviewPanel({
             </Button>
           </div>
           {history ? (
-            <>
-              <p className="mb-2 text-sm text-muted-foreground">
-                The past 12 completed weeks, calculated from retained Loves on
-                bins that are still published.
-              </p>
-              {stats.pastWinners.length ? (
-                <ul className="grid grid-cols-2 gap-2">
-                  {stats.pastWinners.map((bin) => (
-                    <li key={bin.week}>
-                      <Link
-                        to="/bin/$id"
-                        params={{ id: bin.id }}
-                        className="block rounded-xl border p-2"
-                      >
-                        <img
-                          alt=""
-                          loading="lazy"
-                          width="160"
-                          height="100"
-                          className="mb-2 aspect-video w-full rounded-lg object-cover"
-                          src={
-                            "/api/public/bin-photo/" +
-                            encodeURIComponent(bin.id) +
-                            "?size=thumbnail"
-                          }
-                        />
-                        <span className="block text-xs text-muted-foreground">
-                          Week of {date.format(new Date(bin.week))}
-                        </span>
-                        <strong className="block break-words">
-                          {bin.title}
-                        </strong>
-                        <span className="block break-words text-sm">
-                          {bin.uploader} · {number.format(bin.loves)}{" "}
-                          {bin.loves === 1 ? "Love" : "Loves"}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>No past winners in the retained data.</p>
-              )}
-            </>
+            <Link
+              to="/admin"
+              search={{ view: "winners", status: "pending" }}
+              className="text-primary underline"
+            >
+              Open the weekly winners archive
+            </Link>
           ) : (
             <>
               <p
@@ -507,17 +494,9 @@ function OverviewPanel({
           full={false}
           onChange={onChange}
         />
-        <Panel title="Needs attention">
+        <AdminSignupFunnel userId={userId} />
+        <Panel title="Support inboxes">
           <ul className="space-y-2">
-            <li>
-              <Link
-                to="/admin"
-                search={{ view: "approvals", status: "pending" }}
-                className="text-primary underline"
-              >
-                Bins awaiting moderation ({number.format(stats.pending)})
-              </Link>
-            </li>
             {["support", "hello"].map((alias) => (
               <li key={alias}>
                 <a

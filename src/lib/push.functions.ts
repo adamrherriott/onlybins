@@ -20,6 +20,12 @@ export const sendPush = createServerFn({ method: "POST" })
         title: z.string().trim().min(1).max(80),
         body: z.string().trim().min(1).max(240),
         path: z.enum(["/", "/binboard", "/my-onlybins"]),
+        winner: z
+          .object({
+            week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+            kind: z.enum(["bin", "binfluencer"]),
+          })
+          .optional(),
         binId: z.string().uuid().optional(),
         binfluencer: z
           .object({
@@ -31,7 +37,11 @@ export const sendPush = createServerFn({ method: "POST" })
         audience: z.enum(["self", "subscribers"]),
       })
       .refine(
-        (data) => !(data.binId && data.binfluencer),
+        (data) =>
+          Number(Boolean(data.binId)) +
+            Number(Boolean(data.binfluencer)) +
+            Number(Boolean(data.winner)) <=
+          1,
         "Choose one featured winner.",
       )
       .parse(input),
@@ -39,7 +49,7 @@ export const sendPush = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertPushAdmin(context.supabase, context.userId);
     const { queuePush } = await import("./push.server");
-    const { binId, binfluencer, ...message } = data;
+    const { binId, binfluencer, winner, ...message } = data;
     let path: string = message.path;
     if (binId) {
       const { data: bin, error } = await context.supabase
@@ -68,7 +78,7 @@ export const sendPush = createServerFn({ method: "POST" })
         );
       path = "/binfluencers?period=all&sort=lover";
     }
-    await queuePush({ ...message, path }, context.userId);
+    await queuePush({ ...message, path }, context.userId, winner);
     return { queued: true };
   });
 
