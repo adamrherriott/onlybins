@@ -21,14 +21,25 @@ export const sendPush = createServerFn({ method: "POST" })
         body: z.string().trim().min(1).max(240),
         path: z.enum(["/", "/binboard", "/my-onlybins"]),
         binId: z.string().uuid().optional(),
+        binfluencer: z
+          .object({
+            week: z.string().datetime(),
+            username: z.string(),
+            score: z.number().int(),
+          })
+          .optional(),
         audience: z.enum(["self", "subscribers"]),
       })
+      .refine(
+        (data) => !(data.binId && data.binfluencer),
+        "Choose one featured winner.",
+      )
       .parse(input),
   )
   .handler(async ({ data, context }) => {
     await assertPushAdmin(context.supabase, context.userId);
     const { queuePush } = await import("./push.server");
-    const { binId, ...message } = data;
+    const { binId, binfluencer, ...message } = data;
     let path: string = message.path;
     if (binId) {
       const { data: bin, error } = await context.supabase
@@ -40,6 +51,22 @@ export const sendPush = createServerFn({ method: "POST" })
       if (error || !bin)
         throw new Error("Choose a published bin before sending.");
       path = `/bin/${bin.id}`;
+    }
+    if (binfluencer) {
+      const { supabaseAdmin } =
+        await import("@/integrations/supabase/client.server");
+      const { readWeeklyBinfluencer } = await import("./binfluencers.server");
+      const winner = await readWeeklyBinfluencer(supabaseAdmin, true);
+      if (
+        !winner ||
+        winner.week !== binfluencer.week ||
+        winner.username !== binfluencer.username ||
+        winner.score !== binfluencer.score
+      )
+        throw new Error(
+          "The weekly result has changed. Reload the winner before sending.",
+        );
+      path = "/binfluencers?period=all&sort=lover";
     }
     await queuePush({ ...message, path }, context.userId);
     return { queued: true };

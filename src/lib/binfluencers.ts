@@ -32,7 +32,7 @@ export function binfluencersWindow(period: BinboardPeriod, now = new Date()) {
   return { startAt: period === 'all' ? null : start.toISOString(), asOf: now.toISOString() };
 }
 
-export function rankBinfluencers(candidates: BinfluencerCandidate[], sort: BinfluencersSort): BinfluencerRow[] {
+export function rankBinfluencers(candidates: BinfluencerCandidate[], sort: BinfluencersSort, limit = 100, includeInactive = false): BinfluencerRow[] {
   const value = (row: BinfluencerCandidate) => {
     switch (sort) {
       case 'bins': return row.binCount;
@@ -41,15 +41,17 @@ export function rankBinfluencers(candidates: BinfluencerCandidate[], sort: Binfl
       default: return row.loveCount;
     }
   };
-  return candidates.filter(row => sort === 'lover'
+  const active = (row: BinfluencerCandidate) => sort === 'lover'
     ? row.binCount + row.votedLoveCount + row.votedPassCount + row.loveCount + row.passCount > 0
-    : value(row) > 0)
-    .sort((a, b) => value(b) - value(a) || a.username.localeCompare(b.username) || a.id.localeCompare(b.id))
-    .slice(0, 100)
-    .map((row, index, rows) => ({
-      rank: index > 0 && value(row) === value(rows[index - 1]!)
-        ? rows.slice(0, index).findIndex(previous => value(previous) === value(row)) + 1
-        : index + 1,
+    : value(row) > 0;
+  let rank = 0;
+  return candidates.filter(row => includeInactive || active(row))
+    .sort((a, b) => Number(active(b)) - Number(active(a)) || value(b) - value(a) || a.username.localeCompare(b.username) || a.id.localeCompare(b.id))
+    .slice(0, limit)
+    .map((row, index, rows) => {
+      if (index === 0 || value(row) !== value(rows[index - 1]!)) rank = index + 1;
+      return {
+      rank: active(row) ? rank : 0,
       username: row.username,
       binCount: row.binCount,
       loveCount: row.loveCount,
@@ -58,5 +60,11 @@ export function rankBinfluencers(candidates: BinfluencerCandidate[], sort: Binfl
       votedPassCount: row.votedPassCount,
       score: 2 * row.binCount + row.votedLoveCount + row.votedPassCount + row.loveCount - row.passCount,
       ...(row.avatarPath ? { avatarPath: row.avatarPath } : {}),
-    }));
+      };
+    });
+}
+
+export function previousBinfluencerWeek(now = new Date()) {
+  const { startAt } = binfluencersWindow('weekly', now);
+  return new Date(Date.parse(startAt!) - 1);
 }

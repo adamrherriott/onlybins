@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { binfluencersWindow, parseBinfluencersSort, rankBinfluencers, type BinfluencerCandidate } from '../lib/binfluencers';
+import { binfluencersWindow, parseBinfluencersSort, previousBinfluencerWeek, rankBinfluencers, type BinfluencerCandidate } from '../lib/binfluencers';
 
 const alice: BinfluencerCandidate = { id: 'a', username: 'alice', binCount: 1, loveCount: 4, passCount: 1, votedLoveCount: 2, votedPassCount: 1 };
 const bob: BinfluencerCandidate = { id: 'b', username: 'bob', binCount: 0, loveCount: 0, passCount: 0, votedLoveCount: 1, votedPassCount: 2 };
@@ -13,6 +13,22 @@ describe('Binfluencers ranking', () => {
     assert.equal(binfluencersWindow('monthly', now).startAt, '2026-11-01T00:00:00.000Z');
     assert.equal(binfluencersWindow('yearly', now).startAt, '2026-01-01T00:00:00.000Z');
     assert.equal(binfluencersWindow('all', now).startAt, null);
+  });
+  it('selects the last completed UTC week across a year boundary', () => {
+    const close = previousBinfluencerWeek(new Date('2027-01-04T00:00:00Z'));
+    assert.equal(close.toISOString(), '2027-01-03T23:59:59.999Z');
+    assert.equal(binfluencersWindow('weekly', close).startAt, '2026-12-28T00:00:00.000Z');
+  });
+  it('lists inactive accounts after ranked users without truncating the admin list', () => {
+    const inactive = Array.from({ length: 105 }, (_, i) => ({
+      id: `inactive-${i}`, username: `inactive-${i}`, binCount: 0, loveCount: 0,
+      passCount: 0, votedLoveCount: 0, votedPassCount: 0,
+    }));
+    const rows = rankBinfluencers([...inactive, { ...carol, passCount: 8 }], 'lover', Infinity, true);
+    assert.equal(rows.length, 106);
+    assert.equal(rows[0]?.rank, 1);
+    assert.equal(rows[0]?.score, -4);
+    assert.equal(rows[105]?.rank, 0);
   });
   it('keeps voters without uploads on Love Shared', () => {
     const rows = rankBinfluencers([alice, bob, carol], 'shared');

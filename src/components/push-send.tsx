@@ -1,3 +1,4 @@
+import { getAdminWeeklyBinfluencer } from "@/lib/admin-users.functions";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,7 +22,15 @@ const winnerDate = new Intl.DateTimeFormat("en-GB", {
 
 export function PushSend() {
   const { user } = useAuth();
-  const [featured, setFeatured] = useState(false);
+  const [type, setType] = useState<"standard" | "winner" | "binfluencer">(
+    "standard",
+  );
+  const featured = type === "winner";
+  const [selectedBinfluencer, setSelectedBinfluencer] = useState<{
+    week: string;
+    username: string;
+    score: number;
+  } | null>(null);
   const [winnerKey, setWinnerKey] = useState("");
   const [open, setOpen] = useState(true);
   const client = useQueryClient();
@@ -51,6 +60,18 @@ export function PushSend() {
     },
   });
   const winner = winners.data?.find((item) => item.week === winnerKey);
+  const binfluencer = useQuery({
+    queryKey: ["admin-weekly-binfluencer", user?.id, true],
+    enabled: open && type === "binfluencer" && !!user,
+    queryFn: () => getAdminWeeklyBinfluencer({ data: { completed: true } }),
+  });
+  const needsWinner =
+    (featured && !winner) ||
+    (type === "binfluencer" &&
+      (!selectedBinfluencer ||
+        selectedBinfluencer.week !== binfluencer.data?.week ||
+        selectedBinfluencer.username !== binfluencer.data?.username ||
+        selectedBinfluencer.score !== binfluencer.data?.score));
   const send = useMutation({
     mutationFn: async () => {
       return sendPush({
@@ -60,6 +81,9 @@ export function PushSend() {
           path,
           audience,
           ...(featured && winner ? { binId: winner.id } : {}),
+          ...(type === "binfluencer" && selectedBinfluencer
+            ? { binfluencer: selectedBinfluencer }
+            : {}),
         },
         headers: await pushAuthHeaders(),
       });
@@ -69,7 +93,7 @@ export function PushSend() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (send.isPending || (featured && !winner)) return;
+    if (send.isPending || needsWinner) return;
     if (!review) {
       send.reset();
       setReview(true);
@@ -93,14 +117,16 @@ export function PushSend() {
           <label className="field">
             Notification type
             <select
-              value={featured ? "winner" : "standard"}
+              value={type}
               onChange={(event) => {
-                setFeatured(event.target.value === "winner");
+                setType(event.target.value as typeof type);
+                setSelectedBinfluencer(null);
                 setWinnerKey("");
               }}
             >
               <option value="standard">Standard</option>
               <option value="winner">Bin of the Week</option>
+              <option value="binfluencer">Binfluencer of the Week</option>
             </select>
           </label>
           {featured && (
@@ -159,6 +185,58 @@ export function PushSend() {
               )}
             </>
           )}
+          {type === "binfluencer" && (
+            <div className="space-y-2">
+              {binfluencer.isPending && (
+                <p role="status">Loading last week’s winner…</p>
+              )}
+              {binfluencer.isError && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void binfluencer.refetch()}
+                >
+                  Retry loading winner
+                </Button>
+              )}
+              {binfluencer.isSuccess && !binfluencer.data && (
+                <p>No winner for the last completed week.</p>
+              )}
+              {binfluencer.data && (
+                <>
+                  <p>
+                    @{binfluencer.data.username} · {binfluencer.data.score} Bin
+                    Lover points
+                    {binfluencer.data.week && (
+                      <>
+                        {" "}
+                        · Week of{" "}
+                        {winnerDate.format(new Date(binfluencer.data.week))}
+                      </>
+                    )}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const selected = binfluencer.data;
+                      if (!selected?.week) return;
+                      setSelectedBinfluencer({
+                        ...selected,
+                        week: selected.week,
+                      });
+                      setTitle("Binfluencer of the Week 🏆");
+                      setBody(
+                        `@${selected.username} topped last week’s Bin Lover rankings with ${selected.score} ${selected.score === 1 ? "point" : "points"}. Tap to see the Binfluencers board.`,
+                      );
+                    }}
+                  >
+                    Use this winner
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
           <label className="field">
             Title
             <input
@@ -177,7 +255,7 @@ export function PushSend() {
               maxLength={240}
             />
           </label>
-          {!featured && (
+          {type === "standard" && (
             <label className="field">
               Open
               <select
@@ -213,10 +291,7 @@ export function PushSend() {
           </p>
         )}
         <div className="flex gap-2">
-          <Button
-            type="submit"
-            disabled={send.isPending || (featured && !winner)}
-          >
+          <Button type="submit" disabled={send.isPending || needsWinner}>
             {review ? "Send notification" : "Review send"}
           </Button>
           {review && (
