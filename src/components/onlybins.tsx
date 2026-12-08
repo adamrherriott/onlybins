@@ -44,8 +44,8 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
       ))}
       {isAdmin && !mobile && (
         <Link
-          to="/moderation"
-          className={`nav-link ${pathname === "/moderation" ? "active" : ""}`}
+          to="/admin"
+          className={`nav-link ${pathname === "/admin" ? "active" : ""}`}
         >
           <ShieldCheck />
           <span>Moderation</span>
@@ -240,7 +240,7 @@ function Account() {
           className="mobile-moderation-link rounded-full"
           aria-label="Moderation"
         >
-          <Link to="/moderation">
+          <Link to="/admin">
             <ShieldCheck />
           </Link>
         </Button>

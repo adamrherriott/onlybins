@@ -1,7 +1,30 @@
+import {
+  AdminAttention,
+  AdminSignupFunnel,
+  AdminUserDirectory,
+  AdminWinnersArchive,
+} from "@/components/admin-details";
+import type { ArchivedWinner } from "@/lib/admin-details";
+import {
+  AdminUserRankings,
+  AdminWeeklyBinfluencer,
+} from "@/components/admin-user-rankings";
+import { parseBinboardPeriod, type BinboardPeriod } from "@/lib/binboard";
+import {
+  parseBinfluencersSort,
+  type BinfluencersSort,
+} from "@/lib/binfluencers";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { AdminApprovals } from "@/components/admin-approvals";
+import {
+  createFileRoute,
+  Link,
+  type SearchSchemaInput,
+} from "@tanstack/react-router";
+import {
+  AdminApprovals,
+  type ApprovalStatus,
+} from "@/components/admin-approvals";
 import { PushSend } from "@/components/push-send";
 import { moderationTab } from "@/hooks/use-moderation";
 import { AdminBinCatalogue } from "@/components/admin-bin-catalogue";
@@ -13,14 +36,31 @@ import { supabase } from "@/integrations/supabase/client";
 const adminViews = [
   { id: "overview", label: "Overview" },
   { id: "bins", label: "Bins" },
+  { id: "users", label: "Users" },
   { id: "approvals", label: "Approvals" },
   { id: "push", label: "Push notifications" },
+  { id: "winners", label: "Weekly winners" },
 ] as const;
 
+type AdminSearch = SearchSchemaInput & {
+  view?: (typeof adminViews)[number]["id"];
+  status?: ApprovalStatus;
+  period?: BinboardPeriod;
+  sort?: BinfluencersSort;
+};
+
 export const Route = createFileRoute("/_authenticated/admin")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: AdminSearch) => ({
     view:
       adminViews.find((item) => item.id === search["view"])?.id ?? "overview",
+    period:
+      search["period"] === undefined
+        ? ("all" as const)
+        : parseBinboardPeriod(search["period"]),
+    sort:
+      search["sort"] === undefined
+        ? ("bins" as const)
+        : parseBinfluencersSort(search["sort"]),
     status: moderationTab.safeParse(search["status"]).data ?? "pending",
   }),
   head: () => ({
@@ -41,19 +81,12 @@ const metrics = {
 
 type Metric = keyof typeof metrics;
 type Day = Record<Metric | "passes", number> & { day: string };
-const rankingLabels = {
-  uploads: "Bins uploaded",
-  votes: "Votes cast",
-  loves: "Loves received",
-} as const;
-type Ranking = keyof typeof rankingLabels;
 type Overview = {
   registered: number;
   published: number;
   votes: number;
   pending: number;
   series: Day[];
-  rankings: { metric: Ranking; rank: number; name: string; total: number }[];
   weekEnds: string;
   pastWinners: {
     week: string;
@@ -83,9 +116,22 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 function Admin() {
   const { user, ready, isAdmin, adminLoading } = useAuth();
-  const { view, status } = Route.useSearch();
+  const { view, status, period, sort } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const [preset, setPreset] = useState<ArchivedWinner | null>(null);
+  function preparePush(winner: ArchivedWinner) {
+    setPreset(winner);
+    void navigate({ search: { view: "push", status, period, sort } });
+  }
   if (!ready || adminLoading) return <Loading />;
+  const changeRankings = (
+    nextPeriod: BinboardPeriod,
+    nextSort: BinfluencersSort,
+  ) =>
+    void navigate({
+      search: { view, status, period: nextPeriod, sort: nextSort },
+      resetScroll: false,
+    });
   if (!user || !isAdmin)
     return (
       <ErrorState message="This area is for OnlyBins administrators only." />
@@ -105,15 +151,35 @@ function Admin() {
           >
             <Link
               to="/admin"
-              search={{ view: item.id, status }}
+              search={{ view: item.id, status, period, sort }}
               aria-current={view === item.id ? "page" : undefined}
+              onClick={item.id === "push" ? () => setPreset(null) : undefined}
             >
               {item.label}
             </Link>
           </Button>
         ))}
       </nav>
-      {view === "overview" && <OverviewPanel userId={user.id} />}
+      {view === "overview" && (
+        <OverviewPanel
+          userId={user.id}
+          period={period}
+          sort={sort}
+          onChange={changeRankings}
+        />
+      )}
+      {view === "users" && (
+        <>
+          <AdminUserDirectory userId={user.id} />
+          <AdminUserRankings
+            userId={user.id}
+            period={period}
+            sort={sort}
+            full
+            onChange={changeRankings}
+          />
+        </>
+      )}
       {view === "bins" && <AdminBinCatalogue userId={user.id} />}
       {view === "approvals" && (
         <AdminApprovals
@@ -123,12 +189,30 @@ function Admin() {
           }
         />
       )}
-      {view === "push" && <PushSend />}
+      {view === "push" && (
+        <PushSend
+          key={preset ? preset.kind + preset.week : "new"}
+          preset={preset}
+        />
+      )}
+      {view === "winners" && (
+        <AdminWinnersArchive userId={user.id} prepare={preparePush} />
+      )}
     </div>
   );
 }
 
-function OverviewPanel({ userId }: { userId: string }) {
+function OverviewPanel({
+  userId,
+  period,
+  sort,
+  onChange,
+}: {
+  userId: string;
+  period: BinboardPeriod;
+  sort: BinfluencersSort;
+  onChange: (period: BinboardPeriod, sort: BinfluencersSort) => void;
+}) {
   const [metric, setMetric] = useState<Metric>("daily");
   const [history, setHistory] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -136,7 +220,7 @@ function OverviewPanel({ userId }: { userId: string }) {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
-  const [ranking, setRanking] = useState<Ranking>("uploads");
+  const [activeDay, setActiveDay] = useState<string | null>(null);
   const query = useQuery({
     queryKey: ["admin-overview", userId],
     refetchInterval: 60_000,
@@ -165,7 +249,13 @@ function OverviewPanel({ userId }: { userId: string }) {
       />
     );
   const stats = query.data;
-  const rankings = stats.rankings.filter((entry) => entry.metric === ranking);
+  const selected = stats.series.find((day) => day.day === activeDay);
+  const chartLabel = (day: Day) =>
+    `${date.format(new Date(day.day))} · ${
+      metric === "loves"
+        ? `${number.format(day.loves)} Loves · ${number.format(day.passes)} Passes`
+        : `${metrics[metric]} ${number.format(day[metric])}`
+    }`;
   const leader = stats.weeklyBins[0];
   const minutesRemaining = Math.max(
     0,
@@ -193,6 +283,7 @@ function OverviewPanel({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-4">
+      <AdminAttention userId={userId} />
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { label: "Registered accounts", value: stats.registered },
@@ -228,13 +319,36 @@ function OverviewPanel({ userId }: { userId: string }) {
             ))}
           </div>
           <div
-            aria-hidden="true"
-            className="flex h-40 items-end gap-px border-b"
+            className="relative flex h-40 items-end gap-px border-b"
+            role="group"
+            aria-label="Daily chart values"
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") setActiveDay(null);
+            }}
           >
-            {stats.series.map((day) => (
+            {selected && (
               <div
+                role="tooltip"
+                className="pointer-events-none absolute inset-x-0 top-0 z-10 rounded-md border bg-popover px-2 py-1 text-sm text-popover-foreground shadow"
+              >
+                {chartLabel(selected)}
+              </div>
+            )}
+            {stats.series.map((day) => (
+              <button
+                type="button"
                 key={day.day}
-                className="flex h-full flex-1 flex-col-reverse"
+                aria-label={chartLabel(day)}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse") setActiveDay(day.day);
+                }}
+                onFocus={() => setActiveDay(day.day)}
+                onBlur={() => setActiveDay(null)}
+                onClick={() => setActiveDay(day.day)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setActiveDay(null);
+                }}
+                className="flex h-full min-w-0 flex-1 flex-col-reverse hover:bg-muted focus-visible:outline focus-visible:outline-primary"
               >
                 <div
                   className="rounded-t-sm bg-primary"
@@ -246,7 +360,7 @@ function OverviewPanel({ userId }: { userId: string }) {
                     style={{ height: (day.passes / ceiling) * 100 + "%" }}
                   />
                 )}
-              </div>
+              </button>
             ))}
           </div>
           <div className="mt-1 flex justify-between text-xs text-muted-foreground">
@@ -300,50 +414,13 @@ function OverviewPanel({ userId }: { userId: string }) {
             </Button>
           </div>
           {history ? (
-            <>
-              <p className="mb-2 text-sm text-muted-foreground">
-                The past 12 completed weeks, calculated from retained Loves on
-                bins that are still published.
-              </p>
-              {stats.pastWinners.length ? (
-                <ul className="grid grid-cols-2 gap-2">
-                  {stats.pastWinners.map((bin) => (
-                    <li key={bin.week}>
-                      <Link
-                        to="/bin/$id"
-                        params={{ id: bin.id }}
-                        className="block rounded-xl border p-2"
-                      >
-                        <img
-                          alt=""
-                          loading="lazy"
-                          width="160"
-                          height="100"
-                          className="mb-2 aspect-video w-full rounded-lg object-cover"
-                          src={
-                            "/api/public/bin-photo/" +
-                            encodeURIComponent(bin.id) +
-                            "?size=thumbnail"
-                          }
-                        />
-                        <span className="block text-xs text-muted-foreground">
-                          Week of {date.format(new Date(bin.week))}
-                        </span>
-                        <strong className="block break-words">
-                          {bin.title}
-                        </strong>
-                        <span className="block break-words text-sm">
-                          {bin.uploader} · {number.format(bin.loves)}{" "}
-                          {bin.loves === 1 ? "Love" : "Loves"}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>No past winners in the retained data.</p>
-              )}
-            </>
+            <Link
+              to="/admin"
+              search={{ view: "winners", status: "pending" }}
+              className="text-primary underline"
+            >
+              Open the weekly winners archive
+            </Link>
           ) : (
             <>
               <p
@@ -409,62 +486,17 @@ function OverviewPanel({ userId }: { userId: string }) {
             Open the weekly Binboard
           </Link>
         </Panel>
-        <Panel title="Top users · all time">
-          <div
-            className="flex flex-wrap gap-2"
-            role="group"
-            aria-label="Ranking measure"
-          >
-            {(Object.keys(rankingLabels) as Ranking[]).map((key) => (
-              <Button
-                key={key}
-                size="sm"
-                variant={ranking === key ? "default" : "outline"}
-                aria-pressed={ranking === key}
-                onClick={() => setRanking(key)}
-              >
-                {rankingLabels[key]}
-              </Button>
-            ))}
-          </div>
-          {rankings.length ? (
-            <ol className="mt-3 space-y-2">
-              {rankings.map((entry) => (
-                <li key={entry.rank}>
-                  <div className="flex justify-between gap-2">
-                    <span>{entry.name}</span>
-                    <strong>{number.format(entry.total)}</strong>
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    className="mt-1 h-2 rounded-full bg-muted"
-                  >
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{
-                        width:
-                          (entry.total / (rankings[0]?.total ?? 1)) * 100 + "%",
-                      }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-3">No activity for this ranking yet.</p>
-          )}
-        </Panel>
-        <Panel title="Needs attention">
+        <AdminWeeklyBinfluencer userId={userId} />
+        <AdminUserRankings
+          userId={userId}
+          period={period}
+          sort={sort}
+          full={false}
+          onChange={onChange}
+        />
+        <AdminSignupFunnel userId={userId} />
+        <Panel title="Support inboxes">
           <ul className="space-y-2">
-            <li>
-              <Link
-                to="/admin"
-                search={{ view: "approvals", status: "pending" }}
-                className="text-primary underline"
-              >
-                Bins awaiting moderation ({number.format(stats.pending)})
-              </Link>
-            </li>
             {["support", "hello"].map((alias) => (
               <li key={alias}>
                 <a

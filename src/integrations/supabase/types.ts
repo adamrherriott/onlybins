@@ -355,6 +355,7 @@ export type Database = {
         }
         Returns: Json
       }
+      onlybins_admin_details: { Args: { section: string }; Returns: Json }
       onlybins_admin_overview: { Args: never; Returns: Json }
       moderate_bin: {
         Args: { _action: string; _bin_id: string; _reason?: string }

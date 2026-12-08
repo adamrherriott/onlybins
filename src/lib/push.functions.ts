@@ -20,15 +20,36 @@ export const sendPush = createServerFn({ method: "POST" })
         title: z.string().trim().min(1).max(80),
         body: z.string().trim().min(1).max(240),
         path: z.enum(["/", "/binboard", "/my-onlybins"]),
+        winner: z
+          .object({
+            week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+            kind: z.enum(["bin", "binfluencer"]),
+          })
+          .optional(),
         binId: z.string().uuid().optional(),
+        binfluencer: z
+          .object({
+            week: z.string().datetime(),
+            username: z.string(),
+            score: z.number().int(),
+          })
+          .optional(),
         audience: z.enum(["self", "subscribers"]),
       })
+      .refine(
+        (data) =>
+          Number(Boolean(data.binId)) +
+            Number(Boolean(data.binfluencer)) +
+            Number(Boolean(data.winner)) <=
+          1,
+        "Choose one featured winner.",
+      )
       .parse(input),
   )
   .handler(async ({ data, context }) => {
     await assertPushAdmin(context.supabase, context.userId);
     const { queuePush } = await import("./push.server");
-    const { binId, ...message } = data;
+    const { binId, binfluencer, winner, ...message } = data;
     let path: string = message.path;
     if (binId) {
       const { data: bin, error } = await context.supabase
@@ -41,7 +62,23 @@ export const sendPush = createServerFn({ method: "POST" })
         throw new Error("Choose a published bin before sending.");
       path = `/bin/${bin.id}`;
     }
-    await queuePush({ ...message, path }, context.userId);
+    if (binfluencer) {
+      const { supabaseAdmin } =
+        await import("@/integrations/supabase/client.server");
+      const { readWeeklyBinfluencer } = await import("./binfluencers.server");
+      const winner = await readWeeklyBinfluencer(supabaseAdmin, true);
+      if (
+        !winner ||
+        winner.week !== binfluencer.week ||
+        winner.username !== binfluencer.username ||
+        winner.score !== binfluencer.score
+      )
+        throw new Error(
+          "The weekly result has changed. Reload the winner before sending.",
+        );
+      path = "/binfluencers?period=all&sort=lover";
+    }
+    await queuePush({ ...message, path }, context.userId, winner);
     return { queued: true };
   });
 
