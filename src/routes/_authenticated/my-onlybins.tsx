@@ -25,7 +25,7 @@ import { changeAvatar } from "@/lib/avatar-media.functions";
 type AccountSection = "bins" | "communications";
 
 export const Route = createFileRoute("/_authenticated/my-onlybins")({
-  head: () => pageHead("My OnlyBins", "Your profile and your submitted bins."),
+  head: () => pageHead("My OnlyBins", "Your profile and your submitted bins.", { noindex: true }),
   validateSearch: (search: Record<string, unknown>): { section?: AccountSection } => {
     const section = search["section"];
     return section === "bins" || section === "communications" ? { section } : {};

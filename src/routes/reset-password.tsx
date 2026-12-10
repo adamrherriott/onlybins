@@ -5,7 +5,7 @@ import { PageHeading } from '@/components/onlybins';
 import { supabase } from '@/integrations/supabase/client';
 import { friendlyError, pageHead, validatePassword } from '@/lib/bins';
 
-export const Route = createFileRoute('/reset-password')({ head: () => pageHead('Choose a new password', 'Set a new password for your OnlyBins account.'), component: Reset });
+export const Route = createFileRoute('/reset-password')({ head: () => pageHead('Choose a new password', 'Set a new password for your OnlyBins account.', { noindex: true }), component: Reset });
 function Reset() {
   const navigate = useNavigate();
   const [pw, setPw] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);

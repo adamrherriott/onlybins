@@ -56,6 +56,4 @@ export function friendlyError(error: unknown) {
   if (/Failed to fetch|NetworkError/i.test(msg)) return 'We couldn’t reach OnlyBins. Check your connection and try again.';
   return msg || 'Something went wrong. Please try again.';
 }
-export function pageHead(title: string, description: string) {
-  return { meta: [{ title: `${title} · OnlyBins` }, { name: 'description', content: description }, { property: 'og:title', content: `${title} · OnlyBins` }, { property: 'og:description', content: description }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] };
-}
+export { pageHead } from './seo';

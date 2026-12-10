@@ -11,14 +11,21 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BinboardRouteImport } from './routes/binboard'
+import { Route as BinfluencersRouteImport } from './routes/binfluencers'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedMyOnlybinsRouteImport } from './routes/_authenticated/my-onlybins'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as BinIdRouteImport } from './routes/bin.$id'
+import { Route as ApiInternalPushBatchRouteImport } from './routes/api/internal/push-batch'
+import { Route as ApiPublicAvatarIdRouteImport } from './routes/api/public/avatar.$id'
 import { Route as ApiPublicBinPhotoIdRouteImport } from './routes/api/public/bin-photo.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -28,6 +35,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -40,9 +52,29 @@ const BinboardRoute = BinboardRouteImport.update({
   path: '/binboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BinfluencersRoute = BinfluencersRouteImport.update({
+  id: '/binfluencers',
+  path: '/binfluencers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -70,6 +102,16 @@ const BinIdRoute = BinIdRouteImport.update({
   path: '/bin/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiInternalPushBatchRoute = ApiInternalPushBatchRouteImport.update({
+  id: '/api/internal/push-batch',
+  path: '/api/internal/push-batch',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAvatarIdRoute = ApiPublicAvatarIdRouteImport.update({
+  id: '/api/public/avatar/$id',
+  path: '/api/public/avatar/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicBinPhotoIdRoute = ApiPublicBinPhotoIdRouteImport.update({
   id: '/api/public/bin-photo/$id',
   path: '/api/public/bin-photo/$id',
@@ -78,89 +120,138 @@ const ApiPublicBinPhotoIdRoute = ApiPublicBinPhotoIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
+  '/binfluencers': typeof BinfluencersRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
+  '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
+  '/binfluencers': typeof BinfluencersRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
+  '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
+  '/binfluencers': typeof BinfluencersRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
+  '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/auth'
     | '/binboard'
+    | '/binfluencers'
+    | '/privacy'
     | '/reset-password'
+    | '/sitemap.xml'
+    | '/terms'
     | '/admin'
     | '/moderation'
     | '/my-onlybins'
     | '/upload'
     | '/bin/$id'
+    | '/api/internal/push-batch'
+    | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/auth'
     | '/binboard'
+    | '/binfluencers'
+    | '/privacy'
     | '/reset-password'
+    | '/sitemap.xml'
+    | '/terms'
     | '/admin'
     | '/moderation'
     | '/my-onlybins'
     | '/upload'
     | '/bin/$id'
+    | '/api/internal/push-batch'
+    | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/about'
     | '/auth'
     | '/binboard'
+    | '/binfluencers'
+    | '/privacy'
     | '/reset-password'
+    | '/sitemap.xml'
+    | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/moderation'
     | '/_authenticated/my-onlybins'
     | '/_authenticated/upload'
     | '/bin/$id'
+    | '/api/internal/push-batch'
+    | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   BinboardRoute: typeof BinboardRoute
+  BinfluencersRoute: typeof BinfluencersRoute
+  PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermsRoute: typeof TermsRoute
   BinIdRoute: typeof BinIdRoute
+  ApiInternalPushBatchRoute: typeof ApiInternalPushBatchRoute
+  ApiPublicAvatarIdRoute: typeof ApiPublicAvatarIdRoute
   ApiPublicBinPhotoIdRoute: typeof ApiPublicBinPhotoIdRoute
 }
 
@@ -180,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -194,11 +292,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BinboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/binfluencers': {
+      id: '/binfluencers'
+      path: '/binfluencers'
+      fullPath: '/binfluencers'
+      preLoaderRoute: typeof BinfluencersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -236,6 +362,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BinIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/internal/push-batch': {
+      id: '/api/internal/push-batch'
+      path: '/api/internal/push-batch'
+      fullPath: '/api/internal/push-batch'
+      preLoaderRoute: typeof ApiInternalPushBatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/avatar/$id': {
+      id: '/api/public/avatar/$id'
+      path: '/api/public/avatar/$id'
+      fullPath: '/api/public/avatar/$id'
+      preLoaderRoute: typeof ApiPublicAvatarIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/bin-photo/$id': {
       id: '/api/public/bin-photo/$id'
       path: '/api/public/bin-photo/$id'
@@ -266,10 +406,17 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   BinboardRoute: BinboardRoute,
+  BinfluencersRoute: BinfluencersRoute,
+  PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermsRoute: TermsRoute,
   BinIdRoute: BinIdRoute,
+  ApiInternalPushBatchRoute: ApiInternalPushBatchRoute,
+  ApiPublicAvatarIdRoute: ApiPublicAvatarIdRoute,
   ApiPublicBinPhotoIdRoute: ApiPublicBinPhotoIdRoute,
 }
 export const routeTree = rootRouteImport

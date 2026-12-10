@@ -18,7 +18,7 @@ export const Route = createFileRoute('/binfluencers')({
   loader: async ({ context, deps }) => {
     await context.queryClient.ensureQueryData(binfluencersQueryOptions(deps.period, deps.sort));
   },
-  head: () => pageHead('Binfluencers', 'Discover the bin spotters and voters leading OnlyBins.'),
+  head: () => pageHead('Binfluencers – the bin spotting community', 'Meet the bin spotters and voters leading OnlyBins. Explore community rankings for uploads, votes and the love their bins receive.', { path: '/binfluencers' }),
   pendingComponent: () => <Loading label="Finding the Binfluencers…" />,
   errorComponent: BinfluencersError,
   component: Binfluencers,

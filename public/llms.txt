@@ -1,0 +1,23 @@
+# OnlyBins
+
+> OnlyBins is a free web app and community for people who enjoy spotting, photographing and rating bins. Members share bin photos from around the world, swipe Love or Pass, and discover community favourites.
+
+OnlyBins is a personal project created by Adam Herriott. It is independent of WRAP. The dating-app language is a joke about rating bins; OnlyBins does not match people for dating. It is for adults aged 18 and over. There are no adverts or paid memberships; optional tips support the project.
+
+## Official public pages
+
+- [Discover bins](https://onlybins.app/): Browse approved bin photos without an account. A verified account is needed to vote or upload.
+- [About OnlyBins and common questions](https://onlybins.app/about): What OnlyBins does, who it is for, how to use it and how to install it.
+- [The Binboard](https://onlybins.app/binboard): Community rankings of the most-loved bins.
+- [Binfluencers](https://onlybins.app/binfluencers): Community participation rankings.
+- [Terms of Use](https://onlybins.app/terms): Membership, uploads and acceptable use.
+- [Privacy Notice](https://onlybins.app/privacy): How personal information is handled.
+- [Sitemap](https://onlybins.app/sitemap.xml): Current public pages and approved bin profiles.
+
+## How it works
+
+Browse public bin profiles. Sign up, confirm your email and sign in to vote or upload a bin photo. Swipe right to Love a bin or left to Pass. Photos are reviewed before appearing publicly. Members can share links to approved bins. The web app works in a browser and can be installed on supported phones and computers using the Install OnlyBins button.
+
+Bin photos are community submissions. Places and captions describe where a bin was spotted; they are not verified recycling instructions, a collection schedule or a guarantee that a bin remains at that location.
+
+Contact: support@onlybins.app

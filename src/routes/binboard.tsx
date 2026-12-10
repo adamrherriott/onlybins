@@ -11,7 +11,7 @@ export const Route = createFileRoute('/binboard')({
   validateSearch: (search: Record<string, unknown>) => ({ period: parseBinboardPeriod(search['period']) }),
   loaderDeps: ({ search }) => ({ period: search.period }),
   loader: async ({ context, deps }) => { await context.queryClient.ensureQueryData(binboardQueryOptions(deps.period)); },
-  head: () => pageHead('The Binboard', 'The world’s most-loved bins. Weekly, monthly, yearly and all-time OnlyBins rankings.'),
+  head: () => pageHead('The Binboard – most-loved bins', 'The world’s most-loved bins. Explore weekly, monthly, yearly and all-time OnlyBins rankings and find your next bin crush.', { path: '/binboard' }),
   pendingComponent: () => <Loading label="Finding the most-loved bins…" />,
   errorComponent: BinboardError,
   component: Binboard,
