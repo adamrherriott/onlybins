@@ -7,6 +7,7 @@ export const Route = createFileRoute("/privacy")({
     pageHead(
       "Privacy Notice",
       "How OnlyBins uses personal information and how to contact us.",
+      { path: '/privacy' },
     ),
   component: () => <LegalDocumentPage document="privacy" />,
 });

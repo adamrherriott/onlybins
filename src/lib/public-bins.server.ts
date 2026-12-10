@@ -22,3 +22,31 @@ export async function readApprovedBin(client: ReturnType<typeof publicBinsClient
   if (error) throw new Error('Could not load this bin. Please try again.');
   return data;
 }
+
+export async function readPublicDiscovery(client: ReturnType<typeof publicBinsClient>) {
+  const { data, error } = await client.from('bins')
+    .select('id, owner_id, title, city, country, category')
+    .eq('moderation_status', 'approved').order('created_at', { ascending: false }).order('id').limit(50);
+  if (error) throw new Error('Could not load the bins. Please try again.');
+  const rows = data ?? [];
+  const makers = rows.length ? await client.from('profiles').select('id, username')
+    .in('id', [...new Set(rows.map(bin => bin.owner_id))]) : { data: [] };
+  const usernames = new Map((makers.data ?? []).map(person => [person.id, person.username]));
+  // Explicit projection: no owner IDs, storage paths or private account fields leave the server.
+  return rows.map(bin => ({ id: bin.id, title: bin.title, city: bin.city, country: bin.country,
+    category: bin.category, username: usernames.get(bin.owner_id),
+    imageUrl: `/api/public/bin-photo/${encodeURIComponent(bin.id)}?size=thumbnail`,
+  }));
+}
+
+export async function readSitemapBins(client: ReturnType<typeof publicBinsClient>) {
+  const bins: { id: string; updated_at: string }[] = [];
+  // Supabase returns at most 1,000 rows per request. A stable order prevents omissions between pages.
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await client.from('bins').select('id, updated_at')
+      .eq('moderation_status', 'approved').order('id').range(offset, offset + 999);
+    if (error) throw new Error('Could not load the sitemap.');
+    bins.push(...(data ?? []));
+    if (!data || data.length < 1000) return bins;
+  }
+}

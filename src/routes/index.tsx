@@ -1,23 +1,31 @@
 import { AccountAgreementGate } from "@/components/account-agreement";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { MapPin, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
-import { listApproved } from "@/lib/bins-api";
+import { getPublicDiscovery } from "@/lib/discovery.functions";
+import { HOME_TITLE, SITE_DESCRIPTION, websiteSchema } from "@/lib/seo";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { useAuth } from "@/hooks/use-auth";
 import { DiscoverVoting } from "@/components/discover-voting";
 
 export const Route = createFileRoute("/")({
+  loader: () => getPublicDiscovery(),
   head: () =>
     pageHead(
-      "Discover",
-      "Love or pass on the world’s hottest bins. Discover approved bins shared by the OnlyBins community.",
+      HOME_TITLE,
+      SITE_DESCRIPTION,
+      { path: '/', fullTitle: true, jsonLd: websiteSchema },
     ),
+  pendingComponent: () => <Loading label="Finding bins…" />,
+  errorComponent: DiscoverError,
   component: Discover,
 });
+function DiscoverError({ error }: ErrorComponentProps) {
+  const router = useRouter();
+  return <ErrorState message={friendlyError(error)} onRetry={() => void router.invalidate()} />;
+}
 function Discover() {
   const navigate = useNavigate();
   const { user, ready } = useAuth();
@@ -36,9 +44,7 @@ function Discover() {
         title="Discover"
         subtitle="A little rubbish. A lot to love."
       />
-      {!ready ? (
-        <Loading label="Checking sign-in…" />
-      ) : user ? (
+      {ready && user ? (
         <AccountAgreementGate>
           <DiscoverVoting key={user.id} userId={user.id} />
         </AccountAgreementGate>
@@ -49,22 +55,24 @@ function Discover() {
   );
 }
 function PublicDiscover() {
-  const q = useQuery({ queryKey: ["approved"], queryFn: () => listApproved() });
+  const bins = Route.useLoaderData();
   return (
     <>
+      <section className="mb-6 max-w-2xl" aria-labelledby="about-onlybins">
+        <h2 id="about-onlybins" className="text-2xl">Single-stream and ready to mingle.</h2>
+        <p className="mt-3 leading-relaxed text-muted-foreground">
+          OnlyBins is the free app for bin lovers. Browse bin photos from around the world,
+          swipe right on your favourites and upload your own finds. Recycling enthusiasts,
+          waste professionals and casual bin spotters: you’re among friends.
+        </p>
+        <Link to="/about" className="mt-3 inline-block text-sm underline underline-offset-4">What is OnlyBins? Find out how it works.</Link>
+      </section>
       <div className="mb-6">
         <Button asChild>
           <Link to="/auth">Sign in / sign up to vote</Link>
         </Button>
       </div>
-      {q.isPending ? (
-        <Loading label="Finding bins…" />
-      ) : q.isError ? (
-        <ErrorState
-          message={friendlyError(q.error)}
-          onRetry={() => void q.refetch()}
-        />
-      ) : !q.data.length ? (
+      {!bins.length ? (
         <div className="empty-state">
           <h2>No bins yet.</h2>
           <p>Be the first to share one.</p>
@@ -76,7 +84,7 @@ function PublicDiscover() {
         </div>
       ) : (
         <div className="bin-grid">
-          {q.data.map((b) => (
+          {bins.map((b) => (
             <Link
               key={b.id}
               to="/bin/$id"
@@ -84,7 +92,7 @@ function PublicDiscover() {
               className="grid-bin"
             >
               {b.imageUrl && (
-                <img src={b.imageUrl} alt={b.title} loading="lazy" />
+                <img src={b.imageUrl} alt={`${b.title} – ${categoryLabel(b.category)} in ${[b.city, b.country].filter(Boolean).join(', ')}`} loading="lazy" decoding="async" />
               )}
               <div>
                 <strong>{b.title}</strong>
@@ -93,7 +101,7 @@ function PublicDiscover() {
                   {b.city}, {b.country}
                 </p>
                 <p>
-                  {categoryLabel(b.category)} · @{b.username}
+                  {categoryLabel(b.category)}{b.username ? ` · @${b.username}` : ''}
                 </p>
               </div>
             </Link>

@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { PublicLegalMenu } from "@/components/legal-links";
+import { LegalLinks, PublicLegalMenu } from "@/components/legal-links";
 
 const links = [
   { to: "/", label: "Discover", icon: Compass },
@@ -290,6 +290,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
         {children}
         <footer className="app-footer">
+          <LegalLinks label="Site information" />
           <span>Some bins deserve to be seen.</span>
           <span>OnlyBins · Snap it. Rate it. Love it.</span>
         </footer>

@@ -25,6 +25,7 @@ import { BinSharing } from "@/components/bin-sharing";
 import { submitVote } from "@/lib/voting.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { SITE_URL } from '@/lib/seo';
 import type { z } from "zod";
 import {
   moderationBinTab,
@@ -48,34 +49,22 @@ export const Route = createFileRoute("/bin/$id")({
     context.queryClient.fetchQuery(publicBinQuery(params.id)),
   head: ({ loaderData: bin, params }) => {
     if (!isShareableBin(bin) || !bin)
-      return {
-        ...pageHead(
-          "Bin unavailable",
-          "This bin is not currently publicly available on OnlyBins.",
-        ),
-        meta: [
-          ...pageHead(
-            "Bin unavailable",
-            "This bin is not currently publicly available on OnlyBins.",
-          ).meta,
-          { name: "robots", content: "noindex" },
-        ],
-      };
-    const description = [bin.city, bin.country].filter(Boolean).join(", ");
-    return {
-      meta: [
-        ...pageHead(
-          bin.title,
-          `${description ? description + ". " : ""}Some bins deserve to be seen.`,
-        ).meta,
-        { property: "og:url", content: publicBinUrl(bin.id) },
-        { property: "og:image", content: publicBinPhotoUrl(bin.id) },
-        { property: "og:image:alt", content: bin.title },
-        { name: "twitter:image", content: publicBinPhotoUrl(bin.id) },
-        { name: "twitter:title", content: `${bin.title} · OnlyBins` },
-      ],
-      links: [{ rel: "canonical", href: publicBinUrl(bin.id) }],
-    };
+      return pageHead('Bin unavailable', 'This bin is not currently publicly available on OnlyBins.', { noindex: true });
+    const location = [bin.city, bin.country].filter(Boolean).join(', ');
+    const description = `${categoryLabel(bin.category)}${location ? ` in ${location}` : ''}. ${bin.caption || 'View this bin photo, share it with friends and vote Love or Pass on OnlyBins.'}`.replace(/\s+/g, ' ').slice(0, 160);
+    const imageAlt = `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ''}`;
+    return pageHead(`${bin.title}${location ? ` – ${location}` : ''}`, description, {
+      path: `/bin/${encodeURIComponent(bin.id)}`,
+      image: { url: publicBinPhotoUrl(bin.id), alt: imageAlt },
+      jsonLd: {
+        '@context': 'https://schema.org', '@type': 'WebPage', '@id': `${publicBinUrl(bin.id)}#page`,
+        url: publicBinUrl(bin.id), name: bin.title, description, inLanguage: 'en-GB',
+        isPartOf: { '@id': `${SITE_URL}/#website` },
+        mainEntity: { '@type': 'ImageObject', name: bin.title, contentUrl: publicBinPhotoUrl(bin.id),
+          caption: bin.caption || imageAlt, ...(location ? { contentLocation: { '@type': 'Place', name: location } } : {}),
+        },
+      },
+    });
   },
   component: BinDetail,
 });
@@ -154,7 +143,7 @@ function BinDetail() {
         {bin.imageUrl && (
           <img
             src={bin.imageUrl}
-            alt={bin.title}
+            alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(', ')}`}
             className="w-full rounded-2xl"
           />
         )}

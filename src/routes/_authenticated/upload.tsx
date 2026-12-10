@@ -19,7 +19,7 @@ import { reencodeImage } from "@/lib/media";
 
 export const Route = createFileRoute("/_authenticated/upload")({
   head: () =>
-    pageHead("Upload a bin", "Give a great bin its moment on OnlyBins."),
+    pageHead("Upload a bin", "Give a great bin its moment on OnlyBins.", { noindex: true }),
   component: () => (
     <AccountAgreementGate>
       <Upload />

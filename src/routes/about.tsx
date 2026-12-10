@@ -1,0 +1,185 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { PageHeading } from "@/components/onlybins";
+import { pageHead, SITE_URL } from "@/lib/seo";
+
+export const Route = createFileRoute("/about")({
+  head: () =>
+    pageHead(
+      "About OnlyBins – the free app for bin lovers",
+      "What is OnlyBins? Meet the free bin spotting community: share bin photos, swipe Love or Pass, and discover the world’s most-loved bins.",
+      {
+        path: "/about",
+        jsonLd: {
+          "@context": "https://schema.org",
+          "@type": "AboutPage",
+          "@id": `${SITE_URL}/about#page`,
+          url: `${SITE_URL}/about`,
+          name: "About OnlyBins",
+          isPartOf: { "@id": `${SITE_URL}/#website` },
+          about: { "@id": `${SITE_URL}/#app` },
+          inLanguage: "en-GB",
+        },
+      },
+    ),
+  component: About,
+});
+
+function About() {
+  return (
+    <article className="mx-auto max-w-3xl pb-8">
+      <PageHeading
+        title="Some bins just need a little love."
+        subtitle="Meet OnlyBins: the free app for bin lovers and bin spotters."
+      />
+      <section className="space-y-4 leading-relaxed" aria-labelledby="what-is-onlybins">
+        <h2 id="what-is-onlybins" className="text-2xl">
+          What is OnlyBins?
+        </h2>
+        <p>
+          OnlyBins is a free web app where people share photos of bins from around the world and
+          vote on their favourites. Think Tinder for bins: swipe right to Love a bin, or left to
+          Pass. Your next bin crush could be a wheelie bin, an unusually good recycling station or a
+          reverse vending machine with a certain something.
+        </p>
+        <p>
+          If your holiday camera roll has more bins than landmarks, you’ll probably fit right in.
+          Waste and recycling professionals, design enthusiasts and anyone who has ever said “look
+          at that bin” are welcome.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild>
+            <Link to="/">Discover bins</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/auth">Join OnlyBins</Link>
+          </Button>
+        </div>
+      </section>
+
+      <section className="mt-10 space-y-4 leading-relaxed" aria-labelledby="how-onlybins-works">
+        <h2 id="how-onlybins-works" className="text-2xl">
+          How does OnlyBins work?
+        </h2>
+        <ol className="list-decimal space-y-3 pl-6">
+          <li>
+            <strong>Have a look around.</strong> Browse the public gallery and open a bin’s profile
+            to see its photo, caption and location.
+          </li>
+          <li>
+            <strong>Find your type.</strong> Create an account, confirm your email and sign in.
+            Swipe right to Love a bin, or left to Pass. You can also vote from an individual bin’s
+            profile.
+          </li>
+          <li>
+            <strong>Share your own bin pics.</strong> Upload a photo, give it a title and caption,
+            and add its location and category. Every submission is reviewed before it appears
+            publicly.
+          </li>
+          <li>
+            <strong>See who’s getting the love.</strong> Visit{" "}
+            <Link to="/binboard" search={{ period: "weekly" }} className="underline">
+              the Binboard
+            </Link>{" "}
+            for the most-loved bins, or meet the community’s keenest spotters and voters on the{" "}
+            <Link
+              to="/binfluencers"
+              search={{ period: "weekly", sort: "lover" }}
+              className="underline"
+            >
+              Binfluencer board
+            </Link>
+            .
+          </li>
+          <li>
+            <strong>Spread the love.</strong> Share a link to your favourite approved bin or
+            download a shareable bin card.
+          </li>
+        </ol>
+      </section>
+
+      <section className="mt-10 space-y-6 leading-relaxed" aria-labelledby="onlybins-questions">
+        <h2 id="onlybins-questions" className="text-2xl">
+          A few questions before you swipe
+        </h2>
+        <div>
+          <h3 className="text-xl">Is OnlyBins free?</h3>
+          <p className="mt-2">
+            Yes. OnlyBins is free to browse and join, with no adverts or paid memberships. Optional
+            tips help support the project. Your love of bins is the only commitment we’re looking
+            for.
+          </p>
+        </div>
+        <div>
+          <h3 className="text-xl">Do I need an account?</h3>
+          <p className="mt-2">
+            You can browse approved bin photos, open public bin profiles and read the leaderboards
+            without signing up. To vote or upload a photo, you need an account with a verified email
+            address. OnlyBins is for adults aged 18 and over.
+          </p>
+        </div>
+        <div>
+          <h3 className="text-xl">Can I install OnlyBins on my phone?</h3>
+          <p className="mt-2">
+            Yes. Open OnlyBins in your browser and select <strong>Install OnlyBins</strong> in the
+            header. Supported browsers offer an installation prompt; otherwise the button shows
+            instructions. On iPhone or iPad, use Safari’s Share menu and choose{" "}
+            <strong>Add to Home Screen</strong>. You can also use OnlyBins in a browser on your
+            phone or computer.
+          </p>
+        </div>
+        <div>
+          <h3 className="text-xl">Is this an actual dating app?</h3>
+          <p className="mt-2">
+            The bins get the attention here. OnlyBins uses dating-app jokes and swiping to celebrate
+            good bins; it doesn’t match people for dates. Single-stream and ready to mingle is very
+            much a bin thing.
+          </p>
+        </div>
+        <div>
+          <h3 className="text-xl">What kinds of bins can I upload?</h3>
+          <p className="mt-2">
+            Recycling, general waste and food waste bins, multi-stream stations, bin stores, bring
+            banks, reverse vending machines, bin trucks and unusual finds all have a place here.
+            Upload photos you have the right to share and follow the{" "}
+            <Link to="/terms" className="underline">
+              Terms of Use
+            </Link>
+            .
+          </p>
+        </div>
+        <div>
+          <h3 className="text-xl">Can I use OnlyBins to check local recycling rules?</h3>
+          <p className="mt-2">
+            Photos and locations are contributed by the community. They show bins people have
+            spotted, rather than verified guidance on what to recycle or where a bin remains
+            available. Check your council or waste service for current recycling and collection
+            information.
+          </p>
+        </div>
+      </section>
+
+      <section className="mt-10 space-y-4 leading-relaxed" aria-labelledby="onlybins-creator">
+        <h2 id="onlybins-creator" className="text-2xl">
+          Who made OnlyBins?
+        </h2>
+        <p>
+          OnlyBins was created by Adam Herriott, a waste and recycling professional who spent a
+          frankly disproportionate amount of his spare time making an app for people who photograph
+          bins. It is a personal project, independent of WRAP.
+        </p>
+        <p>
+          Questions or suggestions? Email{" "}
+          <a href="mailto:support@onlybins.app" className="underline">
+            support@onlybins.app
+          </a>
+          . You can read how personal information is handled in the{" "}
+          <Link to="/privacy" className="underline">
+            Privacy Notice
+          </Link>
+          .
+        </p>
+      </section>
+    </article>
+  );
+}

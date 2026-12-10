@@ -1,14 +1,9 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# Public pages and approved bin photos are available to search and AI crawlers,
+# including Googlebot, Bingbot, OAI-SearchBot, PerplexityBot and Claude-SearchBot.
+# Account pages use noindex headers; robots.txt is not an access control.
 User-agent: *
 Allow: /
+Disallow: /api/internal/
+Disallow: /_serverFn/
+
+Sitemap: https://onlybins.app/sitemap.xml

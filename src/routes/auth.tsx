@@ -21,7 +21,7 @@ export const Route = createFileRoute("/auth")({
         ? s["redirect"]
         : undefined,
   }),
-  head: () => pageHead("Sign in", "Sign in or join OnlyBins to share the world’s hottest bins."),
+  head: () => pageHead("Sign in", "Sign in or join OnlyBins to share the world’s hottest bins.", { path: '/auth', noindex: true }),
   component: AuthPage,
 });
 function AuthPage() {
