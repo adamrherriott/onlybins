@@ -2,7 +2,7 @@
 
 > OnlyBins is a free web app and community for people who enjoy spotting, photographing and rating bins. Members share bin photos from around the world, swipe Love or Pass, and discover community favourites.
 
-OnlyBins is a personal project created by Adam Herriott. It is independent of WRAP. The dating-app language is a joke about rating bins; OnlyBins does not match people for dating. It is for adults aged 18 and over. There are no adverts or paid memberships; optional tips support the project.
+OnlyBins is a personal project created by Adam Herriott. It is independent of his day job. The dating-app language is a joke about rating bins; OnlyBins does not match people for dating. It is for adults aged 18 and over. There are no adverts or paid memberships; optional tips support the project.
 
 ## Official public pages
 

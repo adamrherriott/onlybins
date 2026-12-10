@@ -57,6 +57,16 @@ function About() {
         </div>
       </section>
 
+      <section className="mt-10 space-y-4 leading-relaxed" aria-labelledby="why-not-binder">
+        <h2 id="why-not-binder" className="text-2xl">
+          Why didn’t you call it Binder?
+        </h2>
+        <p>
+          Binder was the obvious choice, but too obvious. We went with OnlyBins because some bins
+          deserve their own fan club.
+        </p>
+      </section>
+
       <section className="mt-10 space-y-4 leading-relaxed" aria-labelledby="how-onlybins-works">
         <h2 id="how-onlybins-works" className="text-2xl">
           How does OnlyBins work?
@@ -165,8 +175,8 @@ function About() {
         </h2>
         <p>
           OnlyBins was created by Adam Herriott, a waste and recycling professional who spent a
-          frankly disproportionate amount of his spare time making an app for people who photograph
-          bins. It is a personal project, independent of WRAP.
+          disproportionate amount of his spare time making an app for people who photograph bins. It
+          is a personal project, independent of his day job.
         </p>
         <p>
           Questions or suggestions? Email{" "}
