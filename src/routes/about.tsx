@@ -62,8 +62,8 @@ function About() {
           Why didn’t you call it Binder?
         </h2>
         <p>
-          Binder was the obvious choice. We went with OnlyBins because some bins deserve their own
-          fan club.
+          Binder was the obvious choice, but too obvious. We went with OnlyBins because some bins
+          deserve their own fan club.
         </p>
       </section>
 
