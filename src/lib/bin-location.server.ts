@@ -32,6 +32,22 @@ export async function saveAdminBinLocation(client: Client, userId: string, input
   await checkEditor(client, userId);
   const role = await client.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (role.error || role.data !== true) throw new Error("Administrator access required.");
+  // Hosted test Workers do not have (or need) an admin key. The test-only
+  // function receives the caller's JWT and repeats the permission checks.
+  if (
+    import.meta.env["VITE_ONLYBINS_ISOLATED_TEST"] === "true" &&
+    !process.env["SUPABASE_SERVICE_ROLE_KEY"]
+  ) {
+    if (process.env["SUPABASE_URL"] !== "https://kblmoatoltkyqwkbhryp.supabase.co")
+      throw new Error("OnlyBins Testing is unavailable.");
+    const { data, error } = await client.functions.invoke<{ saved: boolean; id?: string }>(
+      "preview-correct-bin-location",
+      { body: input },
+    );
+    if (error || data?.saved !== true || data.id !== input.id)
+      throw new Error("Couldn’t save this test location. Refresh the list and try again.");
+    return { id: data.id };
+  }
   // Admins have SELECT, but the bins UPDATE policy is owner-only. Resolve the
   // server client only after checking the caller, and only for this operation.
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

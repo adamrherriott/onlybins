@@ -40,6 +40,7 @@ function database(row: typeof current | null = current, result: typeof pending |
   };
   const client = {
     from: vi.fn(() => query),
+    functions: { invoke: vi.fn() },
     auth: {
       getUser: vi
         .fn()
@@ -131,6 +132,36 @@ describe("uploader location corrections", () => {
 });
 
 describe("administrative location corrections", () => {
+  it("uses the authenticated test function only in an isolated preview with no local admin key", async () => {
+    vi.stubEnv("VITE_ONLYBINS_ISOLATED_TEST", "true");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", undefined);
+    try {
+      const { client, asAdmin } = database();
+      admin.from.mockClear();
+      const allow = () =>
+        client.rpc.mockResolvedValueOnce({ data: agreement }).mockResolvedValueOnce({ data: true });
+      vi.stubEnv("SUPABASE_URL", "https://other.example.invalid");
+      allow();
+      await expect(asAdmin()).rejects.toThrow(/Testing is unavailable/);
+      expect(client.functions.invoke).not.toHaveBeenCalled();
+      vi.stubEnv("SUPABASE_URL", "https://kblmoatoltkyqwkbhryp.supabase.co");
+      client.rpc.mockResolvedValueOnce({ data: agreement }).mockResolvedValueOnce({ data: false });
+      await expect(asAdmin()).rejects.toThrow(/Administrator/);
+      expect(client.functions.invoke).not.toHaveBeenCalled();
+      allow();
+      client.functions.invoke.mockResolvedValueOnce({ data: { saved: true, id: input.id } });
+      await expect(asAdmin()).resolves.toEqual({ id: input.id });
+      expect(client.functions.invoke).toHaveBeenCalledWith("preview-correct-bin-location", {
+        body: input,
+      });
+      allow();
+      client.functions.invoke.mockResolvedValueOnce({ error: { message: "failed" } });
+      await expect(asAdmin()).rejects.toThrow(/save this test location/);
+      expect(admin.from).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it("does not allow the owner request to select admin permissions", () => {
     expect(locationChange.safeParse({ ...input, admin: true }).success).toBe(false);
     expect(locationChange.safeParse({ ...input, role: "admin" }).success).toBe(false);
