@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { readMapBins, readPreviewBin, previewClient } from "@/lib/bin-map.server";
+import { readMapBins, readMapBin, previewClient } from "@/lib/bin-map.server";
 import {
   groupPlaces,
   resolveCountries,
@@ -130,6 +130,14 @@ describe("orthographic globe", () => {
     expect(pinsFor(places, frame([london, ascot]), size)).toHaveLength(2);
     expect(pinsFor(places, frame([far]), size)[0]?.places).toEqual([far]);
   });
+  it("keeps the featured city on its anchor and counts nearby uploads only once", () => {
+    const places = [ascot, london, place("Reading", [-0.97, 51.45])];
+    const pins = pinsFor(places, home, size, undefined, london);
+    expect(pins.map((pin) => pin.count)).toEqual([1, 2]);
+    expect(pins[0]?.places).toEqual([london]);
+    expect([pins[0]?.x, pins[0]?.y]).toEqual(project(home, size)(london.coordinates));
+    expect(pins[1]?.places).toEqual([ascot, places[2]]);
+  });
   it("spins across the date line and bounds polar and zoom gestures", () => {
     expect(camera(182, 109, 500)).toEqual({ centre: [-178, 90], zoom: maxZoom });
     expect(zoomAt(home, size, 0.02)).toEqual(home);
@@ -159,8 +167,7 @@ describe("read-only public map preview", () => {
         .mockResolvedValueOnce({ data: { username: "tester", email: "private" } }),
     };
     const from = vi.fn(() => query);
-    const load = () =>
-      readPreviewBin({ from } as unknown as Parameters<typeof readPreviewBin>[0], "test");
+    const load = () => readMapBin({ from } as unknown as Parameters<typeof readMapBin>[0], "test");
     return { load, from, query };
   }
   it("returns only public bin fields and the public handle", async () => {

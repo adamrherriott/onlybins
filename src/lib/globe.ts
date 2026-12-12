@@ -4,7 +4,7 @@ import type { Place, Point } from "./map-places";
 export type Camera = { centre: Point; zoom: number };
 export type Size = { width: number; height: number };
 export type Pin = { x: number; y: number; places: Place[]; count: number };
-export const home: Camera = { centre: [30, 26], zoom: 1 };
+export const home: Camera = { centre: [18, 23], zoom: 1 };
 export const maxZoom = 180;
 export const degrees = 180 / Math.PI;
 
@@ -70,11 +70,18 @@ export function frame(places: Place[], currentZoom = 1): Camera {
   return camera(...centre, Math.max(currentZoom * 1.8, 0.66 / Math.max(0.001, span)));
 }
 
-export function pinsFor(places: Place[], view: Camera, size: Size, selected?: Place) {
+export function pinsFor(
+  places: Place[],
+  view: Camera,
+  size: Size,
+  selected?: Place,
+  featured?: Place,
+) {
   const projection = project(view, size);
   const pins: Pin[] = [];
   // Put the chosen place at the front and keep it distinct from its neighbours.
-  const ordered = selected ? [selected, ...places.filter((p) => p !== selected)] : places;
+  const first = selected ?? featured;
+  const ordered = first ? [first, ...places.filter((p) => p !== first)] : places;
   for (const place of ordered) {
     // Projecting a point directly doesn't apply the hemisphere clip used by geoPath.
     if (geoDistance(view.centre, place.coordinates) > Math.PI / 2) continue;
@@ -91,12 +98,35 @@ export function pinsFor(places: Place[], view: Camera, size: Size, selected?: Pl
         (Math.abs(active.x - x) < 72 && y > active.y && y < active.y + 74))
     )
       continue;
-    const near = pins.find((pin) => Math.hypot(pin.x - x, pin.y - y) < 44);
+    const near = pins.find(
+      (pin) => Math.hypot(pin.x - x, pin.y - y) < (pin.places[0] === featured ? 52 : 44),
+    );
     if (near) {
       near.places.push(place);
       near.count += place.bins.length;
     } else {
       pins.push({ x, y, places: [place], count: place.bins.length });
+    }
+  }
+  // On the world view keep the featured town on its exact anchor. Fan out
+  // the neighbouring group only when there is room for a separate tap target.
+  const group = pins[0];
+  if (featured && group?.places[0] === featured && group.places.length > 1) {
+    const offsets: Point[] = [
+      [-43, -37],
+      [52, -37],
+      [-48, 16],
+      [48, 16],
+    ];
+    for (const [dx, dy] of offsets) {
+      const x = group.x + dx,
+        y = group.y + dy;
+      if (x < 22 || y < 35 || x > size.width - 22 || y > size.height - 56) continue;
+      if (pins.some((pin) => Math.hypot(pin.x - x, pin.y - y) < 46)) continue;
+      const others = group.places.splice(1);
+      pins.push({ x, y, places: others, count: group.count - featured.bins.length });
+      group.count = featured.bins.length;
+      break;
     }
   }
   return pins;

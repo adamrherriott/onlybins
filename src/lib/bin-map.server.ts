@@ -39,7 +39,7 @@ export function previewClient() {
   return publicBinsClient(url, key);
 }
 
-export async function readPreviewBin(client: ReturnType<typeof publicBinsClient>, id: string) {
+export async function readMapBin(client: ReturnType<typeof publicBinsClient>, id: string) {
   const { data, error } = await client
     .from("bins")
     .select("id, title, city, country, category, caption, owner_id")

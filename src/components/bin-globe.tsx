@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Earth, Loader2, Minus, Plus, Trash2 } from "lucide-react";
+import { Heart, Loader2, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 import {
   camera,
   frame,
@@ -19,6 +19,7 @@ type Props = {
   towns: Town[];
   places: Place[];
   selected: Place[];
+  featured?: Place | undefined;
   onSelect: (places: Place[]) => void;
   onPick?: (point: Point | null) => void;
   region?: Camera;
@@ -28,7 +29,7 @@ function distance([x, y]: Point, [a, b]: Point) {
   return Math.hypot(x - a, y - b);
 }
 
-export function BinGlobe({ places, selected, onSelect, towns, onPick, region }: Props) {
+export function BinGlobe({ places, selected, onSelect, towns, onPick, region, featured }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointers = useRef(new Map<number, Point>());
@@ -52,8 +53,8 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region }: 
   const atlas = settled && view.zoom > 1.5 ? (detail.data ?? overview.data) : overview.data;
   const focused = selected.length === 1 && view.zoom >= 4 ? selected[0] : undefined;
   const pins = useMemo(
-    () => (size.width ? pinsFor(places, view, size, focused) : []),
-    [places, view, size, focused],
+    () => (size.width ? pinsFor(places, view, size, focused, focused ? undefined : featured) : []),
+    [places, view, size, focused, featured],
   );
 
   useEffect(() => {
@@ -197,7 +198,6 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region }: 
 
   return (
     <div className="globe-stage">
-      <div className="globe-sky" aria-hidden="true" />
       <div
         ref={surface}
         className="globe-surface"
@@ -242,7 +242,8 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region }: 
         {atlas &&
           pins.map(({ places: group, count, x, y }, index) => {
             const first = group[0]!;
-            const active = first === focused;
+            const active = group.length === 1 && first === (focused ?? featured);
+            const numbered = group.length > 1 || (!active && count > 1);
             const title =
               group.length === 1 ? first.name + ", " + first.country : group.length + " places";
             const label = onPick
@@ -252,7 +253,12 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region }: 
               <button
                 type="button"
                 key={first.key}
-                className={"globe-pin" + (active ? " is-selected" : "")}
+                className={
+                  "globe-pin" +
+                  (active ? " is-selected" : "") +
+                  (first === focused ? " is-focused" : "")
+                }
+                aria-pressed={onPick ? undefined : active}
                 style={{ left: drag?.[0] ?? x, top: drag?.[1] ?? y }}
                 data-pin={index}
                 aria-label={label}
@@ -264,11 +270,14 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region }: 
                   }
                 }}
               >
-                <span className={count > 1 ? "pin-count" : "pin-bin"}>
-                  {count > 1 ? count : <Trash2 size={16} strokeWidth={2.5} />}
+                <span className={numbered ? "pin-count" : "pin-bin"}>
+                  {numbered ? count : <Trash2 size={active ? 21 : 16} strokeWidth={2.25} />}
                 </span>
+                {active && !onPick && (
+                  <Heart className="pin-heart" aria-hidden="true" size={18} fill="currentColor" />
+                )}
                 <span className="pin-label">
-                  {active || group.length === 1 ? first.name : group.length + " places"}
+                  {group.length === 1 ? first.name : group.length + " places"}
                 </span>
               </button>
             );
@@ -305,7 +314,7 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region }: 
           <Minus />
         </button>
         <button type="button" aria-label="Reset globe" title="Reset globe" onClick={resetView}>
-          <Earth />
+          <RotateCcw />
         </button>
       </div>
       <div className="globe-hint">

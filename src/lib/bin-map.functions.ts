@@ -20,10 +20,16 @@ export const getPublicPreviewMap = createServerFn({ method: "GET" }).handler(asy
   return readMapBins(previewClient());
 });
 
-export const getPublicPreviewBin = createServerFn({ method: "GET" })
-  .validator(z.string().uuid())
+// Read the selected photo's public credit on demand. The preview client
+// independently checks that this is an isolated build.
+export const getMapBin = createServerFn({ method: "GET" })
+  .validator(z.object({ id: z.string().uuid(), preview: z.boolean() }).strict())
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
-    const { previewClient, readPreviewBin } = await import("./bin-map.server");
-    return readPreviewBin(previewClient(), data);
+    const { previewClient, readMapBin } = await import("./bin-map.server");
+    const { publicBinsClient } = await import("./public-bins.server");
+    const client = data.preview
+      ? previewClient()
+      : publicBinsClient(process.env["SUPABASE_URL"], process.env["SUPABASE_PUBLISHABLE_KEY"]);
+    return readMapBin(client, data.id);
   });

@@ -64,14 +64,7 @@ function drawLabels(
     const point = projection([lng, lat]);
     if (!point) return;
     const [x, y] = point;
-    if (
-      x < 20 ||
-      y < 28 ||
-      x > width - 20 ||
-      y > height - 38 ||
-      (x > width - 108 && y > height - 170)
-    )
-      return;
+    if (x < 20 || y < 28 || x > width - 20 || y > height - 65) return;
     const half = context.measureText(name).width / 2 + 11;
     if (
       x < half ||
@@ -93,8 +86,8 @@ function drawLabels(
   context.font = '600 11px "DM Sans", sans-serif';
   context.lineWidth = 2.5;
   context.lineJoin = "round";
-  context.strokeStyle = "oklch(0.97 0.03 24 / 0.58)";
-  context.fillStyle = "oklch(0.33 0.08 322 / 0.84)";
+  context.strokeStyle = "rgba(255, 252, 248, .85)";
+  context.fillStyle = "#654158";
   context.textAlign = "center";
   if (view.zoom < 20) {
     for (const { point, area, text } of atlas.names) {
@@ -144,46 +137,67 @@ export function drawGlobe(
     context.arc(x, y, r, 0, 2 * Math.PI);
   };
   const light = (a: string, b: string, c: string) => {
-    const gradient = context.createRadialGradient(x - 0.36 * r, y - 0.45 * r, 0, x, y, r);
+    const gradient = context.createRadialGradient(x - 0.27 * r, y - 0.58 * r, 0, x, y, r);
     gradient.addColorStop(0, a);
-    gradient.addColorStop(0.76, b);
+    gradient.addColorStop(0.71, b);
     gradient.addColorStop(1, c);
     return gradient;
   };
+  // Ground the globe with a soft shadow that disappears as the map fills the view.
+  if (view.zoom < 1.16) {
+    context.save();
+    context.translate(x - r * 0.07, y + r * 0.96);
+    context.scale(r, r * 0.11);
+    const shadow = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+    shadow.addColorStop(0, "rgba(72, 27, 45, .32)");
+    shadow.addColorStop(0.52, "rgba(96, 42, 67, .13)");
+    shadow.addColorStop(1, "rgba(113, 45, 60, 0)");
+    context.globalAlpha = Math.min(1, (1.16 - view.zoom) / 0.16);
+    context.fillStyle = shadow;
+    context.fillRect(-1, -1, 2, 2);
+    context.restore();
+  }
   context.save();
   sphere();
   context.clip();
-  context.fillStyle = light("oklch(0.70 0.13 292)", "oklch(0.49 0.14 294)", "oklch(0.39 0.11 293)");
+  context.fillStyle = light("#fffdf7", "#f9efe5", "#e2ccba");
   context.fillRect(0, 0, width, height);
   context.beginPath();
   path(grid);
   context.lineWidth = 0.65;
-  context.strokeStyle = "oklch(1 0 0 / 0.19)";
+  context.strokeStyle = "rgba(154, 98, 78, .25)";
   context.stroke();
 
   context.beginPath();
   path(atlas.land);
-  context.fillStyle = light("oklch(0.91 0.085 39)", "oklch(0.81 0.134 6)", "oklch(0.65 0.176 353)");
+  context.fillStyle = light("#ffe9ea", "#ffcbd4", "#f59aae");
   context.fill();
   context.lineWidth = 0.7;
-  context.strokeStyle = "oklch(1 0 0 / 0.52)";
+  context.strokeStyle = "rgba(216, 70, 106, .65)";
   context.stroke();
   context.beginPath();
   path(atlas.borders);
   context.lineWidth = view.zoom > 2 ? 1.2 : 0.75;
-  context.strokeStyle = "oklch(0.4 0.13 340 / 0.49)";
+  context.strokeStyle = "rgba(217, 66, 106, .68)";
   context.stroke();
 
-  const edge = context.createRadialGradient(x, y, 0.82 * r, x, y, r);
-  edge.addColorStop(0, "transparent");
-  edge.addColorStop(0.86, "oklch(0.23 0.09 310 / 0.12)");
-  edge.addColorStop(1, "oklch(0.91 0.066 338 / 0.54)");
+  const glow = context.createLinearGradient(x, y - r, x, y + r);
+  glow.addColorStop(0, "rgba(255, 249, 242, .60)");
+  glow.addColorStop(0.42, "rgba(255, 249, 242, 0)");
+  glow.addColorStop(0.83, "rgba(138, 78, 67, 0)");
+  glow.addColorStop(1, "rgba(136, 85, 54, .16)");
+  context.fillStyle = glow;
+  context.fillRect(0, 0, width, height);
+  const edge = context.createRadialGradient(x, y, 0.84 * r, x, y, r);
+  edge.addColorStop(0, "rgba(255, 252, 241, 0)");
+  edge.addColorStop(0.88, "rgba(255, 252, 241, .18)");
+  edge.addColorStop(1, "rgba(255, 245, 241, .64)");
   context.fillStyle = edge;
   context.fillRect(0, 0, width, height);
   if (towns && view.zoom > 2) drawLabels(context, projection, view, size, atlas, pins, towns);
   context.restore();
   sphere();
-  context.strokeStyle = "oklch(0.92 0.074 335 / 0.85)";
-  context.lineWidth = 1.4;
+  context.strokeStyle = "rgba(178, 89, 108, .21)";
+  context.lineWidth = 0.9;
   context.stroke();
 }
