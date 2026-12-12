@@ -35,7 +35,7 @@ export async function saveAdminBinLocation(client: Client, userId: string, input
   // Hosted test Workers do not have (or need) an admin key. The test-only
   // function receives the caller's JWT and repeats the permission checks.
   if (
-    import.meta.env["VITE_ONLYBINS_ISOLATED_TEST"] === "true" &&
+    import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
     !process.env["SUPABASE_SERVICE_ROLE_KEY"]
   ) {
     if (process.env["SUPABASE_URL"] !== "https://kblmoatoltkyqwkbhryp.supabase.co")

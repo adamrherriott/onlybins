@@ -286,7 +286,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="main-content">
-        {import.meta.env["VITE_ONLYBINS_ISOLATED_TEST"] === "true" && (
+        {import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" && (
           <aside className="legal-draft" aria-label="Test app">
             Test app — accounts and uploads are separate from OnlyBins.
           </aside>

@@ -20,7 +20,7 @@ import { getMapBins, getPublicPreviewMap, getPublicPreviewBin } from "@/lib/bin-
 import { locateBins, normalisePlace, type MapBin, type Place } from "@/lib/map-places";
 import "@/components/bin-globe.css";
 
-const isolated = import.meta.env["VITE_ONLYBINS_ISOLATED_TEST"] === "true";
+const isolated = import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true";
 
 type MapSearch = { bin?: string; source?: "live" };
 export const Route = createFileRoute("/map")({

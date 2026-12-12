@@ -11,29 +11,30 @@ type Client = SupabaseClient<Database>;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-/** avatar_url stores a bucket-relative path, as required by the existing RLS. */
-export function avatarPathForUser(value: unknown, ownerId?: string): string | null {
+/** Validate both path components before using them in storage or a public URL. */
+export function parseAvatarPath(value: unknown, ownerId?: string) {
   if (typeof value !== 'string') return null;
-  const parts = value.split('/');
-  if (parts.length !== 2 || !uuid.test(parts[0])) return null;
-  if (ownerId !== undefined && parts[0] !== ownerId) return null;
+  const [owner, filename, extra] = value.split('/');
+  if (!owner || !filename || extra !== undefined || !uuid.test(owner)) return null;
+  if (ownerId !== undefined && owner !== ownerId) return null;
   if (
-    parts[1].includes('..') ||
-    !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\.(?:jpe?g|png|webp)$/i.test(parts[1])
+    filename.includes('..') ||
+    !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\.(?:jpe?g|png|webp)$/i.test(filename)
   )
     return null;
-  return value;
+  return { path: value, owner, filename };
+}
+
+export function avatarPathForUser(value: unknown, ownerId?: string): string | null {
+  return parseAvatarPath(value, ownerId)?.path ?? null;
 }
 
 export function avatarInitials(username: string): string {
-  const words = username
-    .trim()
-    .split(/[\s_-]+/)
-    .filter(Boolean);
-  return (
-    (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? '').slice(0, 2)).toUpperCase() ||
-    '?'
-  );
+  const [first, second] = username.trim().split(/[\s_-]+/).filter(Boolean);
+  if (!first) return '?';
+  const letters = Array.from(first);
+  const initials = second ? [letters[0], Array.from(second)[0]] : letters.slice(0, 2);
+  return initials.join('').toUpperCase();
 }
 
 /** Re-encoding produces a small JPEG and omits the original EXIF/location data. */

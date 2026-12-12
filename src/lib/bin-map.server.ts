@@ -29,7 +29,7 @@ export function previewClient() {
   const url = process.env["ONLYBINS_PUBLIC_MAP_URL"];
   const key = process.env["ONLYBINS_PUBLIC_MAP_PUBLISHABLE_KEY"];
   if (
-    import.meta.env["VITE_ONLYBINS_ISOLATED_TEST"] !== "true" ||
+    import.meta.env.VITE_ONLYBINS_ISOLATED_TEST !== "true" ||
     !url ||
     !key?.startsWith("sb_publishable_") ||
     url === process.env["SUPABASE_URL"]

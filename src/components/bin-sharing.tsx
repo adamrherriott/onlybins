@@ -2,17 +2,7 @@ import { useEffect, useState } from 'react';
 import { Copy, Download, Share2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { publicBinUrl } from '@/lib/bin-sharing';
-import { generateBinCard } from '@/lib/bin-card';
-
-type ShareableBin = {
-  id: string;
-  title: string;
-  caption?: string | null;
-  username?: string | null;
-  city?: string | null;
-  country?: string | null;
-  loveCount?: number;
-};
+import { generateBinCard, type ShareableBin } from '@/lib/bin-card';
 
 export function BinSharing({ bin }: { bin: ShareableBin }) {
   const [message, setMessage] = useState('');
@@ -44,7 +34,7 @@ export function BinSharing({ bin }: { bin: ShareableBin }) {
       });
 
     return () => { cancelled = true; };
-  }, [bin.id, bin.title, bin.caption, bin.username, bin.city, bin.country, bin.loveCount]);
+  }, [bin]);
 
   async function copyLink(): Promise<boolean> {
     try {

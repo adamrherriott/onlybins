@@ -220,7 +220,7 @@ function MineAccount({
           >
             <ProfileAvatar
               username={profile?.username ?? ""}
-              path={profile?.avatar_url}
+              path={profile?.avatar_url ?? null}
               large
             />
             <div className="profile-photo-details">

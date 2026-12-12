@@ -6,7 +6,7 @@ import { validateBin, validatePhoto } from './bins';
 
 export const uploadBin = createServerFn({ method: 'POST' })
   .middleware([attachVotingAuth, requireSupabaseAuth])
-  .inputValidator((input: unknown) => {
+  .validator((input: unknown) => {
     if (!(input instanceof FormData)) throw new Error('Choose a photograph first.');
     return input;
   })
@@ -69,7 +69,7 @@ export const uploadBin = createServerFn({ method: 'POST' })
 
 export const deleteOwnBin = createServerFn({ method: 'POST' })
   .middleware([attachVotingAuth, requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.string().uuid().parse(input))
+  .validator((input: unknown) => z.string().uuid().parse(input))
   .handler(async ({ data: id, context }) => {
     const { supabase, userId } = context;
     const deleted = await supabase.from('bins')

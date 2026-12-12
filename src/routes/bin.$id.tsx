@@ -184,7 +184,7 @@ function BinDetail() {
               />
             </AccountAgreementGate>
           )}
-          {isShareableBin(bin) && <BinSharing key={bin.id} bin={bin} />}
+          {publicBin && isShareableBin(publicBin) && <BinSharing key={publicBin.id} bin={publicBin} />}
           {user && bin.moderation_status === "approved" && (
             <form onSubmit={report} className="mt-6">
               <label className="field full">

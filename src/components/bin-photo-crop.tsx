@@ -211,7 +211,7 @@ export function BinPhotoCrop({
           event.currentTarget.setPointerCapture(event.pointerId);
           if (!pointers.current.size)
             resizing.current =
-              (event.target as HTMLElement).dataset.resize === "true";
+              event.target instanceof HTMLElement && event.target.dataset["resize"] === "true";
           else resizing.current = false;
           pointers.current.set(event.pointerId, point(event));
         }}

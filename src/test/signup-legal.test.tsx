@@ -92,6 +92,28 @@ function join() {
   });
 }
 
+describe("sign-in search parameters", () => {
+  it("retains internal destinations and recognised verification notices only", () => {
+    const validate = Route.options.validateSearch;
+    if (typeof validate !== "function") throw new Error("Expected a search validator");
+    const valid = { redirect: "/my-onlybins?section=bins", verification: "expired" };
+    expect(validate(valid)).toStrictEqual(valid);
+    for (const redirect of [undefined, 42, "https://example.org", "//example.org", "/\\example.org", "/\t/example.org"]) {
+      expect(validate({ redirect, verification: "unknown" })).toStrictEqual({});
+    }
+  });
+
+  it.each([{}, { redirect: "/map" }])(
+    "clears an expired verification notice and preserves the current destination %j",
+    (search) => {
+      vi.mocked(Route.useSearch).mockReturnValue({ verification: "expired", ...search });
+      render(<AuthPage />);
+      fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+      expect(mocks.navigate.mock.calls[0]?.[0]).toStrictEqual({ to: "/auth", search, replace: true });
+    },
+  );
+});
+
 describe("signup declarations and form", () => {
   it("starts the required declarations and optional email choice unticked", () => {
     join();

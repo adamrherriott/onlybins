@@ -12,15 +12,20 @@ import { legalRelease } from "@/lib/legal-release";
 import { emailUpdatesLabel } from "@/lib/communication-preferences";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string; verification?: "expired" } => ({
-    verification: s["verification"] === "expired" ? "expired" : undefined,
-    redirect:
-      typeof s["redirect"] === "string" &&
-      s["redirect"].startsWith("/") &&
-      !s["redirect"].startsWith("//")
-        ? s["redirect"]
-        : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>) => {
+    const search: { redirect?: string; verification?: "expired" } = {};
+    if (s["verification"] === "expired") search.verification = "expired";
+    const redirect = s["redirect"];
+    if (
+      typeof redirect === "string" &&
+      redirect.startsWith("/") &&
+      !redirect.startsWith("//") &&
+      !redirect.includes("\\") &&
+      !/\p{Cc}/u.test(redirect)
+    )
+      search.redirect = redirect;
+    return search;
+  },
   head: () => pageHead("Sign in", "Sign in or join OnlyBins to share the world’s hottest bins.", { path: '/auth', noindex: true }),
   component: AuthPage,
 });
@@ -130,7 +135,7 @@ function AuthPage() {
     setMode(next);
     setF((fields) => ({ ...fields, password: "" }));
     if (verification === "expired") {
-      void navigate({ to: "/auth", search: { redirect }, replace: true });
+      void navigate({ to: "/auth", search: redirect ? { redirect } : {}, replace: true });
     }
     setEmailUpdates(false);
     setDeclarations({ terms: false, adult: false });
