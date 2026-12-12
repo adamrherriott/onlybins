@@ -15,6 +15,9 @@ const change = z
     updatedAt: z.string().datetime({ offset: true }),
     city: place,
     country: place,
+    pin: z
+      .tuple([z.number().min(-180).max(180), z.number().min(-85.05112).max(85.05112)])
+      .nullish(),
   })
   .strict();
 
@@ -34,7 +37,7 @@ Deno.serve(async (request: Request) => {
   try {
     const input = change.safeParse(await request.json().catch(() => null));
     if (!input.success) return reply(400);
-    const { id, updatedAt, city, country } = input.data;
+    const { id, updatedAt, city, country, pin } = input.data;
     const auth = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
     const publicKey =
       JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}").default ??
@@ -53,16 +56,22 @@ Deno.serve(async (request: Request) => {
       return reply(403);
     const current = await caller
       .from("bins")
-      .select("city,country,moderation_status")
+      .select("city,country,moderation_status,pin_longitude,pin_latitude")
       .eq("id", id)
       .eq("updated_at", updatedAt)
       .maybeSingle();
     if (current.error) return reply(500);
     const row = current.data;
+    const pin_longitude = pin ? Number(pin[0].toFixed(5)) : null;
+    const pin_latitude = pin ? Number(pin[1].toFixed(5)) : null;
     if (
       !row ||
       !["approved", "pending"].includes(row.moderation_status) ||
-      (row.city.trim() === city && row.country.trim() === country)
+      (row.pin_latitude !== null && pin === undefined) ||
+      (row.city.trim() === city &&
+        row.country.trim() === country &&
+        row.pin_longitude === pin_longitude &&
+        row.pin_latitude === pin_latitude)
     )
       return reply(409);
     const privateKey =
@@ -71,7 +80,7 @@ Deno.serve(async (request: Request) => {
     const admin = createClient(url, privateKey, { auth });
     const result = await admin
       .from("bins")
-      .update({ city, country })
+      .update({ city, country, pin_latitude, pin_longitude })
       .eq("id", id)
       .eq("updated_at", updatedAt)
       .eq("moderation_status", row.moderation_status)

@@ -1,11 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { MapPin } from "lucide-react";
+import { MapPin, MapPinned, MapPinOff } from "lucide-react";
 import { BinGlobe } from "./bin-globe";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { friendlyError } from "@/lib/bins";
 import { locationFields, sameLocation, type BinLocation } from "@/lib/bin-location";
+import { precisePinsEnabled } from "@/lib/map-pins";
 import { camera } from "@/lib/globe";
 import { countryView, indexTowns, nearestTown } from "@/lib/location-picker";
 import {
@@ -14,10 +15,13 @@ import {
   placeKey,
   resolveCountries,
   type Place,
+  type Point,
   type Town,
 } from "@/lib/map-places";
 import "./bin-globe.css";
 import "./location-editor.css";
+
+const LocalMap = lazy(() => import("./local-map"));
 
 type Props = {
   title: string;
@@ -30,6 +34,8 @@ type Props = {
 export default function LocationEditor({ title, initial, mode, onSave, onClose }: Props) {
   const [country, setCountry] = useState<string | null>(null);
   const [city, setCity] = useState(initial.city);
+  const [pin, setPin] = useState<Point | null>(initial.pin ?? null);
+  const [local, setLocal] = useState(!!initial.pin);
   const [suggest, setSuggest] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const [textOnly, setTextOnly] = useState(false);
@@ -80,13 +86,17 @@ export default function LocationEditor({ title, initial, mode, onSave, onClose }
     () => (match ? camera(match[1], match[2], 115) : countryView(index.entries)),
     [index, match],
   );
-  const value = { city: city.trim(), country: label };
-  const unchanged =
-    sameLocation(initial, value) || (code === original?.code && value.city === initial.city.trim());
+  const value = { city: city.trim(), country: label, ...(precisePinsEnabled ? { pin } : {}) };
+  const unchanged = sameLocation(
+    { ...initial, country: code === original?.code ? label : initial.country },
+    value,
+  );
+  const street = precisePinsEnabled && local && preview[0];
   const valid =
     !!towns.data &&
     locationFields.safeParse(value).success &&
     (!!match || textOnly) &&
+    (!street || !!pin) &&
     (mode === "upload" || !unchanged);
   const showChoices = suggest && !!options.length && (!match || options.length > 1);
   const allowText = mode === "approved" || mode === "pending";
@@ -94,6 +104,8 @@ export default function LocationEditor({ title, initial, mode, onSave, onClose }
   function change(next: string, typing = false) {
     setProblem("");
     setTextOnly(false);
+    setPin(null);
+    setLocal(false);
     setCity(next);
     setSuggest(typing);
   }
@@ -139,8 +151,9 @@ export default function LocationEditor({ title, initial, mode, onSave, onClose }
           <DialogDescription className="mt-1 truncate">{title || "Your new bin"}</DialogDescription>
         </div>
         <p className="text-sm">
-          Search for a town or drag the pin. It snaps to a nearby place in your chosen country.
-          Leave out private addresses.
+          {street
+            ? "Tap the map or drag the pin. Only pin public places. Everyone can see the spot after approval."
+            : "Search for a town or drag the marker to a nearby town. Leave out private addresses."}
         </p>
         <div className="location-fields">
           <label className="field min-w-0" htmlFor="bin-country">
@@ -244,28 +257,84 @@ export default function LocationEditor({ title, initial, mode, onSave, onClose }
           </p>
         ) : (
           <>
-            <BinGlobe
-              towns={index.entries}
-              places={preview}
-              selected={preview}
-              region={region}
-              onSelect={() => {}}
-              onPick={(point) => {
-                if (saving) return;
-                const nearby = point && nearestTown(index.entries, point);
-                if (nearby) choose(nearby);
-                else
-                  setProblem(
-                    "No nearby place in " + label + ". Try zooming in or searching by name.",
-                  );
-              }}
-            />
+            {street ? (
+              <Suspense fallback={<p className="location-placeholder">Opening local map…</p>}>
+                <LocalMap
+                  key={street.key}
+                  place={street}
+                  pin={pin}
+                  onPick={(point) => {
+                    if (saving) return;
+                    const nearby = nearestTown([match!], point);
+                    if (!nearby) {
+                      setProblem("That’s a long way from this town. Choose a closer town first.");
+                      return;
+                    }
+                    setProblem("");
+                    setPin(point);
+                  }}
+                />
+              </Suspense>
+            ) : (
+              <BinGlobe
+                towns={index.entries}
+                places={preview}
+                selected={preview}
+                region={region}
+                onSelect={() => {}}
+                onPick={(point) => {
+                  if (saving) return;
+                  const nearby = point && nearestTown(index.entries, point);
+                  if (nearby) choose(nearby);
+                  else
+                    setProblem(
+                      "No nearby place in " + label + ". Try zooming in or searching by name.",
+                    );
+                }}
+              />
+            )}
             <div aria-live="polite" className="text-sm">
               {match ? (
-                <p className="flex items-center gap-1.5 font-semibold">
-                  <MapPin size={16} className="shrink-0" />
-                  {match[0]}, {label}
-                </p>
+                <div className="location-detail">
+                  <div>
+                    <p className="flex items-center gap-1.5 font-semibold">
+                      <MapPin size={16} className="shrink-0" />
+                      {match[0]}, {label}
+                    </p>
+                    {precisePinsEnabled && (
+                      <p>
+                        {street
+                          ? pin
+                            ? "Public pin selected"
+                            : "Choose a spot on the map"
+                          : "Town only"}
+                      </p>
+                    )}
+                  </div>
+                  {precisePinsEnabled && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        setProblem("");
+                        setPin(null);
+                        setLocal(!local);
+                      }}
+                    >
+                      {street ? (
+                        <>
+                          <MapPinOff size={16} />
+                          Use town only
+                        </>
+                      ) : (
+                        <>
+                          <MapPinned size={16} />
+                          Add a precise pin
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
               ) : city.trim() ? (
                 <>
                   <p>

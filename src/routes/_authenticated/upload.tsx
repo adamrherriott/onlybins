@@ -6,15 +6,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { BinPhotoCrop, type PhotoCrop } from "@/components/bin-photo-crop";
 import { PageHeading } from "@/components/onlybins";
+import type { Point } from "@/lib/map-places";
+import { precisePinsEnabled } from "@/lib/map-pins";
 import { uploadBin } from "@/lib/bin-media.functions";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  categories,
-  friendlyError,
-  pageHead,
-  validateBin,
-  validatePhoto,
-} from "@/lib/bins";
+import { categories, friendlyError, pageHead, validateBin, validatePhoto } from "@/lib/bins";
 import { reencodeImage } from "@/lib/media";
 
 const LocationEditor = lazy(() => import("@/components/location-editor"));
@@ -35,6 +31,7 @@ function Upload() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [crop, setCrop] = useState<PhotoCrop | null>(null);
+  const [pin, setPin] = useState<Point | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [photoSize, setPhotoSize] = useState({ width: 0, height: 0 });
@@ -75,6 +72,7 @@ function Upload() {
       const data = new FormData();
       data.set("photo", blob, "bin.webp");
       for (const [key, value] of Object.entries(f)) data.set(key, value);
+      if (pin) data.set("pin", JSON.stringify(pin));
       if (crop) data.set("cropped", "1");
       await uploadBin({ data });
       void qc.invalidateQueries({ queryKey: ["own-bins"] });
@@ -91,26 +89,24 @@ function Upload() {
         <CheckCircle2 size={45} className="text-primary" />
         <h2>You’ve got excellent bin taste.</h2>
         <p>
-          Your bin is awaiting approval and will appear in Discover once a
-          moderator approves it.
+          Your bin is awaiting approval and will appear in Discover once a moderator approves it.
         </p>
         <Button asChild>
           <Link to="/my-onlybins">See My OnlyBins</Link>
         </Button>
       </div>
     );
-  const text = (
-    k: "title" | "city" | "country",
-    label: string,
-    full = false,
-  ) => (
+  const text = (k: "title" | "city" | "country", label: string, full = false) => (
     <label className={`field ${full ? "full" : ""}`}>
       {label}
       <input
         required
         maxLength={80}
         value={f[k]}
-        onChange={(e) => setF({ ...f, [k]: e.target.value })}
+        onChange={(e) => {
+          if (k !== "title") setPin(null);
+          setF({ ...f, [k]: e.target.value });
+        }}
       />
     </label>
   );
@@ -154,8 +150,7 @@ function Upload() {
                   src={preview}
                   alt="Selected photograph preview"
                   onLoad={(event) => {
-                    const { naturalWidth: width, naturalHeight: height } =
-                      event.currentTarget;
+                    const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
                     setPhotoSize({ width, height });
                   }}
                 />
@@ -180,14 +175,8 @@ function Upload() {
           ) : (
             <div>
               <ImagePlus size={28} />
-              <p className="sample-note my-3">
-                JPEG, PNG or WebP · Up to 10 MB
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => input.current?.click()}
-              >
+              <p className="sample-note my-3">JPEG, PNG or WebP · Up to 10 MB</p>
+              <Button type="button" variant="outline" onClick={() => input.current?.click()}>
                 <Camera /> Choose photograph
               </Button>
             </div>
@@ -220,19 +209,25 @@ function Upload() {
           {text("city", "Town or city")}
           {text("country", "Country")}
           <div className="field full items-start">
-            <Button type="button" variant="outline" disabled={busy} onClick={() => setChoosing(true)}>
-              <MapPin /> Choose on map
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setChoosing(true)}
+            >
+              <MapPin /> {pin ? "Adjust pin" : "Choose on map"}
             </Button>
             <p className="text-sm text-muted-foreground">
-              Your pin will show an approximate location. Leave out private addresses.
+              {pin
+                ? "Your pin will be public once approved. Only pin public places."
+                : precisePinsEnabled
+                  ? "Town only. You can add a pin for a public place on the map."
+                  : "Your pin will show an approximate location. Leave out private addresses."}
             </p>
           </div>
           <label className="field full">
             Category
-            <select
-              value={f.category}
-              onChange={(e) => setF({ ...f, category: e.target.value })}
-            >
+            <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
               {categories.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
@@ -263,10 +258,13 @@ function Upload() {
         <Suspense fallback={<p role="status">Opening map…</p>}>
           <LocationEditor
             title={f.title}
-            initial={f}
+            initial={{ ...f, pin }}
             mode="upload"
             onClose={() => setChoosing(false)}
-            onSave={(location) => setF((previous) => ({ ...previous, ...location }))}
+            onSave={({ city, country, pin }) => {
+              setPin(pin ?? null);
+              setF((previous) => ({ ...previous, city, country }));
+            }}
           />
         </Suspense>
       )}

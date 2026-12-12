@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { locationChange, type LocationChange } from "@/lib/bin-location";
+import { locationChange, sameLocation, type LocationChange } from "@/lib/bin-location";
 import { saveBinLocation, saveAdminBinLocation } from "@/lib/bin-location.server";
 import { legalRelease } from "@/lib/legal-release";
 import { countryView, indexTowns, nearestTown } from "@/lib/location-picker";
@@ -60,7 +60,26 @@ function database(row: typeof current | null = current, result: typeof pending |
 }
 
 describe("uploader location corrections", () => {
-  it("accepts just the row version, ID and two trimmed place fields", () => {
+  it("validates optional map pins and treats moving or removing one as a location edit", () => {
+    const pin = locationChange.parse({ ...input, pin: [-0.187412, 51.360197] });
+    expect(pin.pin).toEqual([-0.18741, 51.3602]);
+    expect(sameLocation(pin, { ...input, pin: [-0.18741, 51.3602] })).toBe(true);
+    expect(sameLocation(pin, { ...input, pin: null })).toBe(false);
+    expect(sameLocation(pin, { ...input, pin: [0, 51] })).toBe(false);
+    expect(sameLocation(input, { ...input, pin: null })).toBe(true);
+    for (const value of [[-181, 1], [1, 86], [1], [2, 3, 4], [1, null], ["0", 1], {}]) {
+      expect(locationChange.safeParse({ ...input, pin: value }).success).toBe(false);
+    }
+  });
+  it("prevents an older form from silently removing a saved pin", async () => {
+    const { save, query } = database({
+      ...current,
+      ...{ pin_latitude: 51.34, pin_longitude: -0.1 },
+    });
+    await expect(save()).rejects.toThrow(/changed/);
+    expect(query.update).not.toHaveBeenCalled();
+  });
+  it("requires the row version, ID and two trimmed place fields", () => {
     expect(locationChange.parse({ ...input, city: "  " + input.city })).toEqual(input);
     for (const extra of [
       { owner_id: "another" },

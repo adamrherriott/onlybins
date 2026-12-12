@@ -5,6 +5,7 @@ import { MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { pinTable, precisePinsEnabled, readPin, type PinColumns } from "@/lib/map-pins";
 import { canEditLocation } from "@/lib/bin-location";
 import { updateAdminBinLocation } from "@/lib/bin-location.functions";
 import type { BinRow } from "@/lib/bins-api";
@@ -12,7 +13,7 @@ import { Button } from "./ui/button";
 
 const LocationEditor = lazy(() => import("./location-editor"));
 type Summary = Pick<BinRow, "id" | "title" | "moderation_status">;
-type Snapshot = Summary & Pick<BinRow, "updated_at" | "city" | "country">;
+type Snapshot = Summary & PinColumns & Pick<BinRow, "updated_at" | "city" | "country">;
 
 export function AdminLocationButton({
   bin,
@@ -34,9 +35,14 @@ export function AdminLocationButton({
     try {
       // The catalogue RPC has no version stamp. Read a fresh snapshot through
       // the caller's RLS permissions before either admin screen starts editing.
-      const { data, error } = await supabase
-        .from("bins")
-        .select("id, title, city, country, moderation_status, updated_at")
+      const table = pinTable(supabase);
+      const { data, error } = await (
+        precisePinsEnabled
+          ? table.select(
+              "id, title, city, country, moderation_status, updated_at, pin_longitude, pin_latitude",
+            )
+          : table.select("id, title, city, country, moderation_status, updated_at")
+      )
         .eq("id", bin.id)
         .maybeSingle();
       if (error || !data || !canEditLocation(data.moderation_status)) {
@@ -68,7 +74,7 @@ export function AdminLocationButton({
         <Suspense fallback={<span role="status">Opening map…</span>}>
           <LocationEditor
             title={editing.title}
-            initial={editing}
+            initial={{ ...editing, pin: readPin(editing) }}
             mode={editing.moderation_status}
             onClose={() => setEditing(null)}
             onSave={async (location) => {

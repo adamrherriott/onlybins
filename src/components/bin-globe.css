@@ -712,3 +712,47 @@ body:has(.bin-atlas) {
     text-align: right;
   }
 }
+
+.map-views {
+  display: grid;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+}
+.switch-view,
+.pin-centre {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px;
+  border-radius: 99px;
+  min-height: 42px;
+  color: #401030;
+  background: white;
+  font: 500 16px var(--font-display);
+  box-shadow: 0 3px 14px #62153724;
+  cursor: pointer;
+  z-index: 3;
+}
+.switch-view {
+  left: 8px;
+  top: 8px;
+}
+.switch-view svg,
+.pin-centre svg {
+  color: #e91a58;
+}
+.switch-view:hover,
+.pin-centre:hover {
+  background: #ffe2eb;
+}
+@media (max-width: 799px) {
+  .switch-view {
+    top: 4px;
+    left: 4px;
+    font-size: 14px;
+    min-height: 36px;
+    padding-inline: 11px;
+  }
+}

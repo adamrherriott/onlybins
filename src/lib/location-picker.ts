@@ -39,8 +39,7 @@ export function indexTowns(code: string, towns: Town[]) {
   };
 }
 
-// Never persist a pointer or device coordinate. Only the nearest named place
-// in the chosen country can be selected, and never across a large gap.
+// The globe picker only selects a town. A street pin requires a separate choice.
 export function nearestTown(towns: Town[], point: Point) {
   let best = 50 / 6371;
   let match: Town | undefined;

@@ -25,6 +25,8 @@ export const sampleBins: (MapBin & { image?: string | undefined })[] = examples.
     country,
     title,
     image,
+    // A fictional example on a public square in the isolated demo.
+    ...(city === "Amsterdam" ? { pin: [4.8936, 52.3731] as [number, number] } : {}),
     id: "sample-" + index,
     category: "recycling",
   }),

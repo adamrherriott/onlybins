@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { hasCurrentAgreement } from "./account-legal";
+import { pinTable, precisePinsEnabled, readPin, writePin } from "./map-pins";
 import type { Database } from "@/integrations/supabase/types";
 import { canEditLocation, sameLocation, type LocationChange } from "./bin-location";
 
@@ -60,16 +61,26 @@ async function correctLocation(
   scope: { owner: string } | { admin: true },
 ) {
   const { id, city, country, updatedAt } = input;
-  const read = client.from("bins").select("city, country, moderation_status").eq("id", id);
+  const table = pinTable(client);
+  const read = (
+    precisePinsEnabled
+      ? table.select("city, country, moderation_status, pin_longitude, pin_latitude")
+      : table.select("city, country, moderation_status")
+  ).eq("id", id);
   const existing = await ("owner" in scope ? read.eq("owner_id", scope.owner) : read)
     .eq("updated_at", updatedAt)
     .maybeSingle();
   if (existing.error) throw new Error("We couldn’t check this bin. Try again.");
   if (!existing.data || !canEditLocation(existing.data.moderation_status)) throw new Error(changed);
   // Even a no-op UPDATE sends an approved bin back through moderation.
-  if (sameLocation(existing.data, input)) throw new Error("This location is already saved.");
+  const previous = readPin(existing.data);
+  if (previous && input.pin === undefined) throw new Error(changed);
+  if (sameLocation({ ...existing.data, pin: previous }, input))
+    throw new Error("This location is already saved.");
 
-  const write = client.from("bins").update({ city, country }).eq("id", id);
+  const write = pinTable(client)
+    .update({ city, country, ...writePin(input.pin) })
+    .eq("id", id);
   const result = await ("owner" in scope ? write.eq("owner_id", scope.owner) : write)
     .eq("updated_at", updatedAt)
     .eq("moderation_status", existing.data.moderation_status)

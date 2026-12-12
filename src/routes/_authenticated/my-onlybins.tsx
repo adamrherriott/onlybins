@@ -7,16 +7,12 @@ import { lazy, Suspense, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  ErrorState,
-  Loading,
-  PageHeading,
-  StatusPill,
-} from "@/components/onlybins";
+import { ErrorState, Loading, PageHeading, StatusPill } from "@/components/onlybins";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, type Profile } from "@/hooks/use-auth";
 import { MapPin, MapPinOff } from "lucide-react";
+import { readPin } from "@/lib/map-pins";
 import { canEditLocation } from "@/lib/bin-location";
 import { updateBinLocation } from "@/lib/bin-location.functions";
 import { listOwn, type BinView } from "@/lib/bins-api";
@@ -73,8 +69,7 @@ function MineAccount({
 
   const photo = useMutation({
     mutationFn: async (action: PhotoAction) => {
-      if (!userId || !profile)
-        throw new Error("Wait for your profile to load, then try again.");
+      if (!userId || !profile) throw new Error("Wait for your profile to load, then try again.");
       setPhotoMsg("");
       const data = new FormData();
       data.set("action", action.kind);
@@ -91,11 +86,7 @@ function MineAccount({
       );
       void qc.invalidateQueries({ queryKey: ["profile", userId] });
       void qc.invalidateQueries({ queryKey: ["binfluencers"] });
-      setPhotoMsg(
-        action.kind === "remove"
-          ? "Profile picture removed."
-          : "Profile picture saved.",
-      );
+      setPhotoMsg(action.kind === "remove" ? "Profile picture removed." : "Profile picture saved.");
     },
     onError: (error) =>
       setPhotoMsg(
@@ -107,8 +98,7 @@ function MineAccount({
 
   const saveProfile = useMutation({
     mutationFn: async () => {
-      if (!userId || !profile)
-        throw new Error("Your profile is still loading.");
+      if (!userId || !profile) throw new Error("Your profile is still loading.");
       const { error } = await supabase
         .from("profiles")
         .update({
@@ -196,17 +186,12 @@ function MineAccount({
                   Help keep OnlyBins rolling <span aria-hidden="true">🗑️</span>
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  OnlyBins is free and always will be. The servers, unfortunately,
-                  haven’t agreed to that arrangement. If you enjoy the app, a small
-                  tip helps cover the running costs.
+                  OnlyBins is free and always will be. The servers, unfortunately, haven’t agreed to
+                  that arrangement. If you enjoy the app, a small tip helps cover the running costs.
                 </p>
               </div>
               <Button asChild variant="outline" className="shrink-0">
-                <a
-                  href="https://ko-fi.com/onlybins"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <a href="https://ko-fi.com/onlybins" target="_blank" rel="noopener noreferrer">
                   Buy us some bin bags
                   <span className="sr-only"> (opens Ko-fi in a new tab)</span>
                 </a>
@@ -226,8 +211,8 @@ function MineAccount({
             <div className="profile-photo-details">
               <h2 id="profile-photo-title">Profile picture</h2>
               <p id="profile-photo-help">
-                JPG, PNG or WebP, up to 10 MB. We crop the centre to a square. Your
-                picture can appear beside your username on Binfluencers.
+                JPG, PNG or WebP, up to 10 MB. We crop the centre to a square. Your picture can
+                appear beside your username on Binfluencers.
               </p>
               <input
                 ref={photoInput}
@@ -317,17 +302,33 @@ function MineAccount({
                 disabled={emailChange.isPending}
               />
             </label>
-            <Button type="submit" disabled={!email || emailChange.isPending || !newEmail.trim() || newEmail.trim().toLowerCase() === email.toLowerCase()}>
+            <Button
+              type="submit"
+              disabled={
+                !email ||
+                emailChange.isPending ||
+                !newEmail.trim() ||
+                newEmail.trim().toLowerCase() === email.toLowerCase()
+              }
+            >
               {emailChange.isPending ? "Sending…" : "Change email address"}
             </Button>
             <p role="status" className="text-sm">
               {emailChange.isError && friendlyError(emailChange.error)}
-              {emailChange.isSuccess && "Follow the confirmation emails we send to complete your email change. Check both inboxes."}
+              {emailChange.isSuccess &&
+                "Follow the confirmation emails we send to complete your email change. Check both inboxes."}
             </p>
           </form>
           <section className="space-y-3" aria-labelledby="password-title">
-            <h2 id="password-title" className="text-xl font-semibold">Password</h2>
-            <Button type="button" variant="outline" disabled={!email || passwordReset.isPending} onClick={() => passwordReset.mutate()}>
+            <h2 id="password-title" className="text-xl font-semibold">
+              Password
+            </h2>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!email || passwordReset.isPending}
+              onClick={() => passwordReset.mutate()}
+            >
               {passwordReset.isPending ? "Sending…" : "Send password reset link"}
             </Button>
             <p role="status" className="text-sm">
@@ -358,7 +359,11 @@ function MyBins({ userId }: { userId: string }) {
     (bin) => bin.owner_id === userId && canEditLocation(bin.moderation_status),
   );
   const mapped = useQuery({
-    queryKey: ["own-map-pins", userId, eligible.map(({ id, city, country }) => [id, city, country])],
+    queryKey: [
+      "own-map-pins",
+      userId,
+      eligible.map(({ id, city, country }) => [id, city, country]),
+    ],
     enabled: eligible.length > 0,
     staleTime: Infinity,
     retry: 1,
@@ -424,6 +429,7 @@ function MyBins({ userId }: { userId: string }) {
                 <div className="space-y-3 px-4 pb-4">
                   <p className="text-sm text-muted-foreground">
                     {bin.city}, {bin.country} · {categoryLabel(bin.category)}
+                    {readPin(bin) && " · Pinned"}
                   </p>
                   <StatusPill status={bin.moderation_status} />
                   {mapped.data &&
@@ -498,7 +504,7 @@ function MyBins({ userId }: { userId: string }) {
         <Suspense fallback={<Loading label="Opening location editor…" />}>
           <LocationEditor
             title={editing.title}
-            initial={editing}
+            initial={{ ...editing, pin: readPin(editing) }}
             mode={editing.moderation_status}
             onClose={() => setEditing(null)}
             onSave={async (location) => {

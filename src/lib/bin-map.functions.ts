@@ -17,7 +17,7 @@ export const getMapBins = createServerFn({ method: "GET" }).handler(async () => 
 export const getPublicPreviewMap = createServerFn({ method: "GET" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");
   const { previewClient, readMapBins } = await import("./bin-map.server");
-  return readMapBins(previewClient());
+  return readMapBins(previewClient(), false);
 });
 
 // Read the selected photo's public credit on demand. The preview client

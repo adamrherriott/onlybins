@@ -1,4 +1,11 @@
-export type MapBin = { id: string; title: string; city: string; country: string; category: string };
+export type MapBin = {
+  id: string;
+  title: string;
+  city: string;
+  country: string;
+  category: string;
+  pin?: Point | null | undefined;
+};
 export type Point = [longitude: number, latitude: number];
 export type Place = {
   key: string;

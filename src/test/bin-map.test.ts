@@ -47,6 +47,28 @@ describe("public bin map", () => {
     expect(JSON.stringify(result)).not.toMatch(/secret|private/);
     expect(result.at(-1)?.country).toBe("Thailand");
   });
+  it("exposes only complete, valid pins and leaves the old public source at town level", async () => {
+    const rows = [
+      { ...bin("London"), pin_latitude: 51.503, pin_longitude: 0, owner_id: "private" },
+      { ...bin("Woking"), pin_latitude: 51.3, pin_longitude: null },
+      { ...bin("Weybridge"), pin_latitude: 142, pin_longitude: 1 },
+    ];
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({ data: rows }),
+    };
+    const db = { from: () => query } as unknown as Parameters<typeof readMapBins>[0];
+    const active = await readMapBins(db, true);
+    expect(active).toEqual([
+      { ...bin("London"), pin: [0, 51.503] },
+      bin("Woking"),
+      bin("Weybridge"),
+    ]);
+    expect(query.eq).toHaveBeenCalledWith("moderation_status", "approved");
+    expect((await readMapBins(db, false)).some((b) => b.pin)).toBe(false);
+  });
   it("distinguishes an empty map from a failed request", async () => {
     const chain = {
       select: vi.fn().mockReturnThis(),

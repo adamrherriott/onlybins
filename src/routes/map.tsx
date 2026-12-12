@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -9,6 +9,8 @@ import {
   MapPin,
   Search,
   Heart,
+  Earth,
+  Map as StreetMap,
   Trash2,
   X,
 } from "lucide-react";
@@ -20,11 +22,13 @@ import { getMapBins, getPublicPreviewMap, getMapBin } from "@/lib/bin-map.functi
 import { locateBins, normalisePlace, type MapBin, type Place } from "@/lib/map-places";
 import "@/components/bin-globe.css";
 
+const LocalMap = lazy(() => import("@/components/local-map"));
 const isolated = import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true";
 
-type MapSearch = { bin?: string; source?: "live" };
+type MapSearch = { bin?: string; source?: "live"; view?: "local" };
 export const Route = createFileRoute("/map")({
   validateSearch: (search): MapSearch => ({
+    ...(search["view"] === "local" ? { view: "local" as const } : {}),
     ...(typeof search["bin"] === "string" ? { bin: search["bin"] } : {}),
     ...(isolated && search["source"] === "live" ? { source: "live" as const } : {}),
   }),
@@ -90,6 +94,8 @@ function Explorer({
   live: boolean;
 }) {
   const { places, towns } = atlas;
+  const { view } = Route.useSearch();
+  const [local, setLocal] = useState(view === "local");
   const [query, setQuery] = useState<string | null>(null);
   const [keys, setKeys] = useState(() =>
     places.filter((p) => p.bins.some((b) => b.id === initialBin)).map((p) => p.key),
@@ -123,6 +129,7 @@ function Explorer({
   }, [places, sample]);
   const featured =
     query !== null || selected.length > 1 ? undefined : (selected[0] ?? shortcuts[0]);
+  const current = featured?.bins.find((b) => b.id === binId) ?? featured?.bins[0];
   const results = selected.length > 1 ? selected : visible;
   const total = results.reduce((sum, p) => sum + p.bins.length, 0);
   const countries = new Set(results.map((p) => p.country)).size;
@@ -192,13 +199,50 @@ function Explorer({
         </div>
       )}
       <div ref={globe} className="bin-atlas">
-        <BinGlobe
-          towns={towns}
-          places={visible}
-          selected={selected}
-          featured={featured}
-          onSelect={select}
-        />
+        <div className="map-views">
+          {local && featured && current ? (
+            <Suspense
+              fallback={
+                <div className="globe-stage">
+                  <Loading label="Opening local map…" />
+                </div>
+              }
+            >
+              <LocalMap
+                place={featured}
+                pin={current.pin ?? null}
+                catalogue={{
+                  places,
+                  current: current.id,
+                  select: ({ place, bin }) => select([place], bin.id),
+                }}
+              />
+            </Suspense>
+          ) : (
+            <BinGlobe
+              towns={towns}
+              places={visible}
+              selected={selected}
+              featured={featured}
+              onSelect={select}
+            />
+          )}
+          {featured && (
+            <button type="button" className="switch-view" onClick={() => setLocal(!local)}>
+              {local ? (
+                <>
+                  <Earth size={17} />
+                  Globe
+                </>
+              ) : (
+                <>
+                  <StreetMap size={17} />
+                  Local map
+                </>
+              )}
+            </button>
+          )}
+        </div>
         <section ref={panel} className="place-panel" aria-label="Explore bins by location">
           {featured ? (
             <>
@@ -308,8 +352,8 @@ function Explorer({
         </section>
       </div>
       <p className="map-credit">
-        Pins show approximate locations. Map data from{" "}
-        <a href="https://www.naturalearthdata.com/">Natural Earth</a> and{" "}
+        The globe groups bins by town. Open the local map to see individual pins where available.
+        Map data from <a href="https://www.naturalearthdata.com/">Natural Earth</a> and{" "}
         <a href="https://www.geonames.org/">GeoNames</a> via{" "}
         <a href="https://github.com/lutangar/cities.json">cities.json</a> (rounded coordinates,{" "}
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
@@ -428,7 +472,8 @@ function BinPhoto({
                   : categoryLabel(bin.category)}
             </strong>
             <p>
-              <MapPin size={14} /> {place.name}, {place.country}
+              <MapPin size={14} /> {place.name}, {place.country} ·{" "}
+              {bin.pin ? "Pinned" : "Town only"}
             </p>
           </div>
         </div>

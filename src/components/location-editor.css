@@ -104,3 +104,35 @@
     gap: 8px;
   }
 }
+
+.location-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.location-detail > div {
+  flex: 1;
+  min-width: 128px;
+  overflow-wrap: anywhere;
+}
+.location-detail p + p {
+  color: #785774;
+  font-size: 12px;
+}
+.location-detail button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 13px;
+  min-height: 40px;
+  border-radius: 99px;
+  background: #ffe0ea;
+  color: #78113e;
+  font: 500 15px var(--font-display);
+  cursor: pointer;
+}
+.location-detail button:hover {
+  background: #ffc9dc;
+}

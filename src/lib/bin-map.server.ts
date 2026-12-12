@@ -1,22 +1,31 @@
 import { publicBinsClient } from "./public-bins.server";
+import { pinTable, readPin, precisePinsEnabled } from "./map-pins";
 import type { MapBin } from "./map-places";
 
 // Read all public locations, independent of the sampled guest gallery and the voting queue.
-export async function readMapBins(client: ReturnType<typeof publicBinsClient>) {
+export async function readMapBins(
+  client: ReturnType<typeof publicBinsClient>,
+  includePins = precisePinsEnabled,
+) {
   const bins: MapBin[] = [];
   const size = 1000;
   let cursor: string | undefined;
   for (;;) {
-    const query = client
-      .from("bins")
-      .select("id, title, city, country, category")
+    const table = pinTable(client);
+    const query = (
+      includePins
+        ? table.select("id, title, city, country, category, pin_longitude, pin_latitude")
+        : table.select("id, title, city, country, category")
+    )
       .eq("moderation_status", "approved")
       .order("id");
     if (cursor) query.gt("id", cursor);
     const { data, error } = await query.limit(size);
     if (error || !data) throw new Error("We couldn’t load the bin map. Please try again.");
-    for (const { id, title, city, country, category } of data) {
-      bins.push({ id, title, city, country, category });
+    for (const row of data) {
+      const { id, title, city, country, category } = row;
+      const pin = includePins && readPin(row);
+      bins.push({ id, title, city, country, category, ...(pin ? { pin } : {}) });
     }
     if (data.length < size) return bins;
     cursor = data.at(-1)?.id;
