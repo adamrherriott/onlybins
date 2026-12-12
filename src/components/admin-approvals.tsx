@@ -1,3 +1,4 @@
+import { AdminLocationButton } from "./admin-location-button";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -183,6 +184,7 @@ export function AdminApprovals({
               <p>{bin.caption}</p>
             </div>
             <div className="moderation-actions">
+              <AdminLocationButton bin={bin} disabled={disabled} />
               {tab !== "approved" && tab !== "rejected" && (
                 <Button
                   size="sm"

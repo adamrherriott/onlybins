@@ -22,7 +22,7 @@ import "./location-editor.css";
 type Props = {
   title: string;
   initial: BinLocation;
-  mode: "approved" | "pending" | "sample" | "upload";
+  mode: "approved" | "pending" | "upload";
   onSave: (location: BinLocation) => Promise<void> | void;
   onClose: () => void;
 };
@@ -293,10 +293,8 @@ export default function LocationEditor({ title, initial, mode, onSave, onClose }
         {mode !== "upload" && (
           <p className="location-notice">
             {mode === "approved"
-              ? "Saving sends your bin back for approval. It’ll be hidden from public view until approved again. Your votes stay with it."
-              : mode === "pending"
-                ? "Your bin will stay in the approval queue."
-                : "You’re editing a sample bin. Refresh the map to undo your changes."}
+              ? "Saving sends this bin back for approval. It’ll be hidden from public view until approved again. Its votes stay with it."
+              : "This bin will stay in the approval queue."}
           </p>
         )}
         {problem && (

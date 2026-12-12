@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -15,17 +15,21 @@ import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
 import { Button } from "@/components/ui/button";
 import { BinGlobe } from "@/components/bin-globe";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
-import { getMapBins } from "@/lib/bin-map.functions";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { getMapBins, getPublicPreviewMap, getPublicPreviewBin } from "@/lib/bin-map.functions";
 import { locateBins, normalisePlace, type MapBin, type Place } from "@/lib/map-places";
 import "@/components/bin-globe.css";
 
-const LocationEditor = lazy(() => import("@/components/location-editor"));
+const isolated = import.meta.env["VITE_ONLYBINS_ISOLATED_TEST"] === "true";
 
-type MapSearch = { bin?: string };
+type MapSearch = { bin?: string; source?: "live" };
 export const Route = createFileRoute("/map")({
-  validateSearch: (search): MapSearch =>
-    typeof search["bin"] === "string" ? { bin: search["bin"] } : {},
-  loader: () => getMapBins(),
+  validateSearch: (search): MapSearch => ({
+    ...(typeof search["bin"] === "string" ? { bin: search["bin"] } : {}),
+    ...(isolated && search["source"] === "live" ? { source: "live" as const } : {}),
+  }),
+  loaderDeps: ({ search }) => ({ live: isolated && search.source === "live" }),
+  loader: ({ deps }) => (deps.live ? getPublicPreviewMap() : getMapBins()),
   head: () =>
     pageHead(
       "World map",
@@ -44,10 +48,11 @@ function MapError({ error }: ErrorComponentProps) {
 
 function WorldMap() {
   const bins = Route.useLoaderData();
-  const { bin } = Route.useSearch();
-  const sample = import.meta.env["VITE_ONLYBINS_ISOLATED_TEST"] === "true" && !bins.length;
+  const { bin, source } = Route.useSearch();
+  const live = isolated && source === "live";
+  const sample = isolated && !live && !bins.length;
   const locations = useQuery({
-    queryKey: ["map-places", sample, bins],
+    queryKey: ["map-places", live, sample, bins],
     queryFn: async () => locateBins(sample ? (await import("@/lib/map-samples")).sampleBins : bins),
     enabled: typeof window !== "undefined",
     staleTime: Infinity,
@@ -58,7 +63,15 @@ function WorldMap() {
       <ErrorState message="We couldn’t load the map." onRetry={() => void locations.refetch()} />
     );
   if (!locations.data) return <Loading label="Putting bins on the map…" />;
-  return <Explorer atlas={locations.data} initialBin={bin} sample={sample} />;
+  return (
+    <Explorer
+      key={live ? "live" : "test"}
+      atlas={locations.data}
+      initialBin={bin}
+      sample={sample}
+      live={live}
+    />
+  );
 }
 
 function countBins(n: number) {
@@ -69,14 +82,14 @@ function Explorer({
   atlas,
   initialBin,
   sample,
+  live,
 }: {
   atlas: Awaited<ReturnType<typeof locateBins>>;
   initialBin: string | undefined;
   sample: boolean;
+  live: boolean;
 }) {
-  const [demo, setDemo] = useState<typeof atlas | null>(null);
-  const [editing, setEditing] = useState<MapBin | null>(null);
-  const { places, towns } = sample && demo ? demo : atlas;
+  const { places, towns } = atlas;
   const [query, setQuery] = useState("");
   const [keys, setKeys] = useState(() =>
     places.filter((p) => p.bins.some((b) => b.id === initialBin)).map((p) => p.key),
@@ -118,45 +131,23 @@ function Explorer({
           <Shuffle /> Surprise me
         </Button>
       </div>
-      {sample && (
+      {isolated && (
         <div className="map-preview flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span>Sample bins only. Edits reset on refresh.</span>
-          <Button
-            variant="outline"
-            className="rounded-full"
-            onClick={() =>
-              setEditing(
-                single?.bins[0] ??
-                  places.find((p) => p.name === "Amsterdam")?.bins[0] ??
-                  places[0]?.bins[0] ??
-                  null,
-              )
-            }
+          <span>
+            {live
+              ? "Live OnlyBins · Approved bins and public profiles only. Read-only."
+              : sample
+                ? "Sample bins · No approved test uploads yet."
+                : "Test uploads only."}
+          </span>
+          <Link
+            to="/map"
+            search={live ? {} : { source: "live" }}
+            className="font-semibold underline underline-offset-4"
           >
-            <MapPin /> Try editing a pin
-          </Button>
+            {live ? "Back to test map" : "View live bins (read-only)"}
+          </Link>
         </div>
-      )}
-      {sample && editing && (
-        <Suspense fallback={<Loading label="Opening location editor…" />}>
-          <LocationEditor
-            initial={editing}
-            title={editing.title}
-            mode="sample"
-            onClose={() => setEditing(null)}
-            onSave={async (location) => {
-              const next = await locateBins(
-                places
-                  .flatMap((p) => p.bins)
-                  .map((b) => (b.id === editing.id ? { ...b, ...location } : b)),
-              );
-              const group = next.places.find((p) => p.bins.some((b) => b.id === editing.id));
-              if (!group) throw new Error("Choose a place with a map pin.");
-              setDemo(next);
-              select([group]);
-            }}
-          />
-        </Suspense>
       )}
       <div ref={globe} className="bin-atlas">
         <BinGlobe towns={towns} places={visible} selected={selected} onSelect={select} />
@@ -199,7 +190,7 @@ function Explorer({
           </div>
           <div className="place-results" key={keys.join("|") + "-" + search}>
             {single
-              ? single.bins.map((b) => <BinRow key={b.id} bin={b} sample={sample} />)
+              ? single.bins.map((b) => <BinRow key={b.id} bin={b} sample={sample} live={live} />)
               : results.map((place) => (
                   <button className="place-row" key={place.key} onClick={() => select([place])}>
                     <span className="place-marker">
@@ -218,7 +209,7 @@ function Explorer({
                 <p className="map-empty">No matches. Try another town or country.</p>
               ) : (
                 <div className="map-empty">
-                  No pins yet. <Link to="/upload">Put a bin on the map.</Link>
+                  No pins yet. {!live && <Link to="/upload">Put a bin on the map.</Link>}
                 </div>
               ))}
           </div>
@@ -237,15 +228,34 @@ function Explorer({
   );
 }
 
-function BinRow({ bin, sample }: { bin: MapBin & { image?: string }; sample: boolean }) {
+function BinRow({
+  bin,
+  sample,
+  live,
+}: {
+  bin: MapBin & { image?: string };
+  sample: boolean;
+  live: boolean;
+}) {
+  const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const src = sample
     ? bin.image
-    : "/api/public/bin-photo/" + encodeURIComponent(bin.id) + "?size=thumbnail";
+    : (live ? "https://onlybins.app" : "") +
+      "/api/public/bin-photo/" +
+      encodeURIComponent(bin.id) +
+      "?size=thumbnail";
   const content = (
     <>
       {src && !failed ? (
-        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+        <img
+          src={src}
+          referrerPolicy="no-referrer"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
       ) : (
         <span className="place-marker">
           <Trash2 />
@@ -258,6 +268,16 @@ function BinRow({ bin, sample }: { bin: MapBin & { image?: string }; sample: boo
     </>
   );
   if (sample) return <div className="place-row bin-result">{content}</div>;
+  if (live)
+    return (
+      <>
+        <button type="button" className="place-row bin-result" onClick={() => setOpen(true)}>
+          {content}
+          <ChevronRight size={18} />
+        </button>
+        {open && <ReadOnlyBin id={bin.id} close={() => setOpen(false)} />}
+      </>
+    );
   return (
     <Link
       className="place-row bin-result"
@@ -268,5 +288,53 @@ function BinRow({ bin, sample }: { bin: MapBin & { image?: string }; sample: boo
       {content}
       <ArrowUpRight size={18} />
     </Link>
+  );
+}
+
+function ReadOnlyBin({ id, close }: { id: string; close: () => void }) {
+  const details = useQuery({
+    queryKey: ["public-preview-bin", id],
+    queryFn: () => getPublicPreviewBin({ data: id }),
+    gcTime: 0,
+    retry: 1,
+  });
+  const bin = details.data;
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl">
+        <DialogTitle className="break-words pr-5 text-xl">
+          {bin?.title ?? "Bin preview"}
+        </DialogTitle>
+        <DialogDescription>OnlyBins · Read-only preview</DialogDescription>
+        {details.isPending ? (
+          <Loading />
+        ) : details.isError ? (
+          <ErrorState message="We couldn’t load this bin." onRetry={() => void details.refetch()} />
+        ) : bin ? (
+          <>
+            <img
+              className="max-h-[46dvh] w-full rounded-xl object-contain"
+              referrerPolicy="no-referrer"
+              src={"https://onlybins.app/api/public/bin-photo/" + encodeURIComponent(bin.id)}
+              alt={bin.title}
+            />
+            <div className="space-y-1 break-words text-sm">
+              {bin.username && <p className="font-semibold">@{bin.username}</p>}
+              <p>
+                {bin.city}, {bin.country} · {categoryLabel(bin.category)}
+              </p>
+              {bin.caption && <p>{bin.caption}</p>}
+            </div>
+          </>
+        ) : (
+          <p>This bin is no longer public.</p>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

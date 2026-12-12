@@ -1,3 +1,4 @@
+import { AdminLocationButton } from "./admin-location-button";
 import { ImageIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -364,6 +365,9 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
                     </dd>
                   </div>
                 </dl>
+                <div className="mt-3">
+                  <AdminLocationButton bin={bin} />
+                </div>
               </li>
             ))}
           </ul>

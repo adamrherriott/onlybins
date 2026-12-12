@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { locationChange, type LocationChange } from "@/lib/bin-location";
-import { saveBinLocation } from "@/lib/bin-location.server";
+import { saveBinLocation, saveAdminBinLocation } from "@/lib/bin-location.server";
 import { legalRelease } from "@/lib/legal-release";
 import { countryView, indexTowns, nearestTown } from "@/lib/location-picker";
 import { groupPlaces, resolveCountries, type Town } from "@/lib/map-places";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+const admin = vi.hoisted(() => ({ from: vi.fn() }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: admin }));
 
 const input: LocationChange = {
   id: "7a9c935e-0dc6-4483-b9fd-91c2f040b4b7",
@@ -47,7 +49,13 @@ function database(row: typeof current | null = current, result: typeof pending |
   };
   const save = (value: LocationChange = input) =>
     saveBinLocation(client as unknown as Parameters<typeof saveBinLocation>[0], owner, value);
-  return { query, client, save };
+  const asAdmin = () =>
+    saveAdminBinLocation(
+      client as unknown as Parameters<typeof saveAdminBinLocation>[0],
+      owner,
+      input,
+    );
+  return { query, client, save, asAdmin };
 }
 
 describe("uploader location corrections", () => {
@@ -119,6 +127,67 @@ describe("uploader location corrections", () => {
       await expect(save()).rejects.toThrow(/Terms/);
     }
     expect(client.from).not.toHaveBeenCalled();
+  });
+});
+
+describe("administrative location corrections", () => {
+  it("does not allow the owner request to select admin permissions", () => {
+    expect(locationChange.safeParse({ ...input, admin: true }).success).toBe(false);
+    expect(locationChange.safeParse({ ...input, role: "admin" }).success).toBe(false);
+  });
+  it("checks the verified session and admin role again on every save", async () => {
+    admin.from.mockClear();
+    const { client, asAdmin } = database();
+    for (const response of [
+      { data: false },
+      { data: null },
+      { data: true, error: { message: "denied" } },
+    ]) {
+      client.rpc.mockResolvedValueOnce({ data: agreement }).mockResolvedValueOnce(response);
+      await expect(asAdmin()).rejects.toThrow(/Administrator/);
+    }
+    expect(client.rpc).toHaveBeenLastCalledWith("has_role", { _role: "admin", _user_id: owner });
+    expect(admin.from).not.toHaveBeenCalled();
+    expect(client.from).not.toHaveBeenCalled();
+  });
+  it.each(["pending", "approved"])(
+    "allows a verified admin to correct another uploader’s %s bin",
+    async (moderation_status) => {
+      const { client, asAdmin } = database();
+      const { query } = database({ ...current, moderation_status });
+      client.rpc.mockResolvedValueOnce({ data: agreement }).mockResolvedValueOnce({ data: true });
+      admin.from.mockReturnValue(query);
+      await expect(asAdmin()).resolves.toEqual(pending);
+      expect(client.from).not.toHaveBeenCalled();
+      expect(query.update.mock.calls).toEqual([[{ city: input.city, country: input.country }]]);
+      const row = [
+        ["id", input.id],
+        ["updated_at", input.updatedAt],
+      ];
+      expect(query.eq.mock.calls).toEqual([
+        ...row,
+        ...row,
+        ["moderation_status", moderation_status],
+      ]);
+    },
+  );
+  it.each(["hidden", "rejected"])(
+    "does not bring a %s upload back into moderation",
+    async (moderation_status) => {
+      const { client, asAdmin } = database();
+      const { query } = database({ ...current, moderation_status });
+      client.rpc.mockResolvedValueOnce({ data: agreement }).mockResolvedValueOnce({ data: true });
+      admin.from.mockReturnValue(query);
+      await expect(asAdmin()).rejects.toThrow(/changed/);
+      expect(query.update).not.toHaveBeenCalled();
+    },
+  );
+  it("reports concurrent changes instead of claiming an admin edit was saved", async () => {
+    const { client, asAdmin } = database();
+    const { query } = database(current, null);
+    client.rpc.mockResolvedValueOnce({ data: agreement }).mockResolvedValueOnce({ data: true });
+    admin.from.mockReturnValue(query);
+    await expect(asAdmin()).rejects.toThrow(/changed/);
   });
 });
 

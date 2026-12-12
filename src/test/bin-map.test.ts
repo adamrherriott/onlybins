@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { readMapBins } from "@/lib/bin-map.server";
+import { readMapBins, readPreviewBin, previewClient } from "@/lib/bin-map.server";
 import {
   groupPlaces,
   resolveCountries,
@@ -142,5 +142,46 @@ describe("orthographic globe", () => {
     expect(closer.zoom).toBe(aim.zoom * 2);
     expect(project(closer, size)(london.coordinates)?.[0]).toBeCloseTo(size.width / 2);
     expect(frame([], 40)).toEqual(home);
+  });
+});
+
+describe("read-only public map preview", () => {
+  it("does not use the primary app client when preview settings are absent", () => {
+    expect(() => previewClient()).toThrow(/unavailable/);
+  });
+  function mockPreview(data: unknown) {
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi
+        .fn()
+        .mockResolvedValueOnce({ data })
+        .mockResolvedValueOnce({ data: { username: "tester", email: "private" } }),
+    };
+    const from = vi.fn(() => query);
+    const load = () =>
+      readPreviewBin({ from } as unknown as Parameters<typeof readPreviewBin>[0], "test");
+    return { load, from, query };
+  }
+  it("returns only public bin fields and the public handle", async () => {
+    const row = { ...bin("London", "UK", "test"), caption: "Text" };
+    const { load, query } = mockPreview({
+      ...row,
+      owner_id: "private",
+      image_path: "private",
+      moderation_status: "approved",
+    });
+    await expect(load()).resolves.toEqual({ ...row, username: "tester" });
+    expect(query.eq.mock.calls).toEqual([
+      ["id", "test"],
+      ["moderation_status", "approved"],
+      ["id", "private"],
+    ]);
+    expect(query.select).toHaveBeenLastCalledWith("username");
+  });
+  it("rechecks approval before reading an uploader’s public name", async () => {
+    const { from, load } = mockPreview(null);
+    await expect(load()).resolves.toBeNull();
+    expect(from.mock.calls).toEqual([["bins"]]);
   });
 });

@@ -25,6 +25,7 @@ const mock = vi.hoisted(() => ({
   isAdmin: true,
 }));
 vi.mock("@tanstack/react-router", () => ({
+  useRouter: () => ({ invalidate: vi.fn() }),
   Link: ({ children }: { children: ReactNode }) => <a href="/bin/test">{children}</a>,
 }));
 vi.mock("@/hooks/use-auth", () => ({
@@ -64,6 +65,7 @@ const bin = {
   country: "UK",
   category: "recycling",
   username: "tester",
+  moderation_status: "pending",
 };
 function open() {
   client = new QueryClient({
@@ -89,6 +91,25 @@ afterEach(() => {
   cleanup();
   client?.clear();
   vi.restoreAllMocks();
+});
+
+describe("admin location controls", () => {
+  it("shows a location action only for pending and approved uploads", async () => {
+    mock.bins.mockResolvedValue(["pending", "approved", "hidden", "rejected"].map((status) => ({
+      ...bin, title: status, id: status, moderation_status: status,
+    })));
+    open();
+    await screen.findByRole("button", { name: "Edit location for pending" });
+    expect(screen.getAllByRole("button", { name: /Edit location for/ })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Edit location for approved" })).toBeEnabled();
+  });
+
+  it("keeps location actions out of the non-admin view", () => {
+    mock.isAdmin = false;
+    open();
+    expect(screen.queryByRole("button", { name: /Edit location/ })).toBeNull();
+    expect(mock.bins).not.toHaveBeenCalled();
+  });
 });
 
 describe("moderation deletion feedback", () => {
