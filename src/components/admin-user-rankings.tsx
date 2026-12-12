@@ -1,19 +1,13 @@
 import { adminDetailsQuery } from "@/lib/admin-details";
-import {
-  previousBinfluencerWeek,
-  binfluencersWindow,
-} from "@/lib/binfluencers";
+import { previousBinfluencerWeek, binfluencersWindow } from "@/lib/binfluencers";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ErrorState, Loading } from "@/components/onlybins";
 import { binboardPeriods, type BinboardPeriod } from "@/lib/binboard";
 import { type BinfluencersSort } from "@/lib/binfluencers";
-import {
-  getAdminUserRankings,
-  getAdminWeeklyBinfluencer,
-} from "@/lib/admin-users.functions";
+import { getAdminUserRankings, getAdminWeeklyBinfluencer } from "@/lib/admin-users.functions";
 
-export const adminRankingLabels = {
+const adminRankingLabels = {
   bins: "Bins uploaded",
   shared: "Votes cast",
   loves: "Loves received",
@@ -75,9 +69,7 @@ export function AdminUserRankings({
           Period
           <select
             value={period}
-            onChange={(event) =>
-              onChange(event.target.value as BinboardPeriod, sort)
-            }
+            onChange={(event) => onChange(event.target.value as BinboardPeriod, sort)}
           >
             {binboardPeriods.map(({ value, label }) => (
               <option key={value} value={value}>
@@ -90,9 +82,7 @@ export function AdminUserRankings({
           Rank by
           <select
             value={sort}
-            onChange={(event) =>
-              onChange(period, event.target.value as BinfluencersSort)
-            }
+            onChange={(event) => onChange(period, event.target.value as BinfluencersSort)}
           >
             {Object.entries(adminRankingLabels).map(([value, label]) => (
               <option key={value} value={value}>
@@ -104,10 +94,7 @@ export function AdminUserRankings({
       </div>
       {query.isPending && <Loading label="Loading rankings…" />}
       {query.isError && (
-        <ErrorState
-          message="Could not load rankings."
-          onRetry={() => void query.refetch()}
-        />
+        <ErrorState message="Could not load rankings." onRetry={() => void query.refetch()} />
       )}
       {result &&
         (result.length > 0 ? (
@@ -125,9 +112,7 @@ export function AdminUserRankings({
                   <tr key={row.username} className="border-b last:border-0">
                     <td className="py-2 tabular-nums">{row.rank || "—"}</td>
                     <td className="break-all">@{row.username}</td>
-                    <td className="text-right tabular-nums">
-                      {number.format(row.total)}
-                    </td>
+                    <td className="text-right tabular-nums">{number.format(row.total)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -137,9 +122,7 @@ export function AdminUserRankings({
           <p>No activity for this ranking yet.</p>
         ))}
       <p className="mt-2 text-sm text-muted-foreground">
-        {sort === "shared"
-          ? "Counts all recorded votes."
-          : "Uses the Binfluencers scoring rules."}{" "}
+        {sort === "shared" ? "Counts all recorded votes." : "Uses the Binfluencers scoring rules."}{" "}
         Periods use UTC calendar dates.
       </p>
     </section>
@@ -155,16 +138,14 @@ export function AdminWeeklyBinfluencer({ userId }: { userId: string }) {
   const completed = useQuery({
     ...adminDetailsQuery("winners", userId),
     select: (winners) => {
-      const previous = binfluencersWindow(
-        "weekly",
-        previousBinfluencerWeek(),
-      ).startAt?.slice(0, 10);
+      const previous = binfluencersWindow("weekly", previousBinfluencerWeek()).startAt?.slice(
+        0,
+        10,
+      );
       const winner = winners.find(
         (entry) => entry.kind === "binfluencer" && entry.week === previous,
       );
-      return winner
-        ? { username: winner.name, score: winner.score, week: winner.week }
-        : null;
+      return winner ? { username: winner.name, score: winner.score, week: winner.week } : null;
     },
   });
   return (
@@ -178,16 +159,12 @@ export function AdminWeeklyBinfluencer({ userId }: { userId: string }) {
           <h3 className="font-medium">{label}</h3>
           {query.isPending && <Loading label="Loading Bin Lover scores…" />}
           {query.isError && (
-            <ErrorState
-              message="Could not load the result."
-              onRetry={() => void query.refetch()}
-            />
+            <ErrorState message="Could not load the result." onRetry={() => void query.refetch()} />
           )}
           {query.isSuccess &&
             (query.data ? (
               <p>
-                @{query.data.username} · {number.format(query.data.score)}{" "}
-                points
+                @{query.data.username} · {number.format(query.data.score)} points
                 {query.data.week && (
                   <span className="text-muted-foreground">
                     {" "}
