@@ -20,20 +20,23 @@ type Props = {
   places: Place[];
   selected: Place[];
   onSelect: (places: Place[]) => void;
+  onPick?: (point: Point | null) => void;
+  region?: Camera;
 };
 
 function distance([x, y]: Point, [a, b]: Point) {
   return Math.hypot(x - a, y - b);
 }
 
-export function BinGlobe({ places, selected, onSelect, towns }: Props) {
+export function BinGlobe({ places, selected, onSelect, towns, onPick, region }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointers = useRef(new Map<number, Point>());
   const press = useRef<{ point: Point; places: Place[] } | null>(null);
   const animation = useRef(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [view, setView] = useState(() => frame(selected));
+  const [drag, setDrag] = useState<Point | null>(null);
+  const [view, setView] = useState(() => region ?? frame(selected));
   const [settled, setSettled] = useState(true);
   const overview = useQuery({
     queryKey: ["world-atlas", "overview"],
@@ -79,7 +82,7 @@ export function BinGlobe({ places, selected, onSelect, towns }: Props) {
   }, [view]);
   useEffect(() => {
     const start = lastView.current;
-    const end = frame(selected, start.zoom);
+    const end = region ?? frame(selected, start.zoom);
     const delta = wrap(end.centre[0] - start.centre[0]);
     const startTime = performance.now();
     if (
@@ -103,7 +106,7 @@ export function BinGlobe({ places, selected, onSelect, towns }: Props) {
     };
     animation.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animation.current);
-  }, [selected]);
+  }, [selected, region]);
 
   useEffect(() => {
     const node = surface.current!;
@@ -130,7 +133,9 @@ export function BinGlobe({ places, selected, onSelect, towns }: Props) {
     node.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, point);
     const hit = pin && pins[Number(pin.dataset["pin"])];
-    press.current = hit && pointers.current.size === 1 ? { point, places: hit.places } : null;
+    press.current =
+      (hit || onPick) && pointers.current.size === 1 ? { point, places: hit?.places ?? [] } : null;
+    if (pointers.current.size > 1) setDrag(null);
   }
 
   function pointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -138,6 +143,11 @@ export function BinGlobe({ places, selected, onSelect, towns }: Props) {
     if (!previous) return;
     const point: Point = [event.clientX, event.clientY];
     if (press.current && distance(press.current.point, point) < 6) return;
+    if (onPick && press.current?.places.length) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      setDrag([point[0] - rect.left, point[1] - rect.top]);
+      return;
+    }
     press.current = null;
     pointers.current.set(event.pointerId, point);
     const other = Array.from(pointers.current.entries()).find(
@@ -160,8 +170,24 @@ export function BinGlobe({ places, selected, onSelect, towns }: Props) {
 
   function release(event: PointerEvent<HTMLDivElement>) {
     pointers.current.delete(event.pointerId);
-    if (press.current && event.type === "pointerup") onSelect(press.current.places);
+    if (press.current && event.type === "pointerup") {
+      if (!onPick) onSelect(press.current.places);
+      else if (!press.current.places.length || drag) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const point: Point = [event.clientX - rect.left, event.clientY - rect.top];
+        const projection = project(view, size);
+        const inGlobe = distance(point, [size.width / 2, size.height / 2]) <= projection.scale();
+        onPick(inGlobe ? (projection.invert?.(point) ?? null) : null);
+      }
+    }
+    setDrag(null);
     press.current = null;
+  }
+
+  function resetView() {
+    if (!region) return onSelect([]);
+    cancelAnimationFrame(animation.current);
+    setView(region);
   }
 
   function zoom(factor: number) {
@@ -184,7 +210,7 @@ export function BinGlobe({ places, selected, onSelect, towns }: Props) {
         onPointerCancel={release}
         onLostPointerCapture={release}
         onDoubleClick={(event) => {
-          if ((event.target as Element).closest("button")) return;
+          if (onPick || (event.target as Element).closest("button")) return;
           const rect = event.currentTarget.getBoundingClientRect();
           setView((v) => zoomAt(v, size, 2, [event.clientX - rect.left, event.clientY - rect.top]));
         }}
@@ -207,7 +233,7 @@ export function BinGlobe({ places, selected, onSelect, towns }: Props) {
             );
           } else if (event.key === "+" || event.key === "=") zoom(1.7);
           else if (event.key === "-") zoom(1 / 1.7);
-          else if (event.key === "Home") onSelect([]);
+          else if (event.key === "Home") resetView();
           else return;
           event.preventDefault();
         }}
@@ -219,18 +245,23 @@ export function BinGlobe({ places, selected, onSelect, towns }: Props) {
             const active = first === focused;
             const title =
               group.length === 1 ? first.name + ", " + first.country : group.length + " places";
-            const label = count + (count === 1 ? " bin in " : " bins in ") + title;
+            const label = onPick
+              ? "Selected place: " + title
+              : count + (count === 1 ? " bin in " : " bins in ") + title;
             return (
               <button
                 type="button"
                 key={first.key}
                 className={"globe-pin" + (active ? " is-selected" : "")}
-                style={{ left: x, top: y }}
+                style={{ left: drag?.[0] ?? x, top: drag?.[1] ?? y }}
                 data-pin={index}
                 aria-label={label}
                 title={label}
                 onClick={(e) => {
-                  if (e.detail === 0) onSelect(group);
+                  if (e.detail === 0) {
+                    if (onPick) resetView();
+                    else onSelect(group);
+                  }
                 }}
               >
                 <span className={count > 1 ? "pin-count" : "pin-bin"}>
@@ -273,18 +304,19 @@ export function BinGlobe({ places, selected, onSelect, towns }: Props) {
         >
           <Minus />
         </button>
-        <button
-          type="button"
-          aria-label="Reset globe"
-          title="Reset globe"
-          onClick={() => onSelect([])}
-        >
+        <button type="button" aria-label="Reset globe" title="Reset globe" onClick={resetView}>
           <Earth />
         </button>
       </div>
       <div className="globe-hint">
-        Drag to spin <span>·</span> <span className="touch-hint">Pinch</span>
-        <span className="mouse-hint">Scroll</span> to zoom
+        {onPick ? (
+          "Tap to move the pin"
+        ) : (
+          <>
+            Drag to spin <span>·</span> <span className="touch-hint">Pinch</span>
+            <span className="mouse-hint">Scroll</span> to zoom
+          </>
+        )}
       </div>
     </div>
   );

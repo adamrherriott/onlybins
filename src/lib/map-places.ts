@@ -67,7 +67,16 @@ const landmarks: Record<string, Town[]> = {
   ZA: [["Table Mountain", 18.41, -33.96]],
 };
 
-export function resolveCountries(bins: MapBin[], names: Record<string, string>) {
+export function placeKey(code: string, city: string) {
+  const key = code + ":" + normalisePlace(city);
+  const alias = townAliases.get(key);
+  return alias ? code + ":" + normalisePlace(alias) : key;
+}
+
+export function resolveCountries<T extends Pick<MapBin, "city" | "country">>(
+  bins: T[],
+  names: Record<string, string>,
+) {
   const codes = new Map(Object.entries(countryAliases));
   for (const [code, country] of Object.entries(names)) {
     codes.set(normalisePlace(country), code);
@@ -80,12 +89,11 @@ export function resolveCountries(bins: MapBin[], names: Record<string, string>) 
     const code = override?.[0] ?? codes.get(country);
     if (!code || !Object.hasOwn(names, code)) return [];
     const city = override?.[1] ?? bin.city;
-    const town = townAliases.get(code + ":" + normalisePlace(city)) ?? city;
-    return [{ bin, code, country: names[code]!, key: code + ":" + normalisePlace(town) }];
+    return [{ bin, code, country: names[code]!, key: placeKey(code, city) }];
   });
 }
 
-export function groupPlaces(rows: ReturnType<typeof resolveCountries>, towns: Gazetteer) {
+export function groupPlaces(rows: ReturnType<typeof resolveCountries<MapBin>>, towns: Gazetteer) {
   const wanted = new Set(rows.map((row) => row.key));
   const matches = new Map<string, Town | null>();
   for (const [code, entries] of Object.entries(towns)) {
@@ -125,10 +133,18 @@ async function readIndex<T>(name: string): Promise<T> {
   return response.json();
 }
 
+export const countryIndex = () => readIndex<Record<string, string>>("index");
+
+export async function editorTowns(code: string) {
+  if (!/^[A-Z]{2}$/.test(code)) throw new Error("Choose a country.");
+  const entries = await readIndex<Town[]>(code);
+  return [...entries, ...(landmarks[code] ?? [])];
+}
+
 // The location text stays in the app. The only requests are for our own static indexes.
 export async function locateBins(bins: MapBin[]) {
   if (!bins.length) return { places: [] as Place[], towns: [] as Town[] };
-  const names = await readIndex<Record<string, string>>("index");
+  const names = await countryIndex();
   const rows = resolveCountries(bins, names);
   const codes = new Set(rows.map((row) => row.code));
   const files = await Promise.all(

@@ -2,8 +2,8 @@ import { CommunicationPreferences } from "@/components/communication-preferences
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { LegalLinks } from "@/components/legal-links";
 import { requireCurrentAgreement } from "@/lib/account-legal";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,11 +16,16 @@ import {
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, type Profile } from "@/hooks/use-auth";
-import { listOwn } from "@/lib/bins-api";
+import { MapPin, MapPinOff } from "lucide-react";
+import { canEditLocation } from "@/lib/bin-location";
+import { updateBinLocation } from "@/lib/bin-location.functions";
+import { listOwn, type BinView } from "@/lib/bins-api";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { deleteOwnBin } from "@/lib/bin-media.functions";
 import { prepareAvatarImage } from "@/lib/avatars";
 import { changeAvatar } from "@/lib/avatar-media.functions";
+
+const LocationEditor = lazy(() => import("@/components/location-editor"));
 
 type AccountSection = "bins" | "communications";
 
@@ -341,10 +346,27 @@ function MineAccount({
 
 function MyBins({ userId }: { userId: string }) {
   const qc = useQueryClient();
+  const router = useRouter();
+  const [editing, setEditing] = useState<BinView | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const bins = useQuery({
     queryKey: ["own-bins", userId],
     queryFn: () => listOwn(userId),
+  });
+  const eligible = (bins.data ?? []).filter(
+    (bin) => bin.owner_id === userId && canEditLocation(bin.moderation_status),
+  );
+  const mapped = useQuery({
+    queryKey: ["own-map-pins", userId, eligible.map(({ id, city, country }) => [id, city, country])],
+    enabled: eligible.length > 0,
+    staleTime: Infinity,
+    retry: 1,
+    queryFn: async () => {
+      const { locateBins } = await import("@/lib/map-places");
+      const { places } = await locateBins(eligible);
+      return places.flatMap((place) => place.bins.map((bin) => bin.id));
+    },
   });
   const remove = useMutation({
     mutationFn: (bin: { id: string }) => deleteOwnBin({ data: bin.id }),
@@ -356,15 +378,21 @@ function MyBins({ userId }: { userId: string }) {
       void qc.invalidateQueries({ queryKey: ["discover-voting"] });
       void qc.invalidateQueries({ queryKey: ["binboard"] });
       void qc.invalidateQueries({ queryKey: ["binfluencers"] });
+      void router.invalidate();
     },
   });
 
   return (
     <section aria-labelledby="my-bins-title" className="space-y-4">
-      <h2 id="my-bins-title" className="text-2xl">My Bins</h2>
+      <h2 id="my-bins-title" className="text-2xl">
+        My Bins
+      </h2>
       <p role="status" className="text-sm">
         {remove.isError && friendlyError(remove.error)}
-        {remove.isSuccess && (remove.data ? "Bin deleted." : "Bin deleted. The photo could not be removed from storage.")}
+        {remove.isSuccess &&
+          (remove.data
+            ? "Bin deleted."
+            : "Bin deleted. The photo could not be removed from storage.")}
       </p>
       {bins.isPending ? (
         <Loading />
@@ -384,7 +412,12 @@ function MyBins({ userId }: { userId: string }) {
               <Card className="h-full overflow-hidden">
                 <Link to="/bin/$id" params={{ id: bin.id }} className="block">
                   {bin.imageUrl && (
-                    <img src={bin.imageUrl} alt="" loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover" />
+                    <img
+                      src={bin.imageUrl}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[4/3] w-full bg-muted object-cover"
+                    />
                   )}
                   <h3 className="break-words px-4 pt-4 text-lg font-semibold">{bin.title}</h3>
                 </Link>
@@ -393,22 +426,66 @@ function MyBins({ userId }: { userId: string }) {
                     {bin.city}, {bin.country} · {categoryLabel(bin.category)}
                   </p>
                   <StatusPill status={bin.moderation_status} />
+                  {mapped.data &&
+                    canEditLocation(bin.moderation_status) &&
+                    !mapped.data.includes(bin.id) && (
+                      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <MapPinOff size={15} /> No map pin yet
+                      </p>
+                    )}
+                  {savedId === bin.id && (
+                    <p className="text-sm font-medium" role="status">
+                      Location saved.
+                    </p>
+                  )}
                   {selected === bin.id ? (
                     <div className="space-y-2">
                       <p className="text-sm">Delete this bin permanently?</p>
                       <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" disabled={remove.isPending} onClick={() => setSelected(null)}>Cancel</Button>
-                        <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(bin)}>
+                        <Button
+                          variant="outline"
+                          disabled={remove.isPending}
+                          onClick={() => setSelected(null)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          disabled={remove.isPending}
+                          onClick={() => remove.mutate(bin)}
+                        >
                           {remove.isPending ? "Deleting…" : "Delete bin"}
                         </Button>
                       </div>
                     </div>
                   ) : (
-                    <div>
-                      <Button variant="outline" disabled={remove.isPending} aria-label={`Delete ${bin.title}`} onClick={() => {
-                        remove.reset();
-                        setSelected(bin.id);
-                      }}>Delete</Button>
+                    <div className="flex flex-wrap gap-2">
+                      {bin.owner_id === userId && canEditLocation(bin.moderation_status) && (
+                        <Button
+                          variant="outline"
+                          disabled={remove.isPending}
+                          aria-label={`Edit location for ${bin.title}`}
+                          onClick={() => {
+                            remove.reset();
+                            setSelected(null);
+                            setSavedId(null);
+                            setEditing(bin);
+                          }}
+                        >
+                          <MapPin /> Edit location
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        disabled={remove.isPending}
+                        aria-label={`Delete ${bin.title}`}
+                        onClick={() => {
+                          remove.reset();
+                          setSelected(bin.id);
+                        }}
+                      >
+                        Delete
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -416,6 +493,25 @@ function MyBins({ userId }: { userId: string }) {
             </li>
           ))}
         </ul>
+      )}
+      {editing && canEditLocation(editing.moderation_status) && (
+        <Suspense fallback={<Loading label="Opening location editor…" />}>
+          <LocationEditor
+            title={editing.title}
+            initial={editing}
+            mode={editing.moderation_status}
+            onClose={() => setEditing(null)}
+            onSave={async (location) => {
+              await updateBinLocation({
+                data: { ...location, id: editing.id, updatedAt: editing.updated_at },
+              });
+              setSavedId(editing.id);
+              // Approval and public visibility can change, including the photo URL.
+              void qc.invalidateQueries();
+              void router.invalidate();
+            }}
+          />
+        </Suspense>
       )}
     </section>
   );

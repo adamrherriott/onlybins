@@ -1,7 +1,7 @@
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Camera, CheckCircle2, ImagePlus } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { Camera, CheckCircle2, ImagePlus, MapPin } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { BinPhotoCrop, type PhotoCrop } from "@/components/bin-photo-crop";
@@ -16,6 +16,8 @@ import {
   validatePhoto,
 } from "@/lib/bins";
 import { reencodeImage } from "@/lib/media";
+
+const LocationEditor = lazy(() => import("@/components/location-editor"));
 
 export const Route = createFileRoute("/_authenticated/upload")({
   head: () =>
@@ -33,6 +35,7 @@ function Upload() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [crop, setCrop] = useState<PhotoCrop | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [photoSize, setPhotoSize] = useState({ width: 0, height: 0 });
 
@@ -214,12 +217,16 @@ function Upload() {
         </div>
         <div className="form-grid">
           {text("title", "Bin name", true)}
-          {text("city", "City")}
+          {text("city", "Town or city")}
           {text("country", "Country")}
-          <p className="field full text-sm text-muted-foreground">
-            Use a town or city and country so we can show an approximate pin on the world map.
-            Leave out private addresses.
-          </p>
+          <div className="field full items-start">
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setChoosing(true)}>
+              <MapPin /> Choose on map
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              Your pin will show an approximate location. Leave out private addresses.
+            </p>
+          </div>
           <label className="field full">
             Category
             <select
@@ -252,6 +259,17 @@ function Upload() {
           </Button>
         </div>
       </form>
+      {choosing && (
+        <Suspense fallback={<p role="status">Opening map…</p>}>
+          <LocationEditor
+            title={f.title}
+            initial={f}
+            mode="upload"
+            onClose={() => setChoosing(false)}
+            onSave={(location) => setF((previous) => ({ ...previous, ...location }))}
+          />
+        </Suspense>
+      )}
       {editing && (
         <BinPhotoCrop
           src={preview}

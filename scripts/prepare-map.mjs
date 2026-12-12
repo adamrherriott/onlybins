@@ -2,22 +2,79 @@
 // Each map visit only needs the countries represented in approved uploads.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-const cities = createRequire(import.meta.url)("cities.json");
+const require = createRequire(import.meta.url);
+const cities = require("cities.json");
+const areas = new Map(
+  [...require("cities.json/admin1"), ...require("cities.json/admin2")].map(({ code, name }) => [
+    code,
+    name,
+  ]),
+);
 const output = new URL("../public/map-places/", import.meta.url);
 mkdirSync(output, { recursive: true });
 const countries = new Map();
 const labels = new Intl.DisplayNames(["en-GB"], { type: "region" });
 
-for (const { name, country, lng, lat } of cities) {
+// A regional qualifier lets the same public town and country reproduce the pin
+// on every device. Leave genuinely ambiguous names out of the picker.
+function placeKey(name) {
+  return name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/['’.]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+for (const { name, country, lng, lat, admin1, admin2 } of cities) {
   if (!/^[A-Z]{2}$/.test(country)) continue;
-  if (!countries.has(country)) countries.set(country, []);
-  countries.get(country).push([name, +Number(lng).toFixed(2), +Number(lat).toFixed(2)]);
+  if (!countries.has(country)) countries.set(country, new Map());
+  const names = countries.get(country);
+  const key = placeKey(name);
+  if (!names.has(key)) names.set(key, new Map());
+  const area = country + "." + admin1;
+  const x = +Number(lng).toFixed(2),
+    y = +Number(lat).toFixed(2);
+  names.get(key).set(x + "," + y, {
+    name,
+    x,
+    y,
+    region: areas.get(area),
+    county: areas.get(area + "." + admin2),
+  });
+}
+
+function qualifiedNames(group) {
+  const places = [...group.values()];
+  if (places.length === 1) return places.map(({ name, x, y }) => [name, x, y]);
+  for (const describe of [
+    (p) => p.region,
+    (p) => p.county,
+    (p) => [p.county, p.region].filter(Boolean).join(", "),
+  ]) {
+    const regions = places.map(describe);
+    if (regions.every(Boolean) && new Set(regions.map(placeKey)).size === places.length) {
+      return places.map(({ name, x, y }, i) => [name + ", " + regions[i], x, y]);
+    }
+  }
+  return [];
 }
 
 const write = (name, data) => writeFileSync(new URL(name + ".json", output), JSON.stringify(data));
 const names = {};
-for (const [code, rows] of countries) {
+for (const [code, groups] of countries) {
   names[code] = labels.of(code);
-  write(code, rows);
+  const rows = [...groups.values()].flatMap(qualifiedNames);
+  const keys = new Set(),
+    conflicts = new Set();
+  for (const [name] of rows) {
+    const key = placeKey(name);
+    if (keys.has(key)) conflicts.add(key);
+    keys.add(key);
+  }
+  write(
+    code,
+    rows.filter(([name]) => name.length <= 80 && !conflicts.has(placeKey(name))),
+  );
 }
 write("index", names);

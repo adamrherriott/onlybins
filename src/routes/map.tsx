@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -18,6 +18,8 @@ import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { getMapBins } from "@/lib/bin-map.functions";
 import { locateBins, normalisePlace, type MapBin, type Place } from "@/lib/map-places";
 import "@/components/bin-globe.css";
+
+const LocationEditor = lazy(() => import("@/components/location-editor"));
 
 type MapSearch = { bin?: string };
 export const Route = createFileRoute("/map")({
@@ -72,7 +74,9 @@ function Explorer({
   initialBin: string | undefined;
   sample: boolean;
 }) {
-  const { places, towns } = atlas;
+  const [demo, setDemo] = useState<typeof atlas | null>(null);
+  const [editing, setEditing] = useState<MapBin | null>(null);
+  const { places, towns } = sample && demo ? demo : atlas;
   const [query, setQuery] = useState("");
   const [keys, setKeys] = useState(() =>
     places.filter((p) => p.bins.some((b) => b.id === initialBin)).map((p) => p.key),
@@ -115,9 +119,44 @@ function Explorer({
         </Button>
       </div>
       {sample && (
-        <p className="map-preview">
-          Sample bins for this test map. New approved test uploads will replace these examples.
-        </p>
+        <div className="map-preview flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span>Sample bins only. Edits reset on refresh.</span>
+          <Button
+            variant="outline"
+            className="rounded-full"
+            onClick={() =>
+              setEditing(
+                single?.bins[0] ??
+                  places.find((p) => p.name === "Amsterdam")?.bins[0] ??
+                  places[0]?.bins[0] ??
+                  null,
+              )
+            }
+          >
+            <MapPin /> Try editing a pin
+          </Button>
+        </div>
+      )}
+      {sample && editing && (
+        <Suspense fallback={<Loading label="Opening location editor…" />}>
+          <LocationEditor
+            initial={editing}
+            title={editing.title}
+            mode="sample"
+            onClose={() => setEditing(null)}
+            onSave={async (location) => {
+              const next = await locateBins(
+                places
+                  .flatMap((p) => p.bins)
+                  .map((b) => (b.id === editing.id ? { ...b, ...location } : b)),
+              );
+              const group = next.places.find((p) => p.bins.some((b) => b.id === editing.id));
+              if (!group) throw new Error("Choose a place with a map pin.");
+              setDemo(next);
+              select([group]);
+            }}
+          />
+        </Suspense>
       )}
       <div ref={globe} className="bin-atlas">
         <BinGlobe towns={towns} places={visible} selected={selected} onSelect={select} />
