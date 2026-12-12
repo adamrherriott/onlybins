@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { rankDiscoverBins } from '@/lib/voting';
 import type { Database } from '@/integrations/supabase/types';
 
 // Each caller reads runtime configuration inside its server handler.
@@ -24,11 +25,25 @@ export async function readApprovedBin(client: ReturnType<typeof publicBinsClient
 }
 
 export async function readPublicDiscovery(client: ReturnType<typeof publicBinsClient>) {
-  const { data, error } = await client.from('bins')
-    .select('id, owner_id, title, city, country, category')
-    .eq('moderation_status', 'approved').order('created_at', { ascending: false }).order('id').limit(50);
-  if (error) throw new Error('Could not load the bins. Please try again.');
-  const rows = data ?? [];
+  type GalleryBin = Pick<
+    Database['public']['Tables']['bins']['Row'],
+    'id' | 'owner_id' | 'title' | 'city' | 'country' | 'category'
+  >;
+  const eligible: GalleryBin[] = [];
+  const pageSize = 1000;
+  let cursor: string | undefined;
+  for (;;) {
+    const query = client.from('bins')
+      .select('id, owner_id, title, city, country, category')
+      .eq('moderation_status', 'approved').order('id');
+    if (cursor) query.gt('id', cursor);
+    const { data, error } = await query.limit(pageSize);
+    if (error) throw new Error('Could not load the bins. Please try again.');
+    eligible.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
+    cursor = data.at(-1)?.id;
+  }
+  const rows = (await rankDiscoverBins(eligible, crypto.randomUUID())).slice(0, 50);
   const makers = rows.length ? await client.from('profiles').select('id, username')
     .in('id', [...new Set(rows.map(bin => bin.owner_id))]) : { data: [] };
   const usernames = new Map((makers.data ?? []).map(person => [person.id, person.username]));

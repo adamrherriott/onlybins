@@ -42,6 +42,46 @@ describe("anonymous discovery projection", () => {
     );
   });
 
+  it("samples across pages of approved bins and caps the guest gallery at 50", async () => {
+    const makeBin = (i: number) => ({
+      id: String(i).padStart(4, "0"),
+      title: `Bin ${i}`,
+      owner_id: "owner",
+      city: i < 1000 ? "London" : "Bangkok",
+      country: i < 1000 ? "UK" : "Thailand",
+      category: "recycling",
+    });
+    const chain = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      gt: vi.fn().mockReturnThis(),
+      limit: vi
+        .fn()
+        .mockResolvedValueOnce({ data: Array.from({ length: 1000 }, (_, i) => makeBin(i)) })
+        .mockResolvedValueOnce({ data: Array.from({ length: 999 }, (_, i) => makeBin(i + 1000)) }),
+    };
+    const profiles = {
+      select: vi.fn().mockReturnThis(),
+      in: vi.fn().mockResolvedValue({ data: [] }),
+    };
+    const client = {
+      from: (table: string) => (table === "bins" ? chain : profiles),
+    } as unknown as Client;
+    const seed = vi
+      .spyOn(crypto, "randomUUID")
+      .mockReturnValue("00000000-0000-4000-8000-000000000001");
+    try {
+      const result = await readPublicDiscovery(client);
+      expect(chain.gt).toHaveBeenCalledWith("id", "0999");
+      expect(result).toHaveLength(50);
+      expect(new Set(result.map((bin) => bin.id)).size).toBe(50);
+      expect(new Set(result.map((bin) => bin.country))).toEqual(new Set(["UK", "Thailand"]));
+    } finally {
+      seed.mockRestore();
+    }
+  });
+
   it("propagates database failures instead of presenting an empty gallery", async () => {
     const chain = {
       select: vi.fn().mockReturnThis(),
