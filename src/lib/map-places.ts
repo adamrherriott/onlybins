@@ -1,0 +1,141 @@
+export type MapBin = { id: string; title: string; city: string; country: string; category: string };
+export type Point = [longitude: number, latitude: number];
+export type Place = {
+  key: string;
+  name: string;
+  country: string;
+  coordinates: Point;
+  bins: MapBin[];
+};
+export type Town = [name: string, ...point: Point];
+type Gazetteer = Record<string, Town[]>;
+
+export function normalisePlace(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/['’.]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+const countryAliases: Record<string, string> = {
+  uk: "GB",
+  britain: "GB",
+  "great britain": "GB",
+  england: "GB",
+  scotland: "GB",
+  wales: "GB",
+  "northern ireland": "GB",
+  usa: "US",
+  "united states of america": "US",
+  uae: "AE",
+  "republic of ireland": "IE",
+};
+
+// A few uploads name a landmark or give an island/county as the country.
+// Match the whole pair so these exceptions never affect unrelated towns.
+const localNames = new Map<string, [string, string]>([
+  ["corfu:corfu", ["GR", "Corfu"]],
+  ["gran canaria:arguineguin", ["ES", "Arguineguín"]],
+  ["surrey:weybridge", ["GB", "Weybridge"]],
+]);
+const townAliases = new Map<string, string>([
+  ["GB:westminster", "City of Westminster"],
+  ["GB:white waltham maidenhead", "White Waltham"],
+  ["US:new york", "New York City"],
+  ["US:nyc", "New York City"],
+  ["TH:grand palace bangkok", "Bangkok"],
+  ["TH:lumphini park bangkok", "Bangkok"],
+  ["TH:lumpini park bangkok", "Bangkok"],
+  ["TH:lumping park bangkok", "Bangkok"],
+]);
+// General place centres for named public sites and islands missing from the town index.
+const landmarks: Record<string, Town[]> = {
+  GB: [
+    ["Bocketts Farm", -0.36, 51.28],
+    ["Box Hill", -0.31, 51.25],
+    ["Chatsworth House, Derbyshire", -1.61, 53.23],
+    ["Greenfield, Oldham", -2.0, 53.54],
+    ["Harman’s Cross", -2.02, 50.62],
+  ],
+  ES: [
+    ["Arguineguín", -15.68, 27.76],
+    ["Gran Canaria", -15.58, 27.96],
+  ],
+  ZA: [["Table Mountain", 18.41, -33.96]],
+};
+
+export function resolveCountries(bins: MapBin[], names: Record<string, string>) {
+  const codes = new Map(Object.entries(countryAliases));
+  for (const [code, country] of Object.entries(names)) {
+    codes.set(normalisePlace(country), code);
+    codes.set(code.toLowerCase(), code);
+  }
+  return bins.flatMap((bin) => {
+    if (bin.country.includes("/") || bin.country.includes("\\")) return [];
+    const country = normalisePlace(bin.country);
+    const override = localNames.get(country + ":" + normalisePlace(bin.city));
+    const code = override?.[0] ?? codes.get(country);
+    if (!code || !Object.hasOwn(names, code)) return [];
+    const city = override?.[1] ?? bin.city;
+    const town = townAliases.get(code + ":" + normalisePlace(city)) ?? city;
+    return [{ bin, code, country: names[code]!, key: code + ":" + normalisePlace(town) }];
+  });
+}
+
+export function groupPlaces(rows: ReturnType<typeof resolveCountries>, towns: Gazetteer) {
+  const wanted = new Set(rows.map((row) => row.key));
+  const matches = new Map<string, Town | null>();
+  for (const [code, entries] of Object.entries(towns)) {
+    for (const place of [...entries, ...(landmarks[code] ?? [])]) {
+      const key = code + ":" + normalisePlace(place[0]);
+      if (!wanted.has(key)) continue;
+      // A shared name (e.g. Sutton) isn't enough evidence to choose one town.
+      const previous = matches.get(key);
+      if (previous === undefined) matches.set(key, place);
+      else if (previous && (previous[1] !== place[1] || previous[2] !== place[2]))
+        matches.set(key, null);
+    }
+  }
+  const groups = new Map<string, Place>();
+  for (const { bin, key, country } of rows) {
+    const town = matches.get(key);
+    if (!town) continue;
+    const [name, lng, lat] = town;
+    const group = groups.get(key) ?? {
+      key,
+      name,
+      country,
+      coordinates: [lng, lat],
+      bins: [] as MapBin[],
+    };
+    group.bins.push(bin);
+    groups.set(key, group);
+  }
+  return Array.from(groups.values()).sort(
+    (a, b) => b.bins.length - a.bins.length || a.name.localeCompare(b.name, "en-GB"),
+  );
+}
+
+async function readIndex<T>(name: string): Promise<T> {
+  const response = await fetch("/map-places/" + name + ".json");
+  if (!response.ok) throw new Error("Couldn’t load place names.");
+  return response.json();
+}
+
+// The location text stays in the app. The only requests are for our own static indexes.
+export async function locateBins(bins: MapBin[]) {
+  if (!bins.length) return { places: [] as Place[], towns: [] as Town[] };
+  const names = await readIndex<Record<string, string>>("index");
+  const rows = resolveCountries(bins, names);
+  const codes = new Set(rows.map((row) => row.code));
+  const files = await Promise.all(
+    Array.from(codes, async (code) => [code, await readIndex<Town[]>(code)] as const),
+  );
+  return {
+    places: groupPlaces(rows, Object.fromEntries(files)),
+    towns: files.flatMap(([, towns]) => towns),
+  };
+}

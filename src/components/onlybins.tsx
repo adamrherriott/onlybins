@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import {
   Compass,
+  Earth,
   Camera,
   Trophy,
   Crown,
@@ -18,6 +19,7 @@ import { LegalLinks, PublicLegalMenu } from "@/components/legal-links";
 
 const links = [
   { to: "/", label: "Discover", icon: Compass },
+  { to: "/map", label: "Map", icon: Earth },
   { to: "/upload", label: "Upload", icon: Camera },
   { to: "/binboard", label: "The Binboard", icon: Trophy },
   { to: "/binfluencers", label: "Binfluencers", icon: Crown },
@@ -36,10 +38,11 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
           key={to}
           to={to}
           className={`nav-link ${pathname === to ? "active" : ""}`}
+          aria-label={label}
           aria-current={pathname === to ? "page" : undefined}
         >
           <Icon />
-          <span>{label}</span>
+          <span>{mobile && to === "/binboard" ? "Binboard" : mobile && to === "/my-onlybins" ? "Account" : label}</span>
         </Link>
       ))}
       {isAdmin && !mobile && (

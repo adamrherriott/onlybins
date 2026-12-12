@@ -11,13 +11,14 @@ OnlyBins is a responsive web app currently being developed and tested. It is a p
 | Area | Behaviour |
 | --- | --- |
 | Discover | Browse approved bins and vote **Love** or **Pass** using buttons or a swipe. Signed-in votes persist, and previously voted bins leave the unvoted queue. |
+| World map | Spin or zoom the globe, search mapped places, open a cluster and follow a bin to its profile. Pins show approximate public locations. |
 | Upload | Signed-in users submit a photo and details. Submissions enter moderation before appearing publicly. |
 | My OnlyBins | See your submissions and their moderation status. |
 | Binboard | Rank approved bins by Love votes for this week, month, year or all time (UTC periods). |
 | Bin details and sharing | Open an approved bin's public page, copy/share its link, or download a square PNG card. Public social previews use a smaller photo rendition. |
 | Accounts | Register, sign in, reset a password and choose a unique username. Administrators have a moderation view. |
 
-Only approved bins appear in public details, leaderboards, sharing previews and the public photo endpoint. Pending or rejected uploads are visible only in the appropriate owner/admin flows. This is an active beta: check [roadmap.md](roadmap.md) for implementation notes and verification still outstanding. A world map and location extraction have been discussed as possible future work; they are not current features.
+Only approved bins appear in public details, leaderboards, sharing previews and the public photo endpoint. Pending or rejected uploads are visible only in the appropriate owner/admin flows. This is an active beta: check [roadmap.md](roadmap.md) for implementation notes and verification still outstanding.
 
 ## Tech stack
 
@@ -85,7 +86,15 @@ roadmap.md                Development notes and verification status
 AGENTS.md                 Repository-specific development guidance
 ```
 
-Key public routes are `/` (Discover), `/binboard` and `/bin/$id`. Account flows include `/auth` and `/reset-password`; upload, personal bins and moderation live under the route group in `src/routes/_authenticated/`. The generated `src/routeTree.gen.ts` is maintained by the router and should not be edited manually.
+Key public routes are `/` (Discover), `/map`, `/binboard` and `/bin/$id`. Account flows include `/auth` and `/reset-password`; upload, personal bins and moderation live under the route group in `src/routes/_authenticated/`. The generated `src/routeTree.gen.ts` is maintained by the router and should not be edited manually.
+
+## World map
+
+The dev and build scripts run `scripts/prepare-map.mjs` to split the [GeoNames](https://www.geonames.org/) data in [cities.json](https://github.com/lutangar/cities.json) by country and round coordinates to two decimals ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The map loads only the needed country files. The globe uses self-hosted [Natural Earth](https://www.naturalearthdata.com/) boundaries via world-atlas. There is no map API key, photo location extraction or device location request.
+
+The map uses an anonymous, approval-filtered read. It matches submitted town and country names in the browser and keeps uncertain matches off the globe. Public landmark and spelling exceptions live in `src/lib/map-places.ts`. New approvals and future corrections to the same fields appear on the next map load. No coordinates are written back to the database.
+
+An empty isolated test build shows labelled sample pins. The production map has no sample fallback. Test with an approved test bin for the full profile and return journey.
 
 ## Data and access model
 

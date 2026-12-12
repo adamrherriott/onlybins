@@ -216,6 +216,10 @@ function Upload() {
           {text("title", "Bin name", true)}
           {text("city", "City")}
           {text("country", "Country")}
+          <p className="field full text-sm text-muted-foreground">
+            Use a town or city and country so we can show an approximate pin on the world map.
+            Leave out private addresses.
+          </p>
           <label className="field full">
             Category
             <select

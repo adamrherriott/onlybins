@@ -33,7 +33,7 @@ import {
   useModerationJobs,
 } from "@/hooks/use-moderation";
 
-type BinSearch = { moderation?: z.infer<typeof moderationBinTab> };
+type BinSearch = { moderation?: z.infer<typeof moderationBinTab> | undefined; from?: "map" };
 
 const publicBinQuery = (id: string) =>
   queryOptions({
@@ -43,7 +43,8 @@ const publicBinQuery = (id: string) =>
   });
 export const Route = createFileRoute("/bin/$id")({
   validateSearch: (search: Record<string, unknown>): BinSearch => ({
-    moderation: moderationBinTab.safeParse(search.moderation).data,
+    moderation: moderationBinTab.safeParse(search["moderation"]).data,
+    ...(search["from"] === "map" ? { from: "map" } : {}),
   }),
   loader: ({ params, context }) =>
     context.queryClient.fetchQuery(publicBinQuery(params.id)),
@@ -71,7 +72,7 @@ export const Route = createFileRoute("/bin/$id")({
 function BinDetail() {
   const { id } = Route.useParams();
   const { user, ready, isAdmin } = useAuth();
-  const { moderation } = Route.useSearch();
+  const { moderation, from } = Route.useSearch();
   const moderationTab = user && isAdmin ? moderation : undefined;
   const publicQuery = useSuspenseQuery(publicBinQuery(id));
   // Preserve the existing owner/admin view of hidden submissions without exposing them to public loaders or metadata.
@@ -120,6 +121,8 @@ function BinDetail() {
             <Link to="/moderation" search={{ tab: moderationTab }}>
               Back to moderation
             </Link>
+          ) : from === "map" ? (
+            <Link to="/map">Back to map</Link>
           ) : (
             <Link to="/">Back to Discover</Link>
           )}
@@ -132,6 +135,10 @@ function BinDetail() {
         {moderationTab ? (
           <Link to="/moderation" search={{ tab: moderationTab }}>
             <ArrowLeft /> Back to moderation
+          </Link>
+        ) : from === "map" ? (
+          <Link to="/map" search={{ bin: id }}>
+            <ArrowLeft /> Back to map
           </Link>
         ) : (
           <Link to="/">
