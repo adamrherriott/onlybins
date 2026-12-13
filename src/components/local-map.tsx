@@ -62,6 +62,7 @@ export default function LocalMap({
   const [revision, retry] = useState(0);
   const [drag, setDrag] = useState<Point | null>(null);
   const dragStart = useRef<Point | null>(null);
+  const markerPress = useRef<Point | null>(null);
   const picker = useRef(onPick);
   picker.current = onPick;
   const exit = useRef(onGlobe);
@@ -280,10 +281,21 @@ export default function LocalMap({
           items.length > 1 ? label + " · " + items.length + " bins in group, show next" : label
         }
         title={label}
-        onClick={() => {
-          if (catalogue && next) catalogue.select(next);
+        onClick={(e) => {
+          if (!catalogue || !next) return;
+          // A pin moves with a pan, so the browser can still click it on release.
+          // Keep keyboard activation and the same tap tolerance as the globe.
+          const start = markerPress.current;
+          markerPress.current = null;
+          if (e.detail && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) >= 6)
+            return;
+          catalogue.select(next);
         }}
         onPointerDown={(e) => {
+          if (catalogue) {
+            markerPress.current = [e.clientX, e.clientY];
+            return;
+          }
           if (!onPick || e.button !== 0 || failed || loading) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           dragStart.current = [e.clientX - x, e.clientY - y];
