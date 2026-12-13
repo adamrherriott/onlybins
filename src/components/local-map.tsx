@@ -195,9 +195,9 @@ export default function LocalMap({ place, pin, onPick, catalogue, initialView, o
         if (!point) continue;
         const [x, y] = point as Point;
         if (x < -40 || y < -40 || x > size[0]! + 40 || y > size[1]! + 45) continue;
-        const other = grouped.find(
-          (p) => p.approximate === item.approximate && Math.hypot(p.x - x, p.y - y) < 42,
-        );
+        // A photo pin and town badge can occupy the same screen space.
+        // Keep both reachable by tapping the group, whatever their precision.
+        const other = grouped.find((p) => Math.hypot(p.x - x, p.y - y) < 42);
         if (other) other.items.push(...item.items);
         else
           grouped.push({
@@ -240,8 +240,11 @@ export default function LocalMap({ place, pin, onPick, catalogue, initialView, o
   const markers = marks.map(({ items, active, x, y, approximate }) => {
     const bin = items[0]?.bin;
     const next = items[active && items.length > 1 ? 1 : 0];
-    const townName = items[0]?.place.name ?? place?.name;
-    const label = approximate ? townName + " · Town only" : (bin?.title ?? "Drag the bin pin");
+    const town = items[0]?.place;
+    const nearby = approximate && active ? items.filter((item) => item.place !== town).length : 0;
+    const count = items.length - nearby;
+    const caption = nearby ? "+" + nearby + " nearby" : "Town only";
+    const label = approximate ? town?.name + " · " + caption : (bin?.title ?? "Drag the bin pin");
     return (
       <button
         key={bin?.id ?? "edit"}
@@ -253,7 +256,9 @@ export default function LocalMap({ place, pin, onPick, catalogue, initialView, o
           (onPick ? " draggable" : "")
         }
         style={{ left: drag?.[0] ?? x, top: drag?.[1] ?? y }}
-        aria-label={items.length > 1 ? label + " · " + items.length + " bins, show next" : label}
+        aria-label={
+          items.length > 1 ? label + " · " + items.length + " bins in group, show next" : label
+        }
         title={label}
         onClick={() => {
           if (catalogue && next) catalogue.select(next);
@@ -273,8 +278,8 @@ export default function LocalMap({ place, pin, onPick, catalogue, initialView, o
         {approximate ? (
           active ? (
             <>
-              <span>{townName}</span>
-              <small>Town only</small>
+              <span>{town?.name}</span>
+              <small>{caption}</small>
             </>
           ) : (
             <span>{items.length}</span>
@@ -287,7 +292,7 @@ export default function LocalMap({ place, pin, onPick, catalogue, initialView, o
             {active && !onPick && <Heart className="pin-heart" size={18} fill="currentColor" />}
           </>
         )}
-        {items.length > 1 && (!approximate || active) && <b>{items.length}</b>}
+        {items.length > 1 && (!approximate || active) && <b>{count}</b>}
       </button>
     );
   });
