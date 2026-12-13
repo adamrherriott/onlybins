@@ -9,7 +9,7 @@ const QUEUE_SIZE = 40;
 
 export const getVotingQueue = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ seed: z.string().uuid() }).strict().optional().parse(input),
   )
   .handler(async ({ context, data }) => {
@@ -55,7 +55,7 @@ export const getVotingQueue = createServerFn({ method: "POST" })
 
 export const submitVote = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ binId: z.string().uuid(), decision: z.enum(["love", "pass"]) })
       .strict()

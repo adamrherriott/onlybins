@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import {
   AVATAR_REFRESH_MS,
   avatarInitials,
-  avatarPathForUser,
+  parseAvatarPath,
   avatarSignedUrl,
 } from '@/lib/avatars';
 import './profile-avatar.css';
@@ -14,16 +14,17 @@ type Props = { username: string; path?: string | null; large?: boolean };
 
 export function ProfileAvatar({ username, path, large = false }: Props) {
   const { user } = useAuth();
-  const safePath = avatarPathForUser(path);
+  const avatar = parseAvatarPath(path);
+  const safePath = avatar?.path ?? null;
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [failedPublicPath, setFailedPublicPath] = useState<string | null>(null);
-  const publicUrl = safePath && !large && safePath !== failedPublicPath
-    ? `/api/public/avatar/${encodeURIComponent(safePath.split('/')[0])}?v=${encodeURIComponent(safePath.split('/')[1])}`
+  const publicUrl = avatar && !large && avatar.path !== failedPublicPath
+    ? `/api/public/avatar/${encodeURIComponent(avatar.owner)}?v=${encodeURIComponent(avatar.filename)}`
     : undefined;
   const photo = useQuery({
     queryKey: ['avatar-photo', user?.id ?? 'public', safePath],
     enabled: !!safePath && !publicUrl,
-    queryFn: () => avatarSignedUrl(supabase, safePath!),
+    queryFn: () => safePath ? avatarSignedUrl(supabase, safePath) : null,
     staleTime: AVATAR_REFRESH_MS,
     gcTime: AVATAR_REFRESH_MS * 2,
     refetchInterval: AVATAR_REFRESH_MS,

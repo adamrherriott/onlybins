@@ -14,7 +14,7 @@ export const getPushPublicKey = createServerFn({ method: "GET" }).handler(
 
 export const sendPush = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         title: z.string().trim().min(1).max(80),

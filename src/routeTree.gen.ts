@@ -15,6 +15,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BinboardRouteImport } from './routes/binboard'
 import { Route as BinfluencersRouteImport } from './routes/binfluencers'
+import { Route as MapRouteImport } from './routes/map'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -55,6 +56,11 @@ const BinboardRoute = BinboardRouteImport.update({
 const BinfluencersRoute = BinfluencersRouteImport.update({
   id: '/binfluencers',
   path: '/binfluencers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MapRoute = MapRouteImport.update({
+  id: '/map',
+  path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
   '/binfluencers': typeof BinfluencersRoute
+  '/map': typeof MapRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
   '/binfluencers': typeof BinfluencersRoute
+  '/map': typeof MapRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/binboard': typeof BinboardRoute
   '/binfluencers': typeof BinfluencersRoute
+  '/map': typeof MapRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/binboard'
     | '/binfluencers'
+    | '/map'
     | '/privacy'
     | '/reset-password'
     | '/sitemap.xml'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/binboard'
     | '/binfluencers'
+    | '/map'
     | '/privacy'
     | '/reset-password'
     | '/sitemap.xml'
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/binboard'
     | '/binfluencers'
+    | '/map'
     | '/privacy'
     | '/reset-password'
     | '/sitemap.xml'
@@ -245,6 +257,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BinboardRoute: typeof BinboardRoute
   BinfluencersRoute: typeof BinfluencersRoute
+  MapRoute: typeof MapRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -297,6 +310,13 @@ declare module '@tanstack/react-router' {
       path: '/binfluencers'
       fullPath: '/binfluencers'
       preLoaderRoute: typeof BinfluencersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/map': {
+      id: '/map'
+      path: '/map'
+      fullPath: '/map'
+      preLoaderRoute: typeof MapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -410,6 +430,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BinboardRoute: BinboardRoute,
   BinfluencersRoute: BinfluencersRoute,
+  MapRoute: MapRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

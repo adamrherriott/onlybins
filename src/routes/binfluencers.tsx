@@ -69,7 +69,7 @@ function Binfluencers() {
             <li key={person.username} className={`binfluencer-row${sort === 'lover' ? ' binfluencer-row--lover' : ''}`}>
               <span className="rank-number" aria-label={'Rank ' + person.rank}>{person.rank}</span>
               <div className="binfluencer-user">
-                <ProfileAvatar username={person.username} path={person.avatarPath} />
+                <ProfileAvatar username={person.username} path={person.avatarPath ?? null} />
                 <span className="binfluencer-username">@{person.username}</span>
               </div>
               {sort === 'shared' ? (

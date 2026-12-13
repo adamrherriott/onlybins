@@ -5,7 +5,7 @@ import { avatarPathForUser, MAX_AVATAR_BYTES, removeAvatar, replaceAvatar } from
 
 export const changeAvatar = createServerFn({ method: 'POST' })
   .middleware([attachVotingAuth, requireSupabaseAuth])
-  .inputValidator((input: unknown) => {
+  .validator((input: unknown) => {
     if (!(input instanceof FormData)) throw new Error('Invalid profile photo request.');
     return input;
   })

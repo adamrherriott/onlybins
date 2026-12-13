@@ -9,28 +9,45 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { fileURLToPath } from "node:url";
+import type { ConfigEnv } from "vite";
 
 const ciBranch = process.env["WORKERS_CI_BRANCH"];
 const forceIsolated = process.env["ONLYBINS_ISOLATED_TEST"] === "1";
 if (ciBranch === "main" && forceIsolated) {
-  throw new Error(
-    "Refusing to build an isolated test client for the production branch.",
-  );
+  throw new Error("Refusing to build an isolated test client for the production branch.");
 }
 const isolatedTest = forceIsolated || (!!ciBranch && ciBranch !== "main");
 
-export default defineConfig({
+const appConfig = defineConfig({
+  plugins: [
+    {
+      name: "onlybins-nitro-code-splitting",
+      apply: "build",
+      configEnvironment(name, config) {
+        if (name !== "nitro") return;
+        // The Cloudflare preset still supplies Rollup's old flag alongside
+        // Rolldown's splitting rules. Keep those rules and their chunk groups.
+        const output = config.build?.rolldownOptions?.output;
+        if (
+          output &&
+          !Array.isArray(output) &&
+          output.codeSplitting &&
+          output.inlineDynamicImports === false
+        ) {
+          delete output.inlineDynamicImports;
+        }
+      },
+    },
+  ],
   vite: {
     resolve: {
+      tsconfigPaths: true,
       alias: isolatedTest
         ? [
             {
               find: /^@\/integrations\/supabase\/client$/,
               replacement: fileURLToPath(
-                new URL(
-                  "./src/lib/isolated-supabase-client.ts",
-                  import.meta.url,
-                ),
+                new URL("./src/lib/isolated-supabase-client.ts", import.meta.url),
               ),
             },
           ]
@@ -48,3 +65,15 @@ export default defineConfig({
     server: { entry: "server" },
   },
 });
+
+export default async function onlyBinsConfig(env: ConfigEnv) {
+  const config = await appConfig(env);
+  // The shared preset still adds its own resolver. Use Vite's native resolver
+  // once, retaining the explicit test-client alias above.
+  if (config.plugins) {
+    config.plugins = config.plugins.filter(
+      (plugin) => !plugin || !("name" in plugin) || plugin.name !== "vite-tsconfig-paths",
+    );
+  }
+  return config;
+}

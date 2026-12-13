@@ -1,0 +1,185 @@
+.location-editor {
+  --map-edge: 16px;
+  width: min(520px, calc(100% - 22px));
+  max-height: 94dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--card);
+  border-radius: 22px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: clamp(16px, 4vw, 24px);
+}
+.location-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+}
+.location-fields .field :is(select, input) {
+  height: 44px;
+  font-size: 16px;
+  padding: 7px 10px;
+  text-overflow: ellipsis;
+}
+.town-options {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 5;
+  width: min(84vw, 300px);
+  max-height: 170px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow-photo);
+}
+.town-options button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 9px 12px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  outline-offset: -3px;
+}
+.town-options button:is(:hover, :focus-visible) {
+  background: var(--accent);
+}
+.town-options svg {
+  flex-shrink: 0;
+}
+.location-editor .globe-stage,
+.location-placeholder {
+  height: clamp(192px, 29svh, 265px);
+  width: 100%;
+}
+.location-placeholder {
+  display: grid;
+  place-items: center;
+  border-radius: var(--map-edge);
+  background: var(--muted);
+  font-size: 14px;
+}
+.location-editor .globe-tools {
+  bottom: 10px;
+  right: 10px;
+}
+.location-editor .globe-tools button {
+  height: 38px;
+  width: 38px;
+}
+.location-editor .globe-hint {
+  left: 10px;
+  bottom: 10px;
+  padding: 5px 10px;
+}
+.location-editor .globe-pin {
+  cursor: grab;
+}
+.location-editor .globe-pin:active {
+  cursor: grabbing;
+}
+.location-notice {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent);
+  font-size: 13px;
+}
+.location-editor small {
+  font-size: 11px;
+}
+@media (max-width: 479px) {
+  .location-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .location-fields .field {
+    gap: 4px;
+  }
+  .location-editor {
+    gap: 8px;
+  }
+}
+
+.location-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.location-detail > div {
+  flex: 1;
+  min-width: 128px;
+  overflow-wrap: anywhere;
+}
+.location-detail p + p {
+  color: #785774;
+  font-size: 12px;
+}
+.location-detail button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 13px;
+  min-height: 40px;
+  border-radius: 99px;
+  background: #ffe0ea;
+  color: #78113e;
+  font: 500 15px var(--font-display);
+  cursor: pointer;
+}
+.location-detail button:hover {
+  background: #ffc9dc;
+}
+
+.location-editor.upload-map {
+  width: min(620px, calc(100vw - 20px));
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+.location-editor.upload-map .local-map,
+.location-editor.upload-map .location-placeholder {
+  height: clamp(245px, 45dvh, 460px);
+}
+.upload-map-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.upload-map-tools button {
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: 99px;
+}
+.upload-map-tools button:first-child {
+  background: #ffe0ea;
+  color: #78113e;
+  border-color: transparent;
+  box-shadow: none;
+}
+.upload-map .location-detail {
+  min-height: 56px;
+}
+@media (max-width: 410px) {
+  .upload-map .location-detail {
+    min-height: 76px;
+  }
+  .upload-map-tools button {
+    font-size: 13px;
+    padding-inline: 9px;
+    gap: 5px;
+  }
+}
+@media (max-height: 715px) {
+  .location-editor.upload-map .local-map,
+  .location-editor.upload-map .location-placeholder {
+    height: max(222px, 38dvh);
+  }
+}

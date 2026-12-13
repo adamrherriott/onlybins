@@ -26,6 +26,38 @@ export function LegalDocumentPage({ document }: { document: "terms" | "privacy" 
         </button>
       </p>
       {document === "privacy" && (
+        <section className="legal-copy" id="map-locations" aria-labelledby="map-locations-title">
+          <h2 id="map-locations-title">Privacy Notice update · Bin locations</h2>
+          <p>
+            <time dateTime="2026-12-13">13 December 2026</time>
+          </p>
+          <p>
+            Anyone can see the town, country and any pin you submit once a moderator approves your
+            bin. Only pin public places. You can choose <strong>Use town only</strong> before
+            uploading or change the location later in <strong>My Bins</strong>. Admins can also
+            correct locations. We keep the location with the upload until you change it or the
+            upload is removed.
+          </p>
+          <p>
+            When you choose a photo, your browser checks it for GPS data and suggests a pin within
+            100 metres of the recorded position where possible. Check the pin before submitting. You
+            can move it or remove it. Your browser removes embedded location data from the uploaded
+            photo and sends the selected location separately.
+          </p>
+          <p>
+            The upload map may start near the approximate area Cloudflare supplies from your
+            internet connection. If you choose <strong>Use my location</strong> and allow access,
+            your browser uses your device’s position to centre the map. Neither option places a pin
+            automatically. You can move the map without granting permission.
+          </p>
+          <p>
+            Your browser requests local map tiles from OpenStreetMap. These requests reveal your IP
+            address and the area you’re viewing to the OpenStreetMap Foundation. See its{" "}
+            <a href="https://osmfoundation.org/wiki/Privacy_Policy">privacy policy</a>.
+          </p>
+        </section>
+      )}
+      {document === "privacy" && (
         <section className="legal-copy" id="image-storage" aria-labelledby="image-storage-title">
           <h2 id="image-storage-title">Privacy Notice update · Image storage</h2>
           <p>

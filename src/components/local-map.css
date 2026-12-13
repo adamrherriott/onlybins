@@ -1,0 +1,168 @@
+.local-map {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--map-edge);
+  background: #fff1f4;
+  border: 1px solid #f6d6e1;
+  color: #340e31;
+}
+.local-surface {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.local-surface:active {
+  cursor: grabbing;
+}
+.local-surface:focus-visible {
+  outline: 3px solid #f52661;
+  outline-offset: -3px;
+}
+.local-credit {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: #fffffff2;
+  padding: 3px 10px;
+  border-radius: 10px 0 0;
+  color: #552a49;
+  font: 500 11px/1.25 var(--font-sans);
+  text-decoration: underline;
+  z-index: 3;
+}
+.local-marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -98%);
+  color: white;
+  cursor: pointer;
+  touch-action: none;
+  z-index: 1;
+}
+.local-marker.active {
+  z-index: 2;
+  transform: translate(-50%, -105%);
+}
+.local-marker.active .pin-bin {
+  width: 40px;
+  height: 40px;
+  background: #431132;
+}
+.local-marker.draggable {
+  cursor: grab;
+}
+.local-marker.draggable:active {
+  cursor: grabbing;
+}
+.local-marker.draggable .pin-bin {
+  background: #f52661;
+}
+.local-marker b {
+  position: absolute;
+  top: 0;
+  left: -6px;
+  padding: 4px;
+  min-width: 23px;
+  border-radius: 99px;
+  background: #eb1958;
+  border: 2px solid white;
+  color: white;
+  font: 600 13px/1 var(--font-display);
+}
+.local-marker.town {
+  background: #fffbfcef;
+  color: #451836;
+  font: 600 18px/1.13 var(--font-display);
+  width: max-content;
+  max-width: 160px;
+  height: auto;
+  padding: 8px 16px;
+  border-radius: 18px;
+  box-shadow: 0 3px 12px #5513291f;
+  border: 2px dashed #e4608a;
+  transform: translate(-50%, -50%);
+  overflow-wrap: anywhere;
+  touch-action: auto;
+}
+.local-marker.town small {
+  font: 500 12px/1.5 var(--font-sans);
+  color: #84566f;
+}
+.local-marker.town b {
+  left: -10px;
+  top: -9px;
+}
+.local-marker.town:not(.active) {
+  min-width: 38px;
+  height: 38px;
+  border-radius: 99px;
+  padding: 0 8px;
+  font-size: 16px;
+  z-index: 0;
+}
+.local-marker.town:not(.active):hover {
+  background: #ffe2ed;
+}
+.local-marker:hover .pin-bin,
+.local-marker:focus-visible .pin-bin {
+  scale: 1.08;
+}
+.local-status {
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px #62153715;
+  padding: 8px 14px;
+  font-size: 14px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  max-width: 90%;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+.local-status button {
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pin-centre {
+  left: 8px;
+  top: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.pin-centre:disabled {
+  opacity: 0.5;
+}
+.location-editor .local-map {
+  height: clamp(225px, 34svh, 330px);
+}
+.location-editor .local-map .globe-tools {
+  bottom: 26px;
+}
+@media (max-width: 799px) {
+  .bin-atlas .local-map {
+    height: clamp(320px, min(106vw, 53svh), 495px);
+  }
+  .bin-atlas .local-map .globe-tools {
+    bottom: 22px;
+  }
+}
+
+.map-aim {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: #6d1645;
+  opacity: 0.68;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}

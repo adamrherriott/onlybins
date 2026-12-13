@@ -13,12 +13,12 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { InstalledPushPrompt } from "@/components/communication-preferences";
-import { AppShell } from '@/components/onlybins';
-import { AuthProvider } from '@/hooks/use-auth';
-import { Toaster } from '@/components/ui/sonner';
-import { Button } from '@/components/ui/button';
-import { isChunkLoadError, recoverStaleChunk } from '@/lib/chunk-recovery';
-import { HOME_TITLE, SITE_DESCRIPTION } from '@/lib/seo';
+import { AppShell } from "@/components/onlybins";
+import { AuthProvider } from "@/components/auth-provider";
+import { Toaster } from "@/components/ui/sonner";
+import { Button } from "@/components/ui/button";
+import { isChunkLoadError, recoverStaleChunk } from "@/lib/chunk-recovery";
+import { HOME_TITLE, SITE_DESCRIPTION } from "@/lib/seo";
 
 function NotFoundComponent() {
   return (
@@ -76,9 +76,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             Try again
           </Button>
-          <Button asChild variant="outline"><a href="/">
-            Go home
-          </a></Button>
+          <Button asChild variant="outline">
+            <a href="/">Go home</a>
+          </Button>
         </div>
       </div>
     </div>
@@ -102,7 +102,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@400;500;600;700&display=swap' },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@400;500;600;700&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -140,7 +143,13 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AuthProvider><AppShell><Outlet /><InstalledPushPrompt /></AppShell><Toaster /></AuthProvider>
+      <AuthProvider>
+        <AppShell>
+          <Outlet />
+          <InstalledPushPrompt />
+        </AppShell>
+        <Toaster />
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

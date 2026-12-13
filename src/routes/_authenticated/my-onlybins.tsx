@@ -2,25 +2,26 @@ import { CommunicationPreferences } from "@/components/communication-preferences
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { LegalLinks } from "@/components/legal-links";
 import { requireCurrentAgreement } from "@/lib/account-legal";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  ErrorState,
-  Loading,
-  PageHeading,
-  StatusPill,
-} from "@/components/onlybins";
+import { ErrorState, Loading, PageHeading, StatusPill } from "@/components/onlybins";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, type Profile } from "@/hooks/use-auth";
-import { listOwn } from "@/lib/bins-api";
+import { MapPin, MapPinOff } from "lucide-react";
+import { readPin } from "@/lib/map-pins";
+import { canEditLocation } from "@/lib/bin-location";
+import { updateBinLocation } from "@/lib/bin-location.functions";
+import { listOwn, type BinView } from "@/lib/bins-api";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { deleteOwnBin } from "@/lib/bin-media.functions";
 import { prepareAvatarImage } from "@/lib/avatars";
 import { changeAvatar } from "@/lib/avatar-media.functions";
+
+const LocationEditor = lazy(() => import("@/components/location-editor"));
 
 type AccountSection = "bins" | "communications";
 
@@ -68,8 +69,7 @@ function MineAccount({
 
   const photo = useMutation({
     mutationFn: async (action: PhotoAction) => {
-      if (!userId || !profile)
-        throw new Error("Wait for your profile to load, then try again.");
+      if (!userId || !profile) throw new Error("Wait for your profile to load, then try again.");
       setPhotoMsg("");
       const data = new FormData();
       data.set("action", action.kind);
@@ -86,11 +86,7 @@ function MineAccount({
       );
       void qc.invalidateQueries({ queryKey: ["profile", userId] });
       void qc.invalidateQueries({ queryKey: ["binfluencers"] });
-      setPhotoMsg(
-        action.kind === "remove"
-          ? "Profile picture removed."
-          : "Profile picture saved.",
-      );
+      setPhotoMsg(action.kind === "remove" ? "Profile picture removed." : "Profile picture saved.");
     },
     onError: (error) =>
       setPhotoMsg(
@@ -102,8 +98,7 @@ function MineAccount({
 
   const saveProfile = useMutation({
     mutationFn: async () => {
-      if (!userId || !profile)
-        throw new Error("Your profile is still loading.");
+      if (!userId || !profile) throw new Error("Your profile is still loading.");
       const { error } = await supabase
         .from("profiles")
         .update({
@@ -191,17 +186,12 @@ function MineAccount({
                   Help keep OnlyBins rolling <span aria-hidden="true">🗑️</span>
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  OnlyBins is free and always will be. The servers, unfortunately,
-                  haven’t agreed to that arrangement. If you enjoy the app, a small
-                  tip helps cover the running costs.
+                  OnlyBins is free and always will be. The servers, unfortunately, haven’t agreed to
+                  that arrangement. If you enjoy the app, a small tip helps cover the running costs.
                 </p>
               </div>
               <Button asChild variant="outline" className="shrink-0">
-                <a
-                  href="https://ko-fi.com/onlybins"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <a href="https://ko-fi.com/onlybins" target="_blank" rel="noopener noreferrer">
                   Buy us some bin bags
                   <span className="sr-only"> (opens Ko-fi in a new tab)</span>
                 </a>
@@ -215,14 +205,14 @@ function MineAccount({
           >
             <ProfileAvatar
               username={profile?.username ?? ""}
-              path={profile?.avatar_url}
+              path={profile?.avatar_url ?? null}
               large
             />
             <div className="profile-photo-details">
               <h2 id="profile-photo-title">Profile picture</h2>
               <p id="profile-photo-help">
-                JPG, PNG or WebP, up to 10 MB. We crop the centre to a square. Your
-                picture can appear beside your username on Binfluencers.
+                JPG, PNG or WebP, up to 10 MB. We crop the centre to a square. Your picture can
+                appear beside your username on Binfluencers.
               </p>
               <input
                 ref={photoInput}
@@ -312,17 +302,33 @@ function MineAccount({
                 disabled={emailChange.isPending}
               />
             </label>
-            <Button type="submit" disabled={!email || emailChange.isPending || !newEmail.trim() || newEmail.trim().toLowerCase() === email.toLowerCase()}>
+            <Button
+              type="submit"
+              disabled={
+                !email ||
+                emailChange.isPending ||
+                !newEmail.trim() ||
+                newEmail.trim().toLowerCase() === email.toLowerCase()
+              }
+            >
               {emailChange.isPending ? "Sending…" : "Change email address"}
             </Button>
             <p role="status" className="text-sm">
               {emailChange.isError && friendlyError(emailChange.error)}
-              {emailChange.isSuccess && "Follow the confirmation emails we send to complete your email change. Check both inboxes."}
+              {emailChange.isSuccess &&
+                "Follow the confirmation emails we send to complete your email change. Check both inboxes."}
             </p>
           </form>
           <section className="space-y-3" aria-labelledby="password-title">
-            <h2 id="password-title" className="text-xl font-semibold">Password</h2>
-            <Button type="button" variant="outline" disabled={!email || passwordReset.isPending} onClick={() => passwordReset.mutate()}>
+            <h2 id="password-title" className="text-xl font-semibold">
+              Password
+            </h2>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!email || passwordReset.isPending}
+              onClick={() => passwordReset.mutate()}
+            >
               {passwordReset.isPending ? "Sending…" : "Send password reset link"}
             </Button>
             <p role="status" className="text-sm">
@@ -341,10 +347,31 @@ function MineAccount({
 
 function MyBins({ userId }: { userId: string }) {
   const qc = useQueryClient();
+  const router = useRouter();
+  const [editing, setEditing] = useState<BinView | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const bins = useQuery({
     queryKey: ["own-bins", userId],
     queryFn: () => listOwn(userId),
+  });
+  const eligible = (bins.data ?? []).filter(
+    (bin) => bin.owner_id === userId && canEditLocation(bin.moderation_status),
+  );
+  const mapped = useQuery({
+    queryKey: [
+      "own-map-pins",
+      userId,
+      eligible.map(({ id, city, country }) => [id, city, country]),
+    ],
+    enabled: eligible.length > 0,
+    staleTime: Infinity,
+    retry: 1,
+    queryFn: async () => {
+      const { locateBins } = await import("@/lib/map-places");
+      const { places } = await locateBins(eligible);
+      return places.flatMap((place) => place.bins.map((bin) => bin.id));
+    },
   });
   const remove = useMutation({
     mutationFn: (bin: { id: string }) => deleteOwnBin({ data: bin.id }),
@@ -356,15 +383,21 @@ function MyBins({ userId }: { userId: string }) {
       void qc.invalidateQueries({ queryKey: ["discover-voting"] });
       void qc.invalidateQueries({ queryKey: ["binboard"] });
       void qc.invalidateQueries({ queryKey: ["binfluencers"] });
+      void router.invalidate();
     },
   });
 
   return (
     <section aria-labelledby="my-bins-title" className="space-y-4">
-      <h2 id="my-bins-title" className="text-2xl">My Bins</h2>
+      <h2 id="my-bins-title" className="text-2xl">
+        My Bins
+      </h2>
       <p role="status" className="text-sm">
         {remove.isError && friendlyError(remove.error)}
-        {remove.isSuccess && (remove.data ? "Bin deleted." : "Bin deleted. The photo could not be removed from storage.")}
+        {remove.isSuccess &&
+          (remove.data
+            ? "Bin deleted."
+            : "Bin deleted. The photo could not be removed from storage.")}
       </p>
       {bins.isPending ? (
         <Loading />
@@ -384,31 +417,81 @@ function MyBins({ userId }: { userId: string }) {
               <Card className="h-full overflow-hidden">
                 <Link to="/bin/$id" params={{ id: bin.id }} className="block">
                   {bin.imageUrl && (
-                    <img src={bin.imageUrl} alt="" loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover" />
+                    <img
+                      src={bin.imageUrl}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[4/3] w-full bg-muted object-cover"
+                    />
                   )}
                   <h3 className="break-words px-4 pt-4 text-lg font-semibold">{bin.title}</h3>
                 </Link>
                 <div className="space-y-3 px-4 pb-4">
                   <p className="text-sm text-muted-foreground">
                     {bin.city}, {bin.country} · {categoryLabel(bin.category)}
+                    {readPin(bin) && " · Pinned"}
                   </p>
                   <StatusPill status={bin.moderation_status} />
+                  {mapped.data &&
+                    canEditLocation(bin.moderation_status) &&
+                    !mapped.data.includes(bin.id) && (
+                      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <MapPinOff size={15} /> No map pin yet
+                      </p>
+                    )}
+                  {savedId === bin.id && (
+                    <p className="text-sm font-medium" role="status">
+                      Location saved.
+                    </p>
+                  )}
                   {selected === bin.id ? (
                     <div className="space-y-2">
                       <p className="text-sm">Delete this bin permanently?</p>
                       <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" disabled={remove.isPending} onClick={() => setSelected(null)}>Cancel</Button>
-                        <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(bin)}>
+                        <Button
+                          variant="outline"
+                          disabled={remove.isPending}
+                          onClick={() => setSelected(null)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          disabled={remove.isPending}
+                          onClick={() => remove.mutate(bin)}
+                        >
                           {remove.isPending ? "Deleting…" : "Delete bin"}
                         </Button>
                       </div>
                     </div>
                   ) : (
-                    <div>
-                      <Button variant="outline" disabled={remove.isPending} aria-label={`Delete ${bin.title}`} onClick={() => {
-                        remove.reset();
-                        setSelected(bin.id);
-                      }}>Delete</Button>
+                    <div className="flex flex-wrap gap-2">
+                      {bin.owner_id === userId && canEditLocation(bin.moderation_status) && (
+                        <Button
+                          variant="outline"
+                          disabled={remove.isPending}
+                          aria-label={`Edit location for ${bin.title}`}
+                          onClick={() => {
+                            remove.reset();
+                            setSelected(null);
+                            setSavedId(null);
+                            setEditing(bin);
+                          }}
+                        >
+                          <MapPin /> Edit location
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        disabled={remove.isPending}
+                        aria-label={`Delete ${bin.title}`}
+                        onClick={() => {
+                          remove.reset();
+                          setSelected(bin.id);
+                        }}
+                      >
+                        Delete
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -416,6 +499,25 @@ function MyBins({ userId }: { userId: string }) {
             </li>
           ))}
         </ul>
+      )}
+      {editing && canEditLocation(editing.moderation_status) && (
+        <Suspense fallback={<Loading label="Opening location editor…" />}>
+          <LocationEditor
+            title={editing.title}
+            initial={{ ...editing, pin: readPin(editing) }}
+            mode={editing.moderation_status}
+            onClose={() => setEditing(null)}
+            onSave={async (location) => {
+              await updateBinLocation({
+                data: { ...location, id: editing.id, updatedAt: editing.updated_at },
+              });
+              setSavedId(editing.id);
+              // Approval and public visibility can change, including the photo URL.
+              void qc.invalidateQueries();
+              void router.invalidate();
+            }}
+          />
+        </Suspense>
       )}
     </section>
   );

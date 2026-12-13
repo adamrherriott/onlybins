@@ -1,0 +1,551 @@
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  Search,
+  Heart,
+  Earth,
+  Map as StreetMap,
+  Trash2,
+  X,
+} from "lucide-react";
+import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
+import { BinGlobe } from "@/components/bin-globe";
+import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { getMapBins, getPublicPreviewMap, getMapBin } from "@/lib/bin-map.functions";
+import { locateBins, normalisePlace, type MapBin, type Place } from "@/lib/map-places";
+import type { Camera } from "@/lib/globe";
+import "@/components/bin-globe.css";
+
+const LocalMap = lazy(() => import("@/components/local-map"));
+const isolated = import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true";
+
+type MapSearch = { bin?: string; source?: "live"; view?: "local" };
+export const Route = createFileRoute("/map")({
+  validateSearch: (search): MapSearch => ({
+    ...(search["view"] === "local" ? { view: "local" as const } : {}),
+    ...(typeof search["bin"] === "string" ? { bin: search["bin"] } : {}),
+    ...(isolated && search["source"] === "live" ? { source: "live" as const } : {}),
+  }),
+  loaderDeps: ({ search }) => ({ live: isolated && search.source === "live" }),
+  loader: ({ deps }) => (deps.live ? getPublicPreviewMap() : getMapBins()),
+  head: () =>
+    pageHead(
+      "World map",
+      "Spin the OnlyBins globe, explore bin photos by city and country and meet the bins our community has spotted around the world.",
+      { path: "/map" },
+    ),
+  pendingComponent: () => <Loading label="Finding bins around the world…" />,
+  errorComponent: MapError,
+  component: WorldMap,
+});
+
+function MapError({ error }: ErrorComponentProps) {
+  const router = useRouter();
+  return <ErrorState message={friendlyError(error)} onRetry={() => void router.invalidate()} />;
+}
+
+function WorldMap() {
+  const bins = Route.useLoaderData();
+  const { bin, source } = Route.useSearch();
+  const live = isolated && source === "live";
+  const sample = isolated && !live && !bins.length;
+  const locations = useQuery({
+    queryKey: ["map-places", live, sample, bins],
+    queryFn: async () => locateBins(sample ? (await import("@/lib/map-samples")).sampleBins : bins),
+    enabled: typeof window !== "undefined",
+    staleTime: Infinity,
+    retry: 1,
+  });
+  if (locations.isError)
+    return (
+      <ErrorState message="We couldn’t load the map." onRetry={() => void locations.refetch()} />
+    );
+  if (!locations.data) return <Loading label="Putting bins on the map…" />;
+  return (
+    <Explorer
+      key={live ? "live" : "test"}
+      atlas={locations.data}
+      initialBin={bin}
+      sample={sample}
+      live={live}
+    />
+  );
+}
+
+function countBins(n: number) {
+  return n + (n === 1 ? " bin" : " bins");
+}
+
+function Explorer({
+  atlas,
+  initialBin,
+  sample,
+  live,
+}: {
+  atlas: Awaited<ReturnType<typeof locateBins>>;
+  initialBin: string | undefined;
+  sample: boolean;
+  live: boolean;
+}) {
+  const { places, towns } = atlas;
+  const { view } = Route.useSearch();
+  const [{ local, entry }, setMap] = useState<{ local: boolean; entry?: Camera }>({
+    local: view === "local" && places.length > 0,
+  });
+  const [query, setQuery] = useState<string | null>(null);
+  const [keys, setKeys] = useState(() =>
+    places.filter((p) => p.bins.some((b) => b.id === initialBin)).map((p) => p.key),
+  );
+  const [binId, setBinId] = useState(initialBin);
+  const selected = useMemo(() => places.filter((p) => keys.includes(p.key)), [keys, places]);
+  const globe = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const search = normalisePlace(query ?? "");
+  const visible = useMemo(() => {
+    if (!search) return places;
+    return places.filter((p) =>
+      normalisePlace(
+        [p.name, p.country, ...p.bins.flatMap((b) => [b.city, b.country, b.title])].join(" "),
+      ).includes(search),
+    );
+  }, [search, places]);
+
+  // Start with a real photo while keeping the whole globe in view. Suggest
+  // different countries, falling back to nearby towns for a small collection.
+  const shortcuts = useMemo(() => {
+    const first = sample
+      ? places.find((p) => p.bins.some((b) => "image" in b && b.image))
+      : places.find((p) => p.key === "GB:london");
+    const picks = first ? [first] : [];
+    for (const p of places) {
+      if (!picks.some((other) => other.country === p.country)) picks.push(p);
+      if (picks.length === 3) break;
+    }
+    return [...picks, ...places.filter((p) => !picks.includes(p))].slice(0, 3);
+  }, [places, sample]);
+  const featured =
+    query !== null || selected.length > 1 ? undefined : (selected[0] ?? shortcuts[0]);
+  const current = featured?.bins.find((b) => b.id === binId) ?? featured?.bins[0];
+  const results = selected.length > 1 ? selected : visible;
+  const total = results.reduce((sum, p) => sum + p.bins.length, 0);
+  const countries = new Set(results.map((p) => p.country)).size;
+  const stats =
+    countBins(total) + " · " + countries + (countries === 1 ? " country" : " countries");
+
+  function select(next: Place[], id?: string) {
+    setMap({ local });
+    setKeys(next.map((p) => p.key));
+    setBinId(
+      id ??
+        (search
+          ? next[0]?.bins.find((b) => normalisePlace(b.title).includes(search))?.id
+          : undefined),
+    );
+    setQuery(null);
+    if (globe.current && window.matchMedia("(max-width: 799px)").matches) {
+      if (next.length || globe.current.getBoundingClientRect().top < -8)
+        globe.current.scrollIntoView({ block: "start" });
+    }
+  }
+
+  function browse() {
+    setKeys([]);
+    setQuery("");
+    if (window.matchMedia("(max-width: 799px)").matches)
+      panel.current?.scrollIntoView({ block: "start" });
+  }
+
+  function surprise() {
+    const other = places.filter((p) => p !== featured);
+    const pool = other.length ? other : places;
+    const next = pool[Math.floor(Math.random() * pool.length)];
+    if (!next) return;
+    const current = binId ?? featured?.bins[0]?.id;
+    const choices = next.bins.filter((b) => b.id !== current);
+    select([next], choices[Math.floor(Math.random() * choices.length)]?.id);
+  }
+
+  return (
+    <>
+      <div className="map-heading">
+        <PageHeading
+          title="World of bins"
+          subtitle="Find hot bins in your area. Or someone else’s."
+        />
+        <button
+          type="button"
+          className="map-action find-crush"
+          disabled={!places.length}
+          onClick={surprise}
+        >
+          <Heart aria-hidden="true" /> Find me a bin crush
+        </button>
+      </div>
+      {isolated && (
+        <div className="map-preview">
+          <span>
+            {live
+              ? "Approved bins and public profiles only · Read-only"
+              : sample
+                ? "Sample bins · No approved test uploads yet"
+                : "Test uploads only"}
+          </span>
+          <Link to="/map" search={live ? {} : { source: "live" }}>
+            {live ? "Back to test map" : "View live bins (read-only)"}
+          </Link>
+        </div>
+      )}
+      <div ref={globe} className="bin-atlas">
+        <div className="map-views">
+          {local ? (
+            <Suspense
+              fallback={
+                <div className="globe-stage">
+                  <Loading label="Opening local map…" />
+                </div>
+              }
+            >
+              <LocalMap
+                place={featured}
+                pin={current?.pin ?? null}
+                initialView={entry}
+                onGlobe={(entry) => setMap({ local: false, entry })}
+                catalogue={{
+                  places: visible,
+                  current: current?.id,
+                  select: ({ place, bin }) => select([place], bin.id),
+                }}
+              />
+            </Suspense>
+          ) : (
+            <BinGlobe
+              towns={towns}
+              places={visible}
+              selected={selected}
+              featured={featured}
+              initialView={entry}
+              onLocal={(entry) => setMap({ local: true, entry })}
+              onSelect={select}
+            />
+          )}
+          {(featured || local) && (
+            <button type="button" className="switch-view" onClick={() => setMap({ local: !local })}>
+              {local ? (
+                <>
+                  <Earth size={17} />
+                  Globe
+                </>
+              ) : (
+                <>
+                  <StreetMap size={17} />
+                  Local map
+                </>
+              )}
+            </button>
+          )}
+        </div>
+        <section ref={panel} className="place-panel" aria-label="Explore bins by location">
+          {featured ? (
+            <>
+              <BinCard
+                place={featured}
+                binId={binId}
+                onChange={(id) => {
+                  setMap({ local });
+                  setBinId(id);
+                }}
+                sample={sample}
+                live={live}
+              />
+              <div className="map-shortcuts map-paper">
+                <div className="place-top">
+                  <h2>Explore by place</h2>
+                  <span>{stats}</span>
+                </div>
+                <div className="place-chips">
+                  <button
+                    type="button"
+                    onClick={browse}
+                    title="Search all places and bins"
+                    aria-label="Search all places and bins"
+                  >
+                    <Search size={20} />
+                  </button>
+                  {shortcuts.map((p) => (
+                    <button
+                      key={p.key}
+                      title={p.name + ", " + p.country}
+                      onClick={() => select([p])}
+                    >
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="map-paper place-list">
+              <div className="place-top">
+                <div aria-live="polite">
+                  <h2>{selected.length ? "Around this pin" : "Explore by place"}</h2>
+                  <p>{stats}</p>
+                </div>
+                {!!places.length && (
+                  <button
+                    type="button"
+                    className="place-close"
+                    onClick={() => select([])}
+                    aria-label="Back to globe"
+                  >
+                    <X size={19} />
+                  </button>
+                )}
+              </div>
+              {selected.length > 1 ? (
+                <button className="all-places" onClick={browse}>
+                  <ArrowLeft size={16} /> All places
+                </button>
+              ) : (
+                places.length > 0 && (
+                  <div className="place-search">
+                    <Search size={17} />
+                    <input
+                      autoFocus
+                      aria-label="Search bins, towns or countries"
+                      placeholder="Search places or bins"
+                      value={query ?? ""}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && visible.length === 1) select(visible);
+                        if (e.key === "Escape") select([]);
+                      }}
+                    />
+                    {query && (
+                      <button aria-label="Clear search" onClick={() => setQuery("")}>
+                        <X size={17} />
+                      </button>
+                    )}
+                  </div>
+                )
+              )}
+              <div className="place-results" key={keys.join("|") + "-" + search}>
+                {results.map((place) => (
+                  <button className="place-row" key={place.key} onClick={() => select([place])}>
+                    <span className="place-marker">
+                      <MapPin size={19} />
+                    </span>
+                    <span className="place-copy">
+                      <strong>{place.name}</strong>
+                      <small>{place.country}</small>
+                    </span>
+                    <span className="place-total">{countBins(place.bins.length)}</span>
+                    <ChevronRight size={17} />
+                  </button>
+                ))}
+                {!results.length &&
+                  (search ? (
+                    <p className="map-empty">No matches. Try another town or country.</p>
+                  ) : (
+                    <div className="map-empty">
+                      No pins yet. {!live && <Link to="/upload">Put a bin on the map.</Link>}
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+      <p className="map-credit">
+        Zoom in for local roads and pins. Zoom out for the globe. Photo pins are approximate. Map
+        data from <a href="https://www.naturalearthdata.com/">Natural Earth</a> and{" "}
+        <a href="https://www.geonames.org/">GeoNames</a> via{" "}
+        <a href="https://github.com/lutangar/cities.json">cities.json</a> (rounded coordinates,{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
+      </p>
+    </>
+  );
+}
+
+function BinCard({
+  place,
+  binId,
+  onChange,
+  sample,
+  live,
+}: {
+  place: Place;
+  binId: string | undefined;
+  onChange: (id: string) => void;
+  sample: boolean;
+  live: boolean;
+}) {
+  const bins = place.bins;
+  const index = Math.max(
+    0,
+    bins.findIndex((bin) => bin.id === binId),
+  );
+  const bin = bins[index]!;
+  const step = (by: number) => onChange(bins[(index + by + bins.length) % bins.length]!.id);
+  return (
+    <article className="map-paper map-card">
+      <div className="place-top">
+        <div>
+          <h2>{place.name}</h2>
+          <p>{place.country}</p>
+        </div>
+        {bins.length > 1 && (
+          <div className="bin-pages">
+            <button type="button" aria-label="Previous bin" onClick={() => step(-1)}>
+              <ChevronLeft size={18} />
+            </button>
+            <span>
+              {index + 1} / {bins.length}
+            </span>
+            <button type="button" aria-label="Next bin" onClick={() => step(1)}>
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        )}
+      </div>
+      <BinPhoto key={bin.id} bin={bin} place={place} live={live} sample={sample} />
+    </article>
+  );
+}
+
+function BinPhoto({
+  bin,
+  place,
+  live,
+  sample,
+}: {
+  bin: MapBin & { image?: string | undefined };
+  place: Place;
+  live: boolean;
+  sample: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const details = useQuery({
+    queryKey: ["map-bin", live, bin.id],
+    queryFn: () => getMapBin({ data: { id: bin.id, preview: live } }),
+    enabled: !sample,
+    gcTime: 0,
+    retry: 1,
+  });
+  const info = details.data;
+  const unavailable = info === null;
+  const title = unavailable ? "This bin has moved on" : (info?.title ?? bin.title);
+  const src = sample
+    ? bin.image
+    : (live ? "https://onlybins.app" : "") + "/api/public/bin-photo/" + encodeURIComponent(bin.id);
+  const meet = (
+    <>
+      Meet this bin <ArrowRight size={21} aria-hidden="true" />
+    </>
+  );
+  return (
+    <>
+      <div className="bin-portrait">
+        {!unavailable && src && !failed ? (
+          <img
+            src={sample ? src : src + "?size=thumbnail"}
+            referrerPolicy="no-referrer"
+            alt={title}
+            decoding="async"
+            onError={() => setFailed(true)}
+          />
+        ) : (
+          <div className="bin-placeholder">
+            <Trash2 size={52} />
+            {sample ? "Sample bin" : "Photo unavailable"}
+          </div>
+        )}
+      </div>
+      <div className="bin-credit" aria-live="polite" aria-atomic="true">
+        <h3>{title}</h3>
+        <div>
+          <span className="maker-icon">
+            <Trash2 size={21} />
+          </span>
+          <div>
+            <strong>
+              {info?.username
+                ? "@" + info.username
+                : sample
+                  ? "Sample bin"
+                  : categoryLabel(bin.category)}
+            </strong>
+            <p>
+              <MapPin size={14} /> {place.name}, {place.country} ·{" "}
+              {bin.pin ? "Pinned" : "Town only"}
+            </p>
+          </div>
+        </div>
+      </div>
+      {unavailable ? (
+        <button className="map-action" onClick={() => window.location.reload()}>
+          Refresh map
+        </button>
+      ) : sample || live ? (
+        <button className="map-action meet-bin" onClick={() => setOpen(true)}>
+          {meet}
+        </button>
+      ) : (
+        <Link
+          className="map-action meet-bin"
+          to="/bin/$id"
+          params={{ id: bin.id }}
+          search={{ from: "map" }}
+        >
+          {meet}
+        </Link>
+      )}
+      {open && (
+        <Dialog open onOpenChange={setOpen}>
+          <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl">
+            <DialogTitle className="break-words pr-5 text-xl">{title}</DialogTitle>
+            <DialogDescription>
+              {sample ? "OnlyBins · Sample bin" : "OnlyBins · Read-only preview"}
+            </DialogDescription>
+            {live && details.isPending ? (
+              <Loading />
+            ) : details.isError ? (
+              <ErrorState
+                message="We couldn’t load this bin."
+                onRetry={() => void details.refetch()}
+              />
+            ) : (
+              !unavailable && (
+                <>
+                  {src && (
+                    <img
+                      className="max-h-[46dvh] w-full rounded-xl object-contain"
+                      referrerPolicy="no-referrer"
+                      src={src}
+                      alt={title}
+                    />
+                  )}
+                  <div className="space-y-1 break-words text-sm">
+                    {info?.username && <p className="font-semibold">@{info.username}</p>}
+                    <p>
+                      {info?.city ?? place.name}, {info?.country ?? place.country} ·{" "}
+                      {categoryLabel(bin.category)}
+                    </p>
+                    {info?.caption && <p>{info.caption}</p>}
+                  </div>
+                </>
+              )
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
+  );
+}

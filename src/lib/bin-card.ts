@@ -1,6 +1,6 @@
 import { containRect, wrapText } from '@/lib/bin-sharing';
 
-type CardBin = {
+export type ShareableBin = {
   id: string;
   title: string;
   caption?: string | null;
@@ -22,20 +22,21 @@ function fittedLines(
   maxLines: number,
   size: number,
   minSize: number,
-  font: string,
+  weight: string,
+  family = '"DM Sans"',
 ) {
   let lines: string[] = [];
   for (let px = size; px >= minSize; px -= 2) {
-    ctx.font = `${font} ${px}px "DM Sans"`;
+    ctx.font = `${weight} ${px}px ${family}`;
     lines = wrapText(text, maxWidth, value => ctx.measureText(value).width);
     if (lines.length <= maxLines) return { lines, size: px };
   }
 
-  ctx.font = `${font} ${minSize}px "DM Sans"`;
+  ctx.font = `${weight} ${minSize}px ${family}`;
   const visible = lines.slice(0, maxLines);
-  let last = visible[maxLines - 1].replace(/\s+$/, '');
-  while (last && ctx.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
-  visible[maxLines - 1] = `${last.trimEnd()}…`;
+  const last = Array.from(visible.pop()?.trimEnd() ?? '');
+  while (last.length && ctx.measureText(`${last.join('')}…`).width > maxWidth) last.pop();
+  visible.push(`${last.join('').trimEnd()}…`);
   return { lines: visible, size: minSize };
 }
 
@@ -73,7 +74,7 @@ function drawHeart(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.fill();
 }
 
-export async function generateBinCard(bin: CardBin): Promise<Blob> {
+export async function generateBinCard(bin: ShareableBin): Promise<Blob> {
   const response = await fetch(`/api/public/bin-photo/${encodeURIComponent(bin.id)}?full=1`, { cache: 'no-store' });
   if (!response.ok) throw new Error('Photo unavailable');
   const bitmap = await createImageBitmap(await response.blob());
@@ -101,20 +102,9 @@ export async function generateBinCard(bin: CardBin): Promise<Blob> {
     ctx.fillStyle = pink;
     ctx.fillText('Bins', 112 + ctx.measureText('Only').width, 86);
 
-    let titleSize = 46;
-    let titleLines: string[] = [];
-    do {
-      ctx.font = `500 ${titleSize}px Fredoka`;
-      titleLines = wrapText(bin.title, 1000, text => ctx.measureText(text).width);
-      if (titleLines.length <= 2) break;
-      titleSize -= 2;
-    } while (titleSize >= 24);
-    if (titleLines.length > 2) {
-      titleLines = titleLines.slice(0, 2);
-      let last = titleLines[1];
-      while (last && ctx.measureText(`${last}…`).width > 1000) last = last.slice(0, -1);
-      titleLines[1] = `${last.trimEnd()}…`;
-    }
+    const { lines: titleLines, size: titleSize } = fittedLines(
+      ctx, bin.title, 1000, 2, 46, 24, '500', 'Fredoka',
+    );
     const caption = bin.caption?.trim();
     const captionLayout = caption ? fittedLines(ctx, caption, 940, 3, 27, 23, '400') : null;
     // Give short captions more photo space, while reserving room for longer text.
@@ -137,14 +127,14 @@ export async function generateBinCard(bin: CardBin): Promise<Blob> {
     if (username) {
       const fitted = fittedLines(ctx, `by @${username.replace(/^@/, '')}`, 1000, 1, 25, 19, '700');
       ctx.fillStyle = ink;
-      ctx.fillText(fitted.lines[0], 44, usernameY);
+      ctx.fillText(fitted.lines.join(''), 44, usernameY);
     }
     const location = [bin.city, bin.country].filter(Boolean).join(', ');
     const locationY = username ? usernameY + 36 : titleBottom + 47;
     if (location) {
       const fitted = fittedLines(ctx, location, 1000, 1, 25, 21, '400');
       ctx.fillStyle = muted;
-      ctx.fillText(fitted.lines[0], 44, locationY);
+      ctx.fillText(fitted.lines.join(''), 44, locationY);
     }
 
     if (captionLayout) {

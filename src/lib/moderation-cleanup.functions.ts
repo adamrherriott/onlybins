@@ -4,7 +4,7 @@ import { moderationAction } from "./moderation-cleanup";
 
 export const moderateSubmission = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => moderationAction.parse(input))
+  .validator((input: unknown) => moderationAction.parse(input))
   .handler(async ({ data, context }) => {
     const { moderateWithCleanup } = await import("./moderation-cleanup.server");
     return moderateWithCleanup(
