@@ -51,8 +51,10 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
-      if (import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
-          process.env["SUPABASE_URL"] !== "https://kblmoatoltkyqwkbhryp.supabase.co") {
+      if (
+        import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
+        process.env["SUPABASE_URL"] !== "https://kblmoatoltkyqwkbhryp.supabase.co"
+      ) {
         return new Response("OnlyBins Testing is unavailable.", { status: 503 });
       }
       const handler = await getServerEntry();

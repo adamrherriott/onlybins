@@ -35,8 +35,10 @@ export async function readMapBins(
 // Compatibility for older preview clients requesting the read-only map.
 export function previewClient() {
   const url = process.env["SUPABASE_URL"];
-  if (import.meta.env.VITE_ONLYBINS_ISOLATED_TEST !== "true" ||
-      url !== "https://kblmoatoltkyqwkbhryp.supabase.co") {
+  if (
+    import.meta.env.VITE_ONLYBINS_ISOLATED_TEST !== "true" ||
+    url !== "https://kblmoatoltkyqwkbhryp.supabase.co"
+  ) {
     throw new Error("The test map is unavailable.");
   }
   return publicBinsClient(url, process.env["SUPABASE_PUBLISHABLE_KEY"]);

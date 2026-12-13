@@ -2,13 +2,14 @@
 
 ## Review links
 - Discover battle — https://feature-phase-1-engagement-onlybins.adamrherriott.workers.dev/#battle
+- Badge design review — https://feature-phase-1-engagement-onlybins.adamrherriott.workers.dev/badge-preview
 - Public badge example — https://feature-phase-1-engagement-onlybins.adamrherriott.workers.dev/profile/preview_bin_2
 - Collection — https://feature-phase-1-engagement-onlybins.adamrherriott.workers.dev/my-onlybins?section=achievements
 - Notification choices — https://feature-phase-1-engagement-onlybins.adamrherriott.workers.dev/my-onlybins?section=communications
 - Admin — https://feature-phase-1-engagement-onlybins.adamrherriott.workers.dev/admin?view=engagement
 
 ## Database and activation
-Apply the numbered SQL files from database/engagement in ascending order, transactionally, after inspecting the target schema. The additional preview_push_setup.sql and preview-test-push function belong exclusively to OnlyBins Testing. The private schema holds raw choices, progress inputs, consent history and delivery events. Public RPCs expose the caller’s own progress, filtered public aggregates or admin-only data. The Edge Function revalidates administrator status with Supabase Auth. Revoke any preview credentials when retiring the preview.
+Apply the numbered SQL files from database/engagement in ascending order, transactionally, after inspecting the target schema. The additional preview_push_setup.sql, preview_push_status.sql and preview-test-push function belong exclusively to OnlyBins Testing. The private schema holds raw choices, progress inputs, consent history and delivery events. Public RPCs expose the caller’s own progress, filtered public aggregates or admin-only data. The Edge Function revalidates administrator status with Supabase Auth. Revoke any preview credentials when retiring the preview.
 
 The hourly transition is aligned to UK midnight under GMT and BST. Five-minute badge evaluation and 15-minute personalised event planning reuse the database. Cloudflare R2 stores no additional badge images. Static icons reuse the existing app asset. The production sender already batches 15 devices at a time. Delivery requires a separately approved activation of ob_engagement.delivery_settings.transport. Existing device permission does not enrol an account in personalised alerts.
 

@@ -199,7 +199,6 @@ function Explorer({
                 ? "Sample bins · No approved test uploads yet"
                 : "Test uploads only"}
           </span>
-
         </div>
       )}
       <div ref={globe} className="bin-atlas">

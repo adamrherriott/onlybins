@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BadgePreviewRouteImport } from './routes/badge-preview'
 import { Route as BinboardRouteImport } from './routes/binboard'
 import { Route as BinfluencersRouteImport } from './routes/binfluencers'
 import { Route as MapRouteImport } from './routes/map'
@@ -47,6 +48,11 @@ const AboutRoute = AboutRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BadgePreviewRoute = BadgePreviewRouteImport.update({
+  id: '/badge-preview',
+  path: '/badge-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BinboardRoute = BinboardRouteImport.update({
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/badge-preview': typeof BadgePreviewRoute
   '/binboard': typeof BinboardRoute
   '/binfluencers': typeof BinfluencersRoute
   '/map': typeof MapRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/badge-preview': typeof BadgePreviewRoute
   '/binboard': typeof BinboardRoute
   '/binfluencers': typeof BinfluencersRoute
   '/map': typeof MapRoute
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/badge-preview': typeof BadgePreviewRoute
   '/binboard': typeof BinboardRoute
   '/binfluencers': typeof BinfluencersRoute
   '/map': typeof MapRoute
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/badge-preview'
     | '/binboard'
     | '/binfluencers'
     | '/map'
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/badge-preview'
     | '/binboard'
     | '/binfluencers'
     | '/map'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/about'
     | '/auth'
+    | '/badge-preview'
     | '/binboard'
     | '/binfluencers'
     | '/map'
@@ -267,6 +279,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
+  BadgePreviewRoute: typeof BadgePreviewRoute
   BinboardRoute: typeof BinboardRoute
   BinfluencersRoute: typeof BinfluencersRoute
   MapRoute: typeof MapRoute
@@ -309,6 +322,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/badge-preview': {
+      id: '/badge-preview'
+      path: '/badge-preview'
+      fullPath: '/badge-preview'
+      preLoaderRoute: typeof BadgePreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/binboard': {
@@ -448,6 +468,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
+  BadgePreviewRoute: BadgePreviewRoute,
   BinboardRoute: BinboardRoute,
   BinfluencersRoute: BinfluencersRoute,
   MapRoute: MapRoute,

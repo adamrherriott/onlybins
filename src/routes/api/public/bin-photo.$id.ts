@@ -10,12 +10,19 @@ export const Route = createFileRoute('/api/public/bin-photo/$id')({
       const client = publicBinsClient(process.env['SUPABASE_URL'], process.env['SUPABASE_PUBLISHABLE_KEY']);
       const bin = await readApprovedBin(client, params.id);
       if (!bin) return new Response(null, { status: 404, headers });
-      if (import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === 'true' && /^babe1111-0000-4000-8000-00000000000[123]$/.test(params.id)) {
-        const assets = import.meta.glob<string>('/src/assets/*-bin.jpg', { eager: true, import: 'default' });
-        const path = '/src/assets/' + bin.city.toLowerCase() + '-bin.jpg';
-        const image = assets[path];
-        if (image) return new Response(null, { status: 302, headers: { ...headers, Location: image } });
-      }
+          if (
+            import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
+            /^babe1111-0000-4000-8000-00000000000[123]$/.test(params.id)
+          ) {
+            const assets = import.meta.glob<string>("/src/assets/*-bin.jpg", {
+              eager: true,
+              import: "default",
+            });
+            const path = "/src/assets/" + bin.city.toLowerCase() + "-bin.jpg";
+            const image = assets[path];
+            if (image)
+              return new Response(null, { status: 302, headers: { ...headers, Location: image } });
+          }
       const { readPublicBinPhoto } = await import('@/lib/public-media.server');
       const thumbnail = new URL(request.url).searchParams.get('size') === 'thumbnail';
       const photo = await readPublicBinPhoto(client, bin.image_path, thumbnail);

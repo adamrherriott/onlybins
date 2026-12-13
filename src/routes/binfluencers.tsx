@@ -70,7 +70,13 @@ function Binfluencers() {
               <span className="rank-number" aria-label={'Rank ' + person.rank}>{person.rank}</span>
               <div className="binfluencer-user">
                 <ProfileAvatar username={person.username} path={person.avatarPath ?? null} />
-                <Link to="/profile/$username" params={{username:person.username}} className="binfluencer-username">@{person.username}</Link>
+                <Link
+                  to="/profile/$username"
+                  params={{ username: person.username }}
+                  className="binfluencer-username"
+                >
+                  @{person.username}
+                </Link>
               </div>
               {sort === 'shared' ? (
                 <>

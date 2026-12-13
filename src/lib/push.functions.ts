@@ -117,17 +117,15 @@ export const getPushCampaign = createServerFn({ method: "POST" })
     await assertPushAdmin(context.supabase, context.userId);
     if (import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true") {
       const db = context.supabase as unknown as SupabaseClient;
-      const { data, error } = await db
-        .rpc("ob_preview_my_push_status")
-        .maybeSingle<{
-          id: string;
-          pending: number;
-          accepted: number;
-          expired: number;
-          failed: number;
-          skipped: number;
-          uncertain: number;
-        }>();
+      const { data, error } = await db.rpc("ob_preview_my_push_status").maybeSingle<{
+        id: string;
+        pending: number;
+        accepted: number;
+        expired: number;
+        failed: number;
+        skipped: number;
+        uncertain: number;
+      }>();
       if (error) throw new Error("Could not load test notification progress.");
       return data;
     }

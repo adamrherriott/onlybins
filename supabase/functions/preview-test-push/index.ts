@@ -78,12 +78,10 @@ Deno.serve(async (request) => {
     if (claim.error) return reply(503, { ok: false });
     for (let i = 0; i < claim.data.length; i += 15) {
       const results = await Promise.all(
-        claim.data
-          .slice(i, i + 15)
-          .map(async (d) => ({
-            subscription_id: d.subscription_id,
-            state: await deliverPush(admin, d.subscription_id, payload, vapid, false, campaign),
-          })),
+        claim.data.slice(i, i + 15).map(async (d) => ({
+          subscription_id: d.subscription_id,
+          state: await deliverPush(admin, d.subscription_id, payload, vapid, false, campaign),
+        })),
       );
       const finished = await admin.rpc("onlybins_finish_push_batch", { batch, results });
       if (finished.error) return reply(503, { ok: false });

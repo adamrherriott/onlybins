@@ -30,7 +30,9 @@ export const Route = createFileRoute("/_authenticated/my-onlybins")({
   head: () => pageHead("My OnlyBins", "Your profile and your submitted bins.", { noindex: true }),
   validateSearch: (search: Record<string, unknown>): { section?: AccountSection } => {
     const section = search["section"];
-    return section === "bins" || section === "communications" || section === "achievements" ? { section } : {};
+    return section === "bins" || section === "communications" || section === "achievements"
+      ? { section }
+      : {};
   },
   component: Mine,
 });
@@ -173,9 +175,15 @@ function MineAccount({
             Communication preferences
           </Link>
         </Button>
-        <Button asChild variant={section==="achievements"?"default":"outline"}><Link to="/my-onlybins" search={{section:"achievements"}}>Achievements</Link></Button>
+        <Button asChild variant={section === "achievements" ? "default" : "outline"}>
+          <Link to="/my-onlybins" search={{ section: "achievements" }}>
+            Achievements
+          </Link>
+        </Button>
       </nav>
-      {section === "achievements" ? (profile && <BadgeCollection username={profile.username}/>) : section === "bins" ? (
+      {section === "achievements" ? (
+        profile && <BadgeCollection username={profile.username} />
+      ) : section === "bins" ? (
         userId && <MyBins userId={userId} />
       ) : section === "communications" ? (
         userId && <CommunicationPreferences userId={userId} />

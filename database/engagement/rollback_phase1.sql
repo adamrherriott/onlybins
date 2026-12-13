@@ -2,6 +2,8 @@
 -- Run after restoring the application version that precedes Phase 1. This script is deliberately not scheduled.
 select cron.unschedule(jobid) from cron.job where jobname in
  ('onlybins-battle-transition','onlybins-award-badges','onlybins-plan-notifications','onlybins-expire-engagement-logs');
+drop trigger if exists ob_earn_on_discover on public.votes;
+drop trigger if exists ob_earn_on_approval on public.bins;
 drop trigger if exists ob_notify_love on public.votes;
 drop trigger if exists ob_notify_approval on public.bins;
 drop trigger if exists ob_battle_withdrawal on public.bins;
