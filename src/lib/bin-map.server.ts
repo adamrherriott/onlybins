@@ -32,20 +32,14 @@ export async function readMapBins(
   }
 }
 
-// Only preview builds have these two non-secret settings. Use an anonymous
-// client without a session and never forward the caller's auth or cookies.
+// Compatibility for older preview clients requesting the read-only map.
 export function previewClient() {
-  const url = process.env["ONLYBINS_PUBLIC_MAP_URL"];
-  const key = process.env["ONLYBINS_PUBLIC_MAP_PUBLISHABLE_KEY"];
-  if (
-    import.meta.env.VITE_ONLYBINS_ISOLATED_TEST !== "true" ||
-    !url ||
-    !key?.startsWith("sb_publishable_") ||
-    url === process.env["SUPABASE_URL"]
-  ) {
-    throw new Error("The public map preview is unavailable.");
+  const url = process.env["SUPABASE_URL"];
+  if (import.meta.env.VITE_ONLYBINS_ISOLATED_TEST !== "true" ||
+      url !== "https://kblmoatoltkyqwkbhryp.supabase.co") {
+    throw new Error("The test map is unavailable.");
   }
-  return publicBinsClient(url, key);
+  return publicBinsClient(url, process.env["SUPABASE_PUBLISHABLE_KEY"]);
 }
 
 export async function readMapBin(client: ReturnType<typeof publicBinsClient>, id: string) {

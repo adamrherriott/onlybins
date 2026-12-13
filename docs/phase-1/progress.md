@@ -1,0 +1,23 @@
+# Phase 1 development record
+
+Preview only. Baseline on 13 December 2026 at 15:22 GMT, measured from production using aggregate SELECTs. 21 profiles, 61 approved bins, 440 Discover votes, 4 push subscriptions across 3 accounts. Distinct voters or uploaders on the current UK day / trailing 7 / trailing 30 calendar days were 0 / 8 / 16. Exact-day signup cohorts with a complete observation day returned to vote or upload at D1 4/21, D7 2/20, D30 no mature cohort. Browsing, sessions and notification opens were not measured by those queries. No daily cap requested.
+
+| Stage | Design and acceptance |
+|---|---|
+| 1A | Private battle schedule, unique ballots, filtered public result RPCs, London calendar boundaries, retryable scheduler, archive and admin controls. Reuse approved bin photos, account verification, TanStack Query and the existing dashboard. |
+| 1B | Versioned catalogue and unique durable awards. Derive progress from attributable events, announce new awards once and suppress historical individual pushes. Use public profile surfaces and canvas sharing. Review artwork before finalising. |
+| 1C | Keep browser subscription and purpose consent separate. Voluntary affirmative choices, timestamped wording, digest and quiet hours. Keep upload moderation status factual when treated as a service message. |
+| 1D | Reuse push batching and device invalidation. Unique logical event and per-device delivery records, check eligibility again at send, opt-out and quiet-hour handling. Preview sends only to deliberately enrolled test devices. |
+| 1E | Aggregate usage by London calendar day. Separate action-based baseline from visits measured prospectively. Cohort denominators exclude incomplete days. Separate push-service acceptance from delivery and clicks. Monitor database time, deliveries and Worker calls before enabling jobs. |
+| 1F | Verify role boundaries, duplicate/concurrent votes, ties, empty weeks, removed bins, DST, delivery, mobile and PWA. Review rollback, preview bindings and production approval. |
+
+## Open dependencies
+
+Test database initially has zero approved bins. Requires clearly identified test-only contestants. Source category taxonomy lacks a wheelie-bin classification, so the ten-wheelie badge needs a reliable attribute or a different rule. Historical snapshots and historical activity may be incomplete. Do not infer wheelie bins from titles or visits from logins.
+
+## Consent sources
+- https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-direct-marketing-using-electronic-mail/key-concepts-for-direct-marketing-using-electronic-mail/
+- https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/lawful-basis/consent/how-should-we-obtain-record-and-manage-consent/
+
+## Work log
+- Matched the repository tree to main. Confirmed the test project and preview R2 bucket. Removed the production map override on this branch and added a server-side test project check.

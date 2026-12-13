@@ -447,7 +447,7 @@ function BinPhoto({
   const title = unavailable ? "This bin has moved on" : (info?.title ?? bin.title);
   const src = sample
     ? bin.image
-    : (live ? "https://onlybins.app" : "") + "/api/public/bin-photo/" + encodeURIComponent(bin.id);
+    : "/api/public/bin-photo/" + encodeURIComponent(bin.id);
   const meet = (
     <>
       Meet this bin <ArrowRight size={21} aria-hidden="true" />
