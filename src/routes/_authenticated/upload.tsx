@@ -261,11 +261,9 @@ function Upload() {
         </div>
         <div className="form-grid">
           {text("title", "Bin name", true)}
-          {text("city", "Town or city")}
-          {text("country", "Country")}
-          <div className="field full items-start">
+          <div className="field full">
             <p className="text-sm font-normal text-muted-foreground" role="status">
-              {missingTown && "Enter the town and country above. "}
+              {missingTown && "Enter the town and country below. "}
               {suggested
                 ? "We’ve placed a pin within 100 m of your photo’s GPS location. It’ll be public once approved."
                 : pin
@@ -275,11 +273,15 @@ function Upload() {
                     : !manual && file && !photo?.city
                       ? readError
                         ? "We couldn’t check this photo’s location. Try the original file or choose on the map."
-                        : "No usable GPS data in this copy. Some phones hide it when sharing. Choose a spot on the map or enter the town and country."
+                        : "We couldn't find a location in this photo. Some phones remove location data when sharing. Drop a pin on the map or enter the town and country below."
                       : !manual && photo
                         ? "Check the town and country suggested from your photo."
                         : "Only the town and country will be shown."}
             </p>
+          </div>
+          {text("city", "Town or city")}
+          {text("country", "Country")}
+          <div className="field full items-start">
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"

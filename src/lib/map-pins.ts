@@ -3,7 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
 import type { Point } from "./map-places";
 
-// Enable the live writer only after the production database has the two pin fields.
+// Set VITE_ONLYBINS_PRECISE_PINS=false at build time for a town-only release.
 export const precisePinsEnabled =
   import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" ||
   import.meta.env["VITE_ONLYBINS_PRECISE_PINS"] === "true";
@@ -14,7 +14,7 @@ export const publicPin = z
 
 export type PinColumns = { pin_longitude?: number | null; pin_latitude?: number | null };
 
-// The generated production types don't yet include the optional test columns.
+// The generated types predate the optional public pin columns.
 type Bins = Database["public"]["Tables"]["bins"];
 type WithPins = Database & {
   public: { Tables: { bins: { [K in "Row" | "Insert" | "Update"]: Bins[K] & PinColumns } } };
