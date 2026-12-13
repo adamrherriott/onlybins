@@ -1,9 +1,19 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Heart, Loader2, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 import {
   camera,
+  enterLocal,
   frame,
+  home,
   maxZoom,
   pan,
   pinsFor,
@@ -23,13 +33,25 @@ type Props = {
   onSelect: (places: Place[]) => void;
   onPick?: (point: Point | null) => void;
   region?: Camera;
+  initialView?: Camera | undefined;
+  onLocal?: (view: Camera) => void;
 };
 
 function distance([x, y]: Point, [a, b]: Point) {
   return Math.hypot(x - a, y - b);
 }
 
-export function BinGlobe({ places, selected, onSelect, towns, onPick, region, featured }: Props) {
+export function BinGlobe({
+  places,
+  selected,
+  onSelect,
+  towns,
+  onPick,
+  region,
+  featured,
+  initialView,
+  onLocal,
+}: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointers = useRef(new Map<number, Point>());
@@ -37,7 +59,8 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region, fe
   const animation = useRef(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [drag, setDrag] = useState<Point | null>(null);
-  const [view, setView] = useState(() => region ?? frame(selected));
+  const [view, setView] = useState(() => initialView ?? region ?? frame(selected));
+  const target = useRef({ selected, region });
   const [settled, setSettled] = useState(true);
   const overview = useQuery({
     queryKey: ["world-atlas", "overview"],
@@ -62,8 +85,9 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region, fe
       if (entry) setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
     });
     observer.observe(surface.current!);
+    if (initialView) surface.current!.focus({ preventScroll: true });
     return () => observer.disconnect();
-  }, []);
+  }, [initialView]);
 
   useLayoutEffect(() => {
     if (size.width && canvas.current && atlas)
@@ -82,6 +106,8 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region, fe
     lastView.current = view;
   }, [view]);
   useEffect(() => {
+    if (target.current.selected === selected && target.current.region === region) return;
+    target.current = { selected, region };
     const start = lastView.current;
     const end = region ?? frame(selected, start.zoom);
     const delta = wrap(end.centre[0] - start.centre[0]);
@@ -109,21 +135,33 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region, fe
     return () => cancelAnimationFrame(animation.current);
   }, [selected, region]);
 
+  const zoom = useCallback(
+    (factor: number, point?: Point) => {
+      cancelAnimationFrame(animation.current);
+      const next = zoomAt(lastView.current, size, factor, point);
+      const local = factor > 1 && onLocal && enterLocal(next, size);
+      if (local) {
+        onLocal(local);
+        return;
+      }
+      lastView.current = next;
+      setView(next);
+    },
+    [size, onLocal],
+  );
+
   useEffect(() => {
     const node = surface.current!;
     function wheel(event: WheelEvent) {
       event.preventDefault();
-      cancelAnimationFrame(animation.current);
       const rect = node.getBoundingClientRect();
       const step = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
       const factor = Math.exp(-Math.max(-200, Math.min(200, step)) * 0.003);
-      setView((v) =>
-        zoomAt(v, size, factor, [event.clientX - rect.left, event.clientY - rect.top]),
-      );
+      zoom(factor, [event.clientX - rect.left, event.clientY - rect.top]);
     }
     node.addEventListener("wheel", wheel, { passive: false });
     return () => node.removeEventListener("wheel", wheel);
-  }, [size]);
+  }, [zoom]);
 
   function pointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
@@ -161,7 +199,7 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region, fe
         (point[1] + other[1]) / 2 - rect.top,
       ];
       const factor = distance(point, other) / Math.max(1, distance(previous, other));
-      setView((v) => zoomAt(v, size, factor, middle));
+      zoom(factor, middle);
     } else {
       setView((v) =>
         pan(v, project(v, size).scale(), point[0] - previous[0], point[1] - previous[1]),
@@ -191,9 +229,11 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region, fe
     setView(region);
   }
 
-  function zoom(factor: number) {
-    cancelAnimationFrame(animation.current);
-    setView((v) => zoomAt(v, size, factor));
+  function zoomIn() {
+    // A first + from the world overview follows the featured photo. Wheel
+    // and pinch gestures always follow the pointer, including over open sea.
+    if (onLocal && featured && view === home && !selected.length) return onSelect([featured]);
+    zoom(1.7);
   }
 
   return (
@@ -212,7 +252,7 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region, fe
         onDoubleClick={(event) => {
           if (onPick || (event.target as Element).closest("button")) return;
           const rect = event.currentTarget.getBoundingClientRect();
-          setView((v) => zoomAt(v, size, 2, [event.clientX - rect.left, event.clientY - rect.top]));
+          zoom(2, [event.clientX - rect.left, event.clientY - rect.top]);
         }}
         onKeyDown={(event) => {
           const arrows: Record<string, Point> = {
@@ -231,7 +271,7 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region, fe
                 v.zoom,
               ),
             );
-          } else if (event.key === "+" || event.key === "=") zoom(1.7);
+          } else if (event.key === "+" || event.key === "=") zoomIn();
           else if (event.key === "-") zoom(1 / 1.7);
           else if (event.key === "Home") resetView();
           else return;
@@ -300,7 +340,7 @@ export function BinGlobe({ places, selected, onSelect, towns, onPick, region, fe
           aria-label="Zoom in"
           title="Zoom in"
           disabled={view.zoom >= maxZoom}
-          onClick={() => zoom(1.7)}
+          onClick={zoomIn}
         >
           <Plus />
         </button>

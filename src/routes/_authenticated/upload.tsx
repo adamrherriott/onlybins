@@ -1,12 +1,13 @@
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
-import { Camera, CheckCircle2, ImagePlus, MapPin } from "lucide-react";
+import { Camera, CheckCircle2, ImagePlus, MapPin, MapPinned, MapPinOff } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { BinPhotoCrop, type PhotoCrop } from "@/components/bin-photo-crop";
 import { PageHeading } from "@/components/onlybins";
-import type { Point } from "@/lib/map-places";
+import type { BinLocation } from "@/lib/bin-location";
+import type { PhotoLocation } from "@/lib/photo-location";
 import { precisePinsEnabled } from "@/lib/map-pins";
 import { uploadBin } from "@/lib/bin-media.functions";
 import { useAuth } from "@/hooks/use-auth";
@@ -14,6 +15,7 @@ import { categories, friendlyError, pageHead, validateBin, validatePhoto } from 
 import { reencodeImage } from "@/lib/media";
 
 const LocationEditor = lazy(() => import("@/components/location-editor"));
+type LocationChoice = BinLocation & { fromPhoto?: boolean };
 
 export const Route = createFileRoute("/_authenticated/upload")({
   head: () =>
@@ -31,8 +33,9 @@ function Upload() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [crop, setCrop] = useState<PhotoCrop | null>(null);
-  const [pin, setPin] = useState<Point | null>(null);
-  const [choosing, setChoosing] = useState(false);
+  const [photo, setPhoto] = useState<PhotoLocation | null>();
+  const [manual, setManual] = useState<LocationChoice | null>(null);
+  const [choosing, setChoosing] = useState<LocationChoice | null>(null);
   const [editing, setEditing] = useState(false);
   const [photoSize, setPhotoSize] = useState({ width: 0, height: 0 });
 
@@ -40,16 +43,34 @@ function Upload() {
     if (!file) return;
     const url = URL.createObjectURL(file);
     setPreview(url);
-    return () => URL.revokeObjectURL(url);
+    let current = true;
+    void import("@/lib/photo-location")
+      .then(({ suggestLocation }) => suggestLocation(file))
+      .catch(() => null)
+      .then((location) => {
+        if (current) setPhoto(location);
+      });
+    return () => {
+      current = false;
+      URL.revokeObjectURL(url);
+    };
   }, [file]);
 
-  const [f, setF] = useState({
+  // A suggestion is only a default. Typing or using the map always wins,
+  // including if the lookup completes while someone is editing the fields.
+  const city = manual?.city ?? photo?.city ?? "";
+  const country = manual?.country ?? photo?.country ?? "";
+  const fromPhoto = precisePinsEnabled && !!photo && (!manual || !!manual.fromPhoto);
+  const pin = manual ? (manual.pin ?? null) : fromPhoto ? photo.point : null;
+  const suggested = !!pin && pin === photo?.point;
+  const missingTown = fromPhoto && !photo.city && (!city.trim() || !country.trim());
+  const [fields, setFields] = useState({
     title: "",
-    city: "",
-    country: "",
     category: "recycling",
     caption: "",
   });
+  // Only the selected public pin is submitted, separately from the text fields.
+  const f = { ...fields, city, country };
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -104,8 +125,16 @@ function Upload() {
         maxLength={80}
         value={f[k]}
         onChange={(e) => {
-          if (k !== "title") setPin(null);
-          setF({ ...f, [k]: e.target.value });
+          if (k === "title") setFields({ ...fields, title: e.target.value });
+          else
+            setManual({
+              city,
+              country,
+              [k]: e.target.value,
+              // A valid photo pin can exist even if the town directory is offline.
+              // A correction to a matched place always drops the previous pin.
+              ...(fromPhoto && !photo.city ? { pin, fromPhoto: true } : {}),
+            });
         }}
       />
     </label>
@@ -179,6 +208,12 @@ function Upload() {
               <Button type="button" variant="outline" onClick={() => input.current?.click()}>
                 <Camera /> Choose photograph
               </Button>
+              {precisePinsEnabled && (
+                <p className="mt-3 max-w-sm text-sm text-muted-foreground">
+                  If your photo has GPS data, we’ll add an approximate pin. You can move or remove
+                  it before uploading.
+                </p>
+              )}
             </div>
           )}
           <input
@@ -197,6 +232,8 @@ function Upload() {
                 return;
               }
               setErr("");
+              setPhoto(undefined);
+              if (manual?.fromPhoto) setManual(null);
               setFile(x);
               setPreview("");
               setCrop(null);
@@ -209,25 +246,57 @@ function Upload() {
           {text("city", "Town or city")}
           {text("country", "Country")}
           <div className="field full items-start">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={() => setChoosing(true)}
-            >
-              <MapPin /> {pin ? "Adjust pin" : "Choose on map"}
-            </Button>
-            <p className="text-sm text-muted-foreground">
-              {pin
-                ? "Your pin will be public once approved. Only pin public places."
-                : precisePinsEnabled
-                  ? "Town only. You can add a pin for a public place on the map."
-                  : "Your pin will show an approximate location. Leave out private addresses."}
+            <p className="text-sm font-normal text-muted-foreground" role="status">
+              {missingTown && "Enter the town and country above. "}
+              {suggested
+                ? "We’ve placed a pin within 100 m of your photo’s GPS location. It’ll be public once approved."
+                : pin
+                  ? "Your pin will be public once approved. Only pin public places."
+                  : !manual && file && photo === undefined
+                    ? "Checking your photo for a location…"
+                    : !manual && file && !photo?.city
+                      ? "No location found. Enter one above or choose it on the map."
+                      : !manual && photo
+                        ? "Check the town and country suggested from your photo."
+                        : "Only the town and country will be shown."}
             </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant={suggested ? "default" : "outline"}
+                disabled={busy}
+                onClick={() => setChoosing({ city, country, pin, fromPhoto })}
+              >
+                <MapPin /> {suggested ? "Review photo pin" : pin ? "Adjust pin" : "Choose on map"}
+              </Button>
+              {fromPhoto && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    setManual({ city, country, pin: pin ? null : photo.point, fromPhoto: true })
+                  }
+                >
+                  {pin ? (
+                    <>
+                      <MapPinOff /> Use town only
+                    </>
+                  ) : (
+                    <>
+                      <MapPinned /> Use photo pin
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
           </div>
           <label className="field full">
             Category
-            <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+            <select
+              value={f.category}
+              onChange={(e) => setFields({ ...fields, category: e.target.value })}
+            >
               {categories.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
@@ -241,7 +310,7 @@ function Upload() {
               rows={3}
               maxLength={300}
               value={f.caption}
-              onChange={(e) => setF({ ...f, caption: e.target.value })}
+              onChange={(e) => setFields({ ...fields, caption: e.target.value })}
             />
           </label>
         </div>
@@ -258,12 +327,12 @@ function Upload() {
         <Suspense fallback={<p role="status">Opening map…</p>}>
           <LocationEditor
             title={f.title}
-            initial={{ ...f, pin }}
+            initial={choosing}
+            photoPin={choosing.pin === photo?.point && !!choosing.pin}
             mode="upload"
-            onClose={() => setChoosing(false)}
-            onSave={({ city, country, pin }) => {
-              setPin(pin ?? null);
-              setF((previous) => ({ ...previous, city, country }));
+            onClose={() => setChoosing(null)}
+            onSave={(next) => {
+              setManual({ ...next, fromPhoto: !!choosing.fromPhoto });
             }}
           />
         </Suspense>

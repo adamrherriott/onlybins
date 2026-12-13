@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { Heart, LocateFixed, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 import MapView from "ol/Map";
 import View from "ol/View";
@@ -10,24 +11,26 @@ import VectorTileLayer from "ol/layer/VectorTile";
 import { localLayers, localStyle } from "@/lib/local-map-style";
 import type { MapBin, Place, Point } from "@/lib/map-places";
 import { publicPin } from "@/lib/map-pins";
+import { enterGlobe, returnToGlobeZoom, type Camera } from "@/lib/globe";
 import "ol/ol.css";
 import "./local-map.css";
 
 const url =
   import.meta.env["VITE_ONLYBINS_VECTOR_TILES"] ||
   "https://vector.openstreetmap.org/shortbread_v1/{z}/{x}/{y}.mvt";
-const minZoom = 9;
 const maxZoom = 18;
 
 type Item = { place: Place; bin: MapBin };
 type Props = {
-  place: Place;
+  place: Place | undefined;
   pin: Point | null;
+  initialView?: Camera | undefined;
+  onGlobe?: (view: Camera) => void;
 } & (
   | { onPick: (point: Point) => void; catalogue?: never }
   | {
       onPick?: never;
-      catalogue: { places: Place[]; current: string; select: (item: Item) => void };
+      catalogue: { places: Place[]; current: string | undefined; select: (item: Item) => void };
     }
 );
 type Marker = { x: number; y: number; items: Item[]; active: boolean; approximate: boolean };
@@ -37,9 +40,10 @@ function longitudeLatitude(coordinate: number[]) {
   return publicPin.parse([lon, Math.max(-85.05112, Math.min(85.05112, lat!))]);
 }
 
-export default function LocalMap({ place, pin, onPick, catalogue }: Props) {
+export default function LocalMap({ place, pin, onPick, catalogue, initialView, onGlobe }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const map = useRef<MapView | null>(null);
+  const [viewport, setViewport] = useState<HTMLElement>();
   const [marks, setMarks] = useState<Marker[]>([]);
   const [zoom, setZoom] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -49,14 +53,16 @@ export default function LocalMap({ place, pin, onPick, catalogue }: Props) {
   const dragStart = useRef<Point | null>(null);
   const picker = useRef(onPick);
   picker.current = onPick;
+  const exit = useRef(onGlobe);
+  exit.current = onGlobe;
+  const minZoom = onGlobe ? returnToGlobeZoom : 9;
 
   const current = catalogue?.current;
   const town = useRef<{ name: string; centre: number[] } | undefined>(undefined);
-  const showTown = !!catalogue && place.bins.some((b) => !b.pin);
+  const showTown = !!catalogue && place?.bins.some((b) => !b.pin);
   useEffect(() => {
-    town.current = showTown
-      ? { name: place.name, centre: fromLonLat(place.coordinates) }
-      : undefined;
+    town.current =
+      showTown && place ? { name: place.name, centre: fromLonLat(place.coordinates) } : undefined;
     map.current?.getLayers().item(0)?.changed();
   }, [showTown, place]);
   const places = catalogue?.places;
@@ -80,7 +86,8 @@ export default function LocalMap({ place, pin, onPick, catalogue }: Props) {
     return start > 0 ? [...entries.slice(start), ...entries.slice(0, start)] : entries;
   }, [places, current, pin]);
 
-  const home = useRef({ centre: pin ?? place.coordinates, zoom: pin ? 16 : 13 });
+  const centre = pin ?? place?.coordinates;
+  const home = useRef<Camera>(initialView ?? { centre: centre ?? [0, 0], zoom: pin ? 16 : 13 });
   useEffect(() => {
     const tiles = new VectorTileSource({
       url,
@@ -115,6 +122,17 @@ export default function LocalMap({ place, pin, onPick, catalogue }: Props) {
       }),
     });
     map.current = instance;
+    setViewport(instance.getViewport());
+    if (exit.current) {
+      instance.on("moveend", () => {
+        const view = instance.getView();
+        const zoom = view.getZoom();
+        const size = instance.getSize();
+        if (!size || zoom === undefined || zoom > returnToGlobeZoom + 0.001) return;
+        const centre = longitudeLatitude(view.getCenter()!);
+        exit.current?.(enterGlobe({ centre, zoom }, { width: size[0]!, height: size[1]! }));
+      });
+    }
     let alive = true;
     let hasData = false;
     setFailed(false);
@@ -148,18 +166,21 @@ export default function LocalMap({ place, pin, onPick, catalogue }: Props) {
       tiles.dispose();
       map.current = null;
     };
-  }, [revision]);
+  }, [revision, minZoom]);
 
-  const centre = pin ?? place.coordinates;
+  useEffect(() => {
+    if (initialView) surface.current?.focus({ preventScroll: true });
+  }, [initialView]);
+
   // Moving an editor pin must not move the map under the pointer.
   useEffect(() => {
     const view = map.current!.getView();
-    if (!picker.current) {
+    if (!picker.current && !initialView && centre) {
       home.current = { centre, zoom: pin ? 16 : 13 };
       view.setCenter(fromLonLat(centre));
       view.setZoom(home.current.zoom);
     }
-  }, [centre, pin]);
+  }, [centre, pin, initialView]);
 
   useEffect(() => {
     const instance = map.current!;
@@ -193,7 +214,7 @@ export default function LocalMap({ place, pin, onPick, catalogue }: Props) {
     instance.on("postrender", project);
     instance.render();
     return () => instance.un("postrender", project);
-  }, [locations, revision]);
+  }, [locations, revision, minZoom]);
 
   function adjust(by: number) {
     const view = map.current!.getView();
@@ -216,6 +237,61 @@ export default function LocalMap({ place, pin, onPick, catalogue }: Props) {
     }
   }
 
+  const markers = marks.map(({ items, active, x, y, approximate }) => {
+    const bin = items[0]?.bin;
+    const next = items[active && items.length > 1 ? 1 : 0];
+    const townName = items[0]?.place.name ?? place?.name;
+    const label = approximate ? townName + " · Town only" : (bin?.title ?? "Drag the bin pin");
+    return (
+      <button
+        key={bin?.id ?? "edit"}
+        type="button"
+        className={
+          "local-marker" +
+          (active ? " active" : "") +
+          (approximate ? " town" : "") +
+          (onPick ? " draggable" : "")
+        }
+        style={{ left: drag?.[0] ?? x, top: drag?.[1] ?? y }}
+        aria-label={items.length > 1 ? label + " · " + items.length + " bins, show next" : label}
+        title={label}
+        onClick={() => {
+          if (catalogue && next) catalogue.select(next);
+        }}
+        onPointerDown={(e) => {
+          if (!onPick || e.button !== 0 || failed || loading) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          dragStart.current = [e.clientX - x, e.clientY - y];
+        }}
+        onPointerMove={(e) => movePin(e, false)}
+        onPointerUp={(e) => movePin(e, true)}
+        onLostPointerCapture={() => {
+          dragStart.current = null;
+          setDrag(null);
+        }}
+      >
+        {approximate ? (
+          active ? (
+            <>
+              <span>{townName}</span>
+              <small>Town only</small>
+            </>
+          ) : (
+            <span>{items.length}</span>
+          )
+        ) : (
+          <>
+            <span className="pin-bin">
+              <Trash2 size={active ? 21 : 17} />
+            </span>
+            {active && !onPick && <Heart className="pin-heart" size={18} fill="currentColor" />}
+          </>
+        )}
+        {items.length > 1 && (!approximate || active) && <b>{items.length}</b>}
+      </button>
+    );
+  });
+
   return (
     <div className="local-map">
       <div
@@ -224,65 +300,14 @@ export default function LocalMap({ place, pin, onPick, catalogue }: Props) {
         tabIndex={0}
         role="group"
         aria-label={
-          "Local map of " + place.name + ". Use arrow keys to pan and plus or minus to zoom."
+          "Local map" +
+          (place && !initialView ? " of " + place.name : "") +
+          ". Use arrow keys to pan and plus or minus to zoom."
         }
       />
-      {marks.map(({ items, active, x, y, approximate }) => {
-        const bin = items[0]?.bin;
-        const next = items[active && items.length > 1 ? 1 : 0];
-        const townName = items[0]?.place.name ?? place.name;
-        const label = approximate ? townName + " · Town only" : (bin?.title ?? "Drag the bin pin");
-        return (
-          <button
-            key={bin?.id ?? "edit"}
-            type="button"
-            className={
-              "local-marker" +
-              (active ? " active" : "") +
-              (approximate ? " town" : "") +
-              (onPick ? " draggable" : "")
-            }
-            style={{ left: drag?.[0] ?? x, top: drag?.[1] ?? y }}
-            aria-label={
-              items.length > 1 ? label + " · " + items.length + " bins, show next" : label
-            }
-            title={label}
-            onClick={() => {
-              if (catalogue && next) catalogue.select(next);
-            }}
-            onPointerDown={(e) => {
-              if (!onPick || e.button !== 0 || failed || loading) return;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              dragStart.current = [e.clientX - x, e.clientY - y];
-            }}
-            onPointerMove={(e) => movePin(e, false)}
-            onPointerUp={(e) => movePin(e, true)}
-            onLostPointerCapture={() => {
-              dragStart.current = null;
-              setDrag(null);
-            }}
-          >
-            {approximate ? (
-              active ? (
-                <>
-                  <span>{townName}</span>
-                  <small>Town only</small>
-                </>
-              ) : (
-                <span>{items.length}</span>
-              )
-            ) : (
-              <>
-                <span className="pin-bin">
-                  <Trash2 size={active ? 21 : 17} />
-                </span>
-                {active && !onPick && <Heart className="pin-heart" size={18} fill="currentColor" />}
-              </>
-            )}
-            {items.length > 1 && (!approximate || active) && <b>{items.length}</b>}
-          </button>
-        );
-      })}
+      {/* Keep wheel and pinch gestures over catalogue markers inside the map.
+          In the editor the draggable pin needs to own its pointer instead. */}
+      {catalogue && viewport ? createPortal(markers, viewport) : markers}
       <div className="globe-tools">
         <button
           type="button"

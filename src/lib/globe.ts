@@ -8,6 +8,28 @@ export const home: Camera = { centre: [18, 23], zoom: 1 };
 export const maxZoom = 180;
 export const degrees = 180 / Math.PI;
 
+// OpenLayers uses logarithmic Mercator levels. Match metres per pixel at
+// the centre of the globe, taking screen size and latitude into account.
+// Leave a level between crossings so a small reversal doesn't switch twice.
+export const returnToGlobeZoom = 7;
+function localScale(centre: Point, size: Size) {
+  const radius = project({ centre, zoom: 1 }, size).scale();
+  return (2 * Math.PI * radius * Math.cos(centre[1] / degrees)) / 256;
+}
+
+export function enterLocal(view: Camera, size: Size): Camera | undefined {
+  if (!size.width || !size.height || Math.abs(view.centre[1]) > 85.05112) return;
+  const zoom = Math.log2(view.zoom * localScale(view.centre, size));
+  const threshold = returnToGlobeZoom + 1;
+  if (zoom < threshold && view.zoom < maxZoom) return;
+  return { centre: view.centre, zoom: Math.max(zoom, threshold) };
+}
+
+export function enterGlobe(view: Camera, size: Size): Camera {
+  const scale = 2 ** view.zoom / localScale(view.centre, size);
+  return camera(...view.centre, Math.min(scale, maxZoom / 1.5));
+}
+
 export function wrap(angle: number) {
   return ((((angle + 180) % 360) + 360) % 360) - 180;
 }

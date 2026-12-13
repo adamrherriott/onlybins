@@ -7,7 +7,19 @@ import {
   type Place,
   type Point,
 } from "@/lib/map-places";
-import { camera, frame, home, maxZoom, pan, pinsFor, project, zoomAt } from "@/lib/globe";
+import {
+  camera,
+  enterGlobe,
+  enterLocal,
+  frame,
+  home,
+  maxZoom,
+  pan,
+  pinsFor,
+  project,
+  returnToGlobeZoom,
+  zoomAt,
+} from "@/lib/globe";
 
 const bin = (city: string, country = "UK", id = city): MapBin => ({
   id,
@@ -131,6 +143,17 @@ describe("approximate locations", () => {
       }),
     ).toEqual([]);
   });
+  it("uses a public photo pin for an unlisted place without assigning it to anyone else", () => {
+    const pin: Point = [-0.4554, 51.369];
+    const rows = resolveCountries(
+      [bin("Small village"), { ...bin("Small village", "UK", "photo"), pin }],
+      countries,
+    );
+    const places = groupPlaces(rows, { GB: [] });
+    expect(places).toHaveLength(1);
+    expect(places[0]?.coordinates).toEqual(pin);
+    expect(places[0]?.bins.map((b) => b.id)).toEqual(["photo"]);
+  });
 });
 
 describe("orthographic globe", () => {
@@ -144,6 +167,32 @@ describe("orthographic globe", () => {
   });
   const london = place("London", [-0.13, 51.51]);
   const ascot = place("Ascot", [-0.67, 51.41]);
+  it("keeps the same geographic centre and scale across the two views", () => {
+    for (const size of [
+      { width: 360, height: 410 },
+      { width: 720, height: 590 },
+    ]) {
+      for (const centre of [
+        [-0.13, 51.51],
+        [100.5, 13.75],
+        [179.9, -16.5],
+      ] as Point[]) {
+        const globe = camera(...centre, 120);
+        const local = enterLocal(globe, size)!;
+        expect(local.centre).toEqual(globe.centre);
+        expect(enterGlobe(local, size).zoom).toBeCloseTo(120);
+        const out = enterGlobe({ centre, zoom: returnToGlobeZoom }, size);
+        expect(out.centre).toEqual(globe.centre);
+        expect(enterLocal(out, size)).toBeUndefined();
+        expect(enterLocal(zoomAt(out, size, 1.1), size)).toBeUndefined();
+      }
+    }
+  });
+  it("does not switch on the world view or beyond Mercator coverage", () => {
+    expect(enterLocal(home, size)).toBeUndefined();
+    expect(enterLocal(camera(0, 89, maxZoom), size)).toBeUndefined();
+    expect(enterLocal(camera(0, 79, maxZoom), size)).toBeDefined();
+  });
   it("hides the far hemisphere and clusters close pins until zoom separates them", () => {
     const far = place("Far", [179.87, -51.51]);
     const places = [london, ascot, far];

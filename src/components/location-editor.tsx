@@ -26,12 +26,13 @@ const LocalMap = lazy(() => import("./local-map"));
 type Props = {
   title: string;
   initial: BinLocation;
+  photoPin?: boolean;
   mode: "approved" | "pending" | "upload";
   onSave: (location: BinLocation) => Promise<void> | void;
   onClose: () => void;
 };
 
-export default function LocationEditor({ title, initial, mode, onSave, onClose }: Props) {
+export default function LocationEditor({ title, initial, photoPin, mode, onSave, onClose }: Props) {
   const [country, setCountry] = useState<string | null>(null);
   const [city, setCity] = useState(initial.city);
   const [pin, setPin] = useState<Point | null>(initial.pin ?? null);
@@ -91,11 +92,25 @@ export default function LocationEditor({ title, initial, mode, onSave, onClose }
     { ...initial, country: code === original?.code ? label : initial.country },
     value,
   );
-  const street = precisePinsEnabled && local && preview[0];
+  // A photograph can supply a pin even on a border or outside the town index.
+  // Keep it reviewable without pretending to have resolved its place name.
+  const street =
+    precisePinsEnabled &&
+    local &&
+    (preview[0] ??
+      (pin && {
+        key: "photo",
+        name: city || "photo location",
+        country: label,
+        coordinates: pin,
+        bins: [],
+      }));
+  const unnamedPhoto = mode === "upload" && photoPin && !initial.city && !!pin;
   const valid =
-    !!towns.data &&
-    locationFields.safeParse(value).success &&
-    (!!match || textOnly) &&
+    (unnamedPhoto ||
+      (!!towns.data &&
+        locationFields.safeParse(value).success &&
+        (!!match || textOnly || !!pin))) &&
     (!street || !!pin) &&
     (mode === "upload" || !unchanged);
   const showChoices = suggest && !!options.length && (!match || options.length > 1);
@@ -151,9 +166,11 @@ export default function LocationEditor({ title, initial, mode, onSave, onClose }
           <DialogDescription className="mt-1 truncate">{title || "Your new bin"}</DialogDescription>
         </div>
         <p className="text-sm">
-          {street
-            ? "Tap the map or drag the pin. Only pin public places. Everyone can see the spot after approval."
-            : "Search for a town or drag the marker to a nearby town. Leave out private addresses."}
+          {photoPin && pin === initial.pin && pin
+            ? "This pin is within 100 m of the photo’s GPS location. Drag to adjust it. Only pin public places."
+            : street
+              ? "Tap the map or drag the pin. Only pin public places. Everyone can see the spot after approval."
+              : "Search for a town or drag the marker to a nearby town. Leave out private addresses."}
         </p>
         <div className="location-fields">
           <label className="field min-w-0" htmlFor="bin-country">
@@ -240,7 +257,7 @@ export default function LocationEditor({ title, initial, mode, onSave, onClose }
             )}
           </div>
         </div>
-        {names.isError || towns.isError ? (
+        {!street && (names.isError || towns.isError) ? (
           <p role="alert" className="text-sm">
             We couldn’t load place names.{" "}
             <button
@@ -251,7 +268,7 @@ export default function LocationEditor({ title, initial, mode, onSave, onClose }
               Try again
             </button>
           </p>
-        ) : !code || !towns.data ? (
+        ) : !street && (!code || !towns.data) ? (
           <p className="location-placeholder" role="status">
             {names.isPending || code ? "Loading places…" : "Choose a country to see the map."}
           </p>
@@ -260,13 +277,11 @@ export default function LocationEditor({ title, initial, mode, onSave, onClose }
             {street ? (
               <Suspense fallback={<p className="location-placeholder">Opening local map…</p>}>
                 <LocalMap
-                  key={street.key}
                   place={street}
                   pin={pin}
                   onPick={(point) => {
                     if (saving) return;
-                    const nearby = nearestTown([match!], point);
-                    if (!nearby) {
+                    if (match && !nearestTown([match], point)) {
                       setProblem("That’s a long way from this town. Choose a closer town first.");
                       return;
                     }
@@ -294,12 +309,12 @@ export default function LocationEditor({ title, initial, mode, onSave, onClose }
               />
             )}
             <div aria-live="polite" className="text-sm">
-              {match ? (
+              {match || street ? (
                 <div className="location-detail">
                   <div>
                     <p className="flex items-center gap-1.5 font-semibold">
                       <MapPin size={16} className="shrink-0" />
-                      {match[0]}, {label}
+                      {match ? [match[0], label].join(", ") : city || "Photo location"}
                     </p>
                     {precisePinsEnabled && (
                       <p>

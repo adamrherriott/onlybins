@@ -20,6 +20,7 @@ import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getMapBins, getPublicPreviewMap, getMapBin } from "@/lib/bin-map.functions";
 import { locateBins, normalisePlace, type MapBin, type Place } from "@/lib/map-places";
+import type { Camera } from "@/lib/globe";
 import "@/components/bin-globe.css";
 
 const LocalMap = lazy(() => import("@/components/local-map"));
@@ -95,7 +96,9 @@ function Explorer({
 }) {
   const { places, towns } = atlas;
   const { view } = Route.useSearch();
-  const [local, setLocal] = useState(view === "local");
+  const [{ local, entry }, setMap] = useState<{ local: boolean; entry?: Camera }>({
+    local: view === "local" && places.length > 0,
+  });
   const [query, setQuery] = useState<string | null>(null);
   const [keys, setKeys] = useState(() =>
     places.filter((p) => p.bins.some((b) => b.id === initialBin)).map((p) => p.key),
@@ -137,6 +140,7 @@ function Explorer({
     countBins(total) + " · " + countries + (countries === 1 ? " country" : " countries");
 
   function select(next: Place[], id?: string) {
+    setMap({ local });
     setKeys(next.map((p) => p.key));
     setBinId(
       id ??
@@ -200,7 +204,7 @@ function Explorer({
       )}
       <div ref={globe} className="bin-atlas">
         <div className="map-views">
-          {local && featured && current ? (
+          {local ? (
             <Suspense
               fallback={
                 <div className="globe-stage">
@@ -210,10 +214,12 @@ function Explorer({
             >
               <LocalMap
                 place={featured}
-                pin={current.pin ?? null}
+                pin={current?.pin ?? null}
+                initialView={entry}
+                onGlobe={(entry) => setMap({ local: false, entry })}
                 catalogue={{
-                  places,
-                  current: current.id,
+                  places: visible,
+                  current: current?.id,
                   select: ({ place, bin }) => select([place], bin.id),
                 }}
               />
@@ -224,11 +230,13 @@ function Explorer({
               places={visible}
               selected={selected}
               featured={featured}
+              initialView={entry}
+              onLocal={(entry) => setMap({ local: true, entry })}
               onSelect={select}
             />
           )}
-          {featured && (
-            <button type="button" className="switch-view" onClick={() => setLocal(!local)}>
+          {(featured || local) && (
+            <button type="button" className="switch-view" onClick={() => setMap({ local: !local })}>
               {local ? (
                 <>
                   <Earth size={17} />
@@ -249,7 +257,10 @@ function Explorer({
               <BinCard
                 place={featured}
                 binId={binId}
-                onChange={setBinId}
+                onChange={(id) => {
+                  setMap({ local });
+                  setBinId(id);
+                }}
                 sample={sample}
                 live={live}
               />
@@ -352,8 +363,8 @@ function Explorer({
         </section>
       </div>
       <p className="map-credit">
-        The globe groups bins by town. Open the local map to see individual pins where available.
-        Map data from <a href="https://www.naturalearthdata.com/">Natural Earth</a> and{" "}
+        Zoom in for local roads and pins. Zoom out for the globe. Photo pins are approximate. Map
+        data from <a href="https://www.naturalearthdata.com/">Natural Earth</a> and{" "}
         <a href="https://www.geonames.org/">GeoNames</a> via{" "}
         <a href="https://github.com/lutangar/cities.json">cities.json</a> (rounded coordinates,{" "}
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).

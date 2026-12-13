@@ -40,11 +40,11 @@ export function indexTowns(code: string, towns: Town[]) {
 }
 
 // The globe picker only selects a town. A street pin requires a separate choice.
-export function nearestTown(towns: Town[], point: Point) {
-  let best = 50 / 6371;
+export function nearestTown(towns: Town[], point: Point, radiusKm = 50) {
+  let best = radiusKm / 6371;
   let match: Town | undefined;
   for (const town of towns) {
-    if (Math.abs(town[2] - point[1]) > 0.46) continue;
+    if (Math.abs(town[2] - point[1]) > radiusKm / 110) continue;
     const distance = geoDistance(point, [town[1], town[2]]);
     if (distance < best) {
       best = distance;

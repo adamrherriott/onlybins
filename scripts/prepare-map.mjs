@@ -62,6 +62,9 @@ function qualifiedNames(group) {
 
 const write = (name, data) => writeFileSync(new URL(name + ".json", output), JSON.stringify(data));
 const names = {};
+// A single, coarse index lets a phone look up neighbouring countries without
+// requesting a URL containing the photo coordinates or loading every town.
+const cells = {};
 for (const [code, groups] of countries) {
   names[code] = labels.of(code);
   const rows = [...groups.values()].flatMap(qualifiedNames);
@@ -72,9 +75,12 @@ for (const [code, groups] of countries) {
     if (keys.has(key)) conflicts.add(key);
     keys.add(key);
   }
-  write(
-    code,
-    rows.filter(([name]) => name.length <= 80 && !conflicts.has(placeKey(name))),
+  const unique = rows.filter(([name]) => name.length <= 80 && !conflicts.has(placeKey(name)));
+  write(code, unique);
+  const occupied = new Set(
+    unique.map(([, x, y]) => Math.floor((y + 90) / 2) * 180 + (Math.floor((x + 180) / 2) % 180)),
   );
+  for (const cell of occupied) (cells[cell] ??= []).push(code);
 }
 write("index", names);
+write("country-cells", cells);

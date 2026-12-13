@@ -116,7 +116,9 @@ export function groupPlaces(rows: ReturnType<typeof resolveCountries<MapBin>>, t
   }
   const groups = new Map<string, Place>();
   for (const { bin, key, country } of rows) {
-    const town = matches.get(key);
+    // An explicit public pin can locate an unlisted place. Do not infer a
+    // position for other uploads that happen to share the same name.
+    const town: Town | null | undefined = matches.get(key) ?? (bin.pin && [bin.city, ...bin.pin]);
     if (!town) continue;
     const [name, lng, lat] = town;
     const group = groups.get(key) ?? {
@@ -141,10 +143,15 @@ async function readIndex<T>(name: string): Promise<T> {
 }
 
 export const countryIndex = () => readIndex<Record<string, string>>("index");
+export const countryCells = () => readIndex<Record<number, string[]>>("country-cells");
+
+export function countryTowns(code: string) {
+  if (!/^[A-Z]{2}$/.test(code)) throw new Error("Choose a country.");
+  return readIndex<Town[]>(code);
+}
 
 export async function editorTowns(code: string) {
-  if (!/^[A-Z]{2}$/.test(code)) throw new Error("Choose a country.");
-  const entries = await readIndex<Town[]>(code);
+  const entries = await countryTowns(code);
   return [...entries, ...(landmarks[code] ?? [])];
 }
 
@@ -155,7 +162,7 @@ export async function locateBins(bins: MapBin[]) {
   const rows = resolveCountries(bins, names);
   const codes = new Set(rows.map((row) => row.code));
   const files = await Promise.all(
-    Array.from(codes, async (code) => [code, await readIndex<Town[]>(code)] as const),
+    Array.from(codes, async (code) => [code, await countryTowns(code)] as const),
   );
   return {
     places: groupPlaces(rows, Object.fromEntries(files)),
