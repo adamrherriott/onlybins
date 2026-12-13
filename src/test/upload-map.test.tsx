@@ -66,6 +66,20 @@ afterEach(() => {
 });
 
 describe("choosing a location during upload", () => {
+  it("hides map focus for touch and wheel gestures and restores it for the keyboard", async () => {
+    open();
+    const map = await screen.findByText("Drop pin");
+    const dialog = screen.getByRole("dialog");
+    fireEvent.pointerDown(map, { pointerType: "touch" });
+    expect(dialog).toHaveAttribute("data-map-pointer");
+    fireEvent.keyDown(map, { key: "ArrowRight" });
+    expect(dialog).not.toHaveAttribute("data-map-pointer");
+    fireEvent.wheel(map, { deltaY: 100 });
+    expect(dialog).toHaveAttribute("data-map-pointer");
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(dialog).not.toHaveAttribute("data-map-pointer");
+  });
+
   it("starts on the map without a pin or a permission prompt and only saves an explicit choice", async () => {
     open();
     const map = await screen.findByText("Drop pin");

@@ -112,10 +112,22 @@ body:has(.bin-atlas) {
 .globe-surface:active {
   cursor: grabbing;
 }
-.globe-surface:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: -4px;
+:is(.globe-surface, .local-surface):focus-visible {
+  outline: none;
+}
+/* Draw keyboard focus above the tiles, including the opaque water layer. */
+:is(.globe-surface, .local-surface):focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  outline: 3px solid #49203e;
+  outline-offset: -3px;
   border-radius: var(--map-edge);
+}
+[data-map-pointer] :is(.globe-surface, .local-surface):focus-visible::after {
+  content: none;
 }
 .globe-surface canvas {
   pointer-events: none;

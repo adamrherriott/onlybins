@@ -15,10 +15,6 @@
 .local-surface:active {
   cursor: grabbing;
 }
-.local-surface:focus-visible {
-  outline: 3px solid #f52661;
-  outline-offset: -3px;
-}
 .local-credit {
   position: absolute;
   bottom: 0;

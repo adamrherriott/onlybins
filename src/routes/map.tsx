@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
 import { BinGlobe, GlobeBackdrop } from "@/components/bin-globe";
+import { useMapFocus } from "@/hooks/use-map-focus";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getMapBins, getPublicPreviewMap, getMapBin } from "@/lib/bin-map.functions";
@@ -95,6 +96,7 @@ function Explorer({
   live: boolean;
 }) {
   const { places, towns } = atlas;
+  const mapFocus = useMapFocus();
   const { view } = Route.useSearch();
   const [{ local, entry }, setMap] = useState<{ local: boolean; entry?: Camera }>({
     local: view === "local" && places.length > 0,
@@ -203,7 +205,7 @@ function Explorer({
         </div>
       )}
       <div ref={globe} className="bin-atlas">
-        <div className="map-views">
+        <div className="map-views" {...mapFocus}>
           <Suspense
             fallback={
               <div className="globe-stage">

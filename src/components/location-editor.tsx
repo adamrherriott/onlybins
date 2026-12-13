@@ -4,6 +4,7 @@ import { MapPin, MapPinned, MapPinOff } from "lucide-react";
 import { BinGlobe } from "./bin-globe";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
+import { useMapFocus } from "@/hooks/use-map-focus";
 import { friendlyError } from "@/lib/bins";
 import { locationFields, sameLocation, type BinLocation } from "@/lib/bin-location";
 import { precisePinsEnabled } from "@/lib/map-pins";
@@ -33,6 +34,7 @@ type Props = {
 };
 
 export default function LocationEditor({ title, initial, photoPin, mode, onSave, onClose }: Props) {
+  const mapFocus = useMapFocus();
   const [country, setCountry] = useState<string | null>(null);
   const [city, setCity] = useState(initial.city);
   const [pin, setPin] = useState<Point | null>(initial.pin ?? null);
@@ -150,6 +152,7 @@ export default function LocationEditor({ title, initial, photoPin, mode, onSave,
     >
       <DialogContent
         className="location-editor"
+        {...mapFocus}
         onOpenAutoFocus={(e) => e.preventDefault()}
         onEscapeKeyDown={(event) => {
           if (showChoices) {
