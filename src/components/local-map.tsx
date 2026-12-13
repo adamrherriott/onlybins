@@ -55,7 +55,7 @@ export default function LocalMap({ place, pin, onPick, catalogue, initialView, o
   picker.current = onPick;
   const exit = useRef(onGlobe);
   exit.current = onGlobe;
-  const minZoom = onGlobe ? returnToGlobeZoom : 9;
+  const minZoom = onGlobe ? returnToGlobeZoom : initialView ? 2 : 9;
 
   const current = catalogue?.current;
   const town = useRef<{ name: string; centre: number[] } | undefined>(undefined);
@@ -169,7 +169,14 @@ export default function LocalMap({ place, pin, onPick, catalogue, initialView, o
   }, [revision, minZoom]);
 
   useEffect(() => {
-    if (initialView) surface.current?.focus({ preventScroll: true });
+    if (initialView && !picker.current) surface.current?.focus({ preventScroll: true });
+    if (initialView && picker.current) {
+      home.current = initialView;
+      const view = map.current!.getView();
+      view.cancelAnimations();
+      view.setCenter(fromLonLat(initialView.centre));
+      view.setZoom(initialView.zoom);
+    }
   }, [initialView]);
 
   // Moving an editor pin must not move the map under the pointer.

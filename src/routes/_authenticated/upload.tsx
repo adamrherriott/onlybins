@@ -15,7 +15,8 @@ import { categories, friendlyError, pageHead, validateBin, validatePhoto } from 
 import { reencodeImage } from "@/lib/media";
 
 const LocationEditor = lazy(() => import("@/components/location-editor"));
-type LocationChoice = BinLocation & { fromPhoto?: boolean };
+const UploadMap = lazy(() => import("@/components/upload-map"));
+type LocationChoice = BinLocation & { fromPhoto?: boolean; needsPlace?: boolean };
 
 export const Route = createFileRoute("/_authenticated/upload")({
   head: () =>
@@ -34,6 +35,7 @@ function Upload() {
   const [preview, setPreview] = useState("");
   const [crop, setCrop] = useState<PhotoCrop | null>(null);
   const [photo, setPhoto] = useState<PhotoLocation | null>();
+  const [readError, setReadError] = useState(false);
   const [manual, setManual] = useState<LocationChoice | null>(null);
   const [choosing, setChoosing] = useState<LocationChoice | null>(null);
   const [editing, setEditing] = useState(false);
@@ -46,7 +48,10 @@ function Upload() {
     let current = true;
     void import("@/lib/photo-location")
       .then(({ suggestLocation }) => suggestLocation(file))
-      .catch(() => null)
+      .catch(() => {
+        if (current) setReadError(true);
+        return null;
+      })
       .then((location) => {
         if (current) setPhoto(location);
       });
@@ -63,7 +68,19 @@ function Upload() {
   const fromPhoto = precisePinsEnabled && !!photo && (!manual || !!manual.fromPhoto);
   const pin = manual ? (manual.pin ?? null) : fromPhoto ? photo.point : null;
   const suggested = !!pin && pin === photo?.point;
-  const missingTown = fromPhoto && !photo.city && (!city.trim() || !country.trim());
+  const needsPlace = !!manual?.needsPlace || (fromPhoto && !photo.city);
+  const missingTown = !!pin && needsPlace && (!city.trim() || !country.trim());
+  function saveSelection(next: BinLocation) {
+    setManual({
+      ...next,
+      fromPhoto:
+        !!choosing?.fromPhoto &&
+        (next.pin === photo?.point ||
+          (!next.pin && next.city === choosing.city && next.country === choosing.country)),
+      needsPlace: !!next.pin && (!next.city || !next.country),
+    });
+    setChoosing(null);
+  }
   const [fields, setFields] = useState({
     title: "",
     category: "recycling",
@@ -131,9 +148,9 @@ function Upload() {
               city,
               country,
               [k]: e.target.value,
-              // A valid photo pin can exist even if the town directory is offline.
+              // A valid pin can exist even if the town directory is offline.
               // A correction to a matched place always drops the previous pin.
-              ...(fromPhoto && !photo.city ? { pin, fromPhoto: true } : {}),
+              ...(needsPlace ? { pin, fromPhoto, needsPlace: true } : {}),
             });
         }}
       />
@@ -232,6 +249,7 @@ function Upload() {
                 return;
               }
               setErr("");
+              setReadError(false);
               setPhoto(undefined);
               if (manual?.fromPhoto) setManual(null);
               setFile(x);
@@ -255,7 +273,9 @@ function Upload() {
                   : !manual && file && photo === undefined
                     ? "Checking your photo for a location…"
                     : !manual && file && !photo?.city
-                      ? "No location found. Enter one above or choose it on the map."
+                      ? readError
+                        ? "We couldn’t check this photo’s location. Try the original file or choose on the map."
+                        : "No usable GPS data in this copy. Some phones hide it when sharing. Choose a spot on the map or enter the town and country."
                       : !manual && photo
                         ? "Check the town and country suggested from your photo."
                         : "Only the town and country will be shown."}
@@ -269,13 +289,18 @@ function Upload() {
               >
                 <MapPin /> {suggested ? "Review photo pin" : pin ? "Adjust pin" : "Choose on map"}
               </Button>
-              {fromPhoto && (
+              {(fromPhoto || pin) && (
                 <Button
                   type="button"
                   variant="outline"
                   disabled={busy}
                   onClick={() =>
-                    setManual({ city, country, pin: pin ? null : photo.point, fromPhoto: true })
+                    setManual({
+                      city,
+                      country,
+                      pin: pin ? null : (photo?.point ?? null),
+                      fromPhoto,
+                    })
                   }
                 >
                   {pin ? (
@@ -287,6 +312,23 @@ function Upload() {
                       <MapPinned /> Use photo pin
                     </>
                   )}
+                </Button>
+              )}
+              {precisePinsEnabled && photo && manual && !fromPhoto && !pin && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    setChoosing({
+                      city: photo.city,
+                      country: photo.country,
+                      pin: photo.point,
+                      fromPhoto: true,
+                    })
+                  }
+                >
+                  <MapPinned /> Review photo pin
                 </Button>
               )}
             </div>
@@ -325,16 +367,23 @@ function Upload() {
       </form>
       {choosing && (
         <Suspense fallback={<p role="status">Opening map…</p>}>
-          <LocationEditor
-            title={f.title}
-            initial={choosing}
-            photoPin={choosing.pin === photo?.point && !!choosing.pin}
-            mode="upload"
-            onClose={() => setChoosing(null)}
-            onSave={(next) => {
-              setManual({ ...next, fromPhoto: !!choosing.fromPhoto });
-            }}
-          />
+          {precisePinsEnabled ? (
+            <UploadMap
+              title={f.title}
+              initial={choosing}
+              photoPin={choosing.pin === photo?.point && !!choosing.pin}
+              onClose={() => setChoosing(null)}
+              onSave={saveSelection}
+            />
+          ) : (
+            <LocationEditor
+              title={f.title}
+              initial={choosing}
+              mode="upload"
+              onClose={() => setChoosing(null)}
+              onSave={saveSelection}
+            />
+          )}
         </Suspense>
       )}
       {editing && (

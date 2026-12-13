@@ -73,6 +73,7 @@ export function localStyle(
     case "land":
       return green.has(kind) ? parks : undefined;
     case "streets": {
+      if (resolution > 700) return;
       const tier = roads[resolution > 20 ? 0 : resolution > 6 ? 1 : resolution > 2 ? 2 : 3]!;
       if (main.has(kind)) return tier.major;
       if (kind === "secondary" || (kind === "tertiary" && resolution < 42)) return tier.other;
@@ -82,6 +83,12 @@ export function localStyle(
     case "place_labels": {
       const text = feature.get("name_en") || feature.get("name");
       if (!text) return;
+      if (resolution > 700) {
+        if (kind === "country") return label(text, 16, false);
+        if (resolution < 3500 && (kind === "city" || kind === "capital"))
+          return label(text, 14, false);
+        return;
+      }
       // The town-only badge already labels this area.
       if (town) {
         const at = feature.getGeometry()?.getExtent();

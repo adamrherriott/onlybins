@@ -136,3 +136,50 @@
 .location-detail button:hover {
   background: #ffc9dc;
 }
+
+.location-editor.upload-map {
+  width: min(620px, calc(100vw - 20px));
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+.location-editor.upload-map .local-map,
+.location-editor.upload-map .location-placeholder {
+  height: clamp(245px, 45dvh, 460px);
+}
+.upload-map-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.upload-map-tools button {
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: 99px;
+}
+.upload-map-tools button:first-child {
+  background: #ffe0ea;
+  color: #78113e;
+  border-color: transparent;
+  box-shadow: none;
+}
+.upload-map .location-detail {
+  min-height: 56px;
+}
+@media (max-width: 410px) {
+  .upload-map .location-detail {
+    min-height: 76px;
+  }
+  .upload-map-tools button {
+    font-size: 13px;
+    padding-inline: 9px;
+    gap: 5px;
+  }
+}
+@media (max-height: 715px) {
+  .location-editor.upload-map .local-map,
+  .location-editor.upload-map .location-placeholder {
+    height: max(222px, 38dvh);
+  }
+}
