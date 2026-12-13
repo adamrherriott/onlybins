@@ -19,7 +19,7 @@ export const sendPush = createServerFn({ method: "POST" })
       .object({
         title: z.string().trim().min(1).max(80),
         body: z.string().trim().min(1).max(240),
-        path: z.enum(["/", "/binboard", "/my-onlybins"]),
+        path: z.enum(["/", "/binboard", "/my-onlybins", "/#battle", "/binfluencers", "/my-onlybins?section=achievements"]),
         winner: z
           .object({
             week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

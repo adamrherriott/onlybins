@@ -199,9 +199,7 @@ function Explorer({
                 ? "Sample bins · No approved test uploads yet"
                 : "Test uploads only"}
           </span>
-          <Link to="/map" search={live ? {} : { source: "live" }}>
-            {live ? "Back to test map" : "View live bins (read-only)"}
-          </Link>
+
         </div>
       )}
       <div ref={globe} className="bin-atlas">

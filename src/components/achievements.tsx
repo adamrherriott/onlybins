@@ -20,7 +20,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "./ui/button";
 import { toast } from "sonner";
 
-
 export interface Badge {
   slug: string;
   name: string;
@@ -77,11 +76,19 @@ async function shareBadge(b: Badge, username: string) {
   ctx.fillStyle = "#fff9fc";
   ctx.fillRect(0, 0, 900, 600);
   ctx.drawImage(logo, 48, 48, 168, 168);
-  const icon=document.getElementById("badge-"+b.slug)?.querySelector("svg")?.cloneNode(true) as SVGElement|undefined;
-  if(!icon) throw new Error("Badge artwork unavailable.");
-  icon.setAttribute("stroke","#20192d");icon.setAttribute("width","50");icon.setAttribute("height","50");
-  icon.setAttribute("xmlns","http://www.w3.org/2000/svg");
-  const glyph=new Image();glyph.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(icon));
+  const icon = document
+    .getElementById("badge-" + b.slug)
+    ?.querySelector("svg")
+    ?.cloneNode(true) as SVGElement | undefined;
+  if (!icon) throw new Error("Badge artwork unavailable.");
+  icon.setAttribute("stroke", "#20192d");
+  icon.setAttribute("width", "50");
+  icon.setAttribute("height", "50");
+  icon.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const glyph = new Image();
+  glyph.src =
+    "data:image/svg+xml;charset=utf-8," +
+    encodeURIComponent(new XMLSerializer().serializeToString(icon));
   await glyph.decode();
   ctx.drawImage(glyph, 160, 160, 48, 48);
   ctx.fillStyle = "#20192d";
@@ -204,17 +211,25 @@ export function EngagementActivity() {
   });
   useEffect(() => {
     if (!id) return;
-    let previous=0;
-    function visit(){
-      if(document.visibilityState!=="visible"||Date.now()-previous<60000)return;
-      previous=Date.now();void engagementRpc("ob_visit").catch(()=>{});
+    let previous = 0;
+    function visit() {
+      if (document.visibilityState !== "visible" || Date.now() - previous < 60000) return;
+      previous = Date.now();
+      void engagementRpc("ob_visit").catch(() => {});
     }
-    const url=new URL(window.location.href);
-    const notice=url.searchParams.get("notice");
-    if(notice && /^[0-9a-f-]{36}$/i.test(notice))void engagementRpc("ob_notice_open",{p_id:notice}).catch(()=>{});
-    visit();document.addEventListener("visibilitychange",visit);
-    window.addEventListener("pointerdown",visit,{passive:true});window.addEventListener("keydown",visit);
-    return ()=>{document.removeEventListener("visibilitychange",visit);window.removeEventListener("pointerdown",visit);window.removeEventListener("keydown",visit)};
+    const url = new URL(window.location.href);
+    const notice = url.searchParams.get("notice");
+    if (notice && /^[0-9a-f-]{36}$/i.test(notice))
+      void engagementRpc("ob_notice_open", { p_id: notice }).catch(() => {});
+    visit();
+    document.addEventListener("visibilitychange", visit);
+    window.addEventListener("pointerdown", visit, { passive: true });
+    window.addEventListener("keydown", visit);
+    return () => {
+      document.removeEventListener("visibilitychange", visit);
+      window.removeEventListener("pointerdown", visit);
+      window.removeEventListener("keydown", visit);
+    };
   }, [id]);
   useEffect(() => {
     const fresh = q.data?.filter((b) => b.new);

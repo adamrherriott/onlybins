@@ -8,11 +8,12 @@ import { engagementRpc, outcome, remaining, type Battle } from "@/lib/engagement
 
 function Totals({ battle }: { battle: Battle }) {
   const total = battle.sides.reduce((n, s) => n + (s.votes ?? 0), 0);
+  const leftPercent = total ? Math.round((100 * (battle.sides[0]?.votes ?? 0)) / total) : 0;
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       {battle.sides.map((s, i) => (
         <span key={i}>
-          {s.title} <strong>{total ? Math.round((100 * (s.votes ?? 0)) / total) : 0}%</strong> (
+          {s.title} <strong>{total ? (i === 0 ? leftPercent : 100 - leftPercent) : 0}%</strong> (
           {s.votes})
         </span>
       ))}

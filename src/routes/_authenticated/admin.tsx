@@ -1,4 +1,4 @@
-import { BattleAdmin } from "@/components/battle-admin";
+import { EngagementAdmin } from "@/components/engagement-admin";
 import {
   AdminAttention,
   AdminSignupFunnel,
@@ -182,7 +182,7 @@ function Admin() {
           />
         </>
       )}
-      {view === "engagement" && <BattleAdmin />}
+      {view === "engagement" && <EngagementAdmin />}
       {view === "bins" && <AdminBinCatalogue userId={user.id} />}
       {view === "approvals" && (
         <AdminApprovals
