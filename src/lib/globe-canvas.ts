@@ -13,6 +13,7 @@ import overviewUrl from "world-atlas/countries-110m.json?url";
 import detailUrl from "world-atlas/countries-50m.json?url";
 import type { Town } from "./map-places";
 import { project, wrap, type Camera, type Size, type Pin } from "./globe";
+import { mapColours } from "./map-colours";
 
 type Earth = Topology<{
   land: GeometryCollection;
@@ -83,11 +84,12 @@ function drawLabels(
     context.strokeText(name, x, y + 6);
     context.fillText(name, x, y + 6);
   }
-  context.font = '600 11px "DM Sans", sans-serif';
-  context.lineWidth = 2.5;
+  context.font =
+    view.zoom < 20 ? '600 11px "DM Sans", sans-serif' : '600 14px "Fredoka", sans-serif';
+  context.lineWidth = view.zoom < 20 ? 2.5 : 4;
   context.lineJoin = "round";
-  context.strokeStyle = "rgba(255, 252, 248, .85)";
-  context.fillStyle = "#654158";
+  context.strokeStyle = mapColours.halo;
+  context.fillStyle = mapColours.place;
   context.textAlign = "center";
   if (view.zoom < 20) {
     for (const { point, area, text } of atlas.names) {
@@ -136,11 +138,16 @@ export function drawGlobe(
     context.beginPath();
     context.arc(x, y, r, 0, 2 * Math.PI);
   };
-  const light = (a: string, b: string, c: string) => {
+  const light = (base: string, highlight: string, shade: string, rim: string) => {
+    // The full sphere has depth. As we zoom in, its centre fills the screen
+    // with the exact flat colour used by the corresponding street-map layer.
+    if (view.zoom >= 12) return base;
     const gradient = context.createRadialGradient(x - 0.27 * r, y - 0.58 * r, 0, x, y, r);
-    gradient.addColorStop(0, a);
-    gradient.addColorStop(0.71, b);
-    gradient.addColorStop(1, c);
+    gradient.addColorStop(0, highlight);
+    gradient.addColorStop(0.32, base);
+    gradient.addColorStop(0.47, base);
+    gradient.addColorStop(0.71, shade);
+    gradient.addColorStop(1, rim);
     return gradient;
   };
   // Ground the globe with a soft shadow that disappears as the map fills the view.
@@ -160,25 +167,28 @@ export function drawGlobe(
   context.save();
   sphere();
   context.clip();
-  context.fillStyle = light("#fffdf7", "#f9efe5", "#e2ccba");
+  context.fillStyle = light(mapColours.water, "#fffdf7", "#f9efe5", "#e2ccba");
   context.fillRect(0, 0, width, height);
-  context.beginPath();
-  path(grid);
-  context.lineWidth = 0.65;
-  context.strokeStyle = "rgba(154, 98, 78, .25)";
-  context.stroke();
+  if (view.zoom < 5) {
+    context.beginPath();
+    path(grid);
+    context.lineWidth = 0.65;
+    context.globalAlpha = Math.min(1, (5 - view.zoom) / 3);
+    context.strokeStyle = "rgba(154, 98, 78, .25)";
+    context.stroke();
+    context.globalAlpha = 1;
+  }
 
   context.beginPath();
   path(atlas.land);
-  context.fillStyle = light("#ffe9ea", "#ffcbd4", "#f59aae");
+  context.fillStyle = light(mapColours.land, "#ffe9ea", "#ffcbd4", "#f59aae");
   context.fill();
   context.lineWidth = 0.7;
-  context.strokeStyle = "rgba(216, 70, 106, .65)";
+  context.strokeStyle = mapColours.boundary;
   context.stroke();
   context.beginPath();
   path(atlas.borders);
   context.lineWidth = view.zoom > 2 ? 1.2 : 0.75;
-  context.strokeStyle = "rgba(217, 66, 106, .68)";
   context.stroke();
 
   const glow = context.createLinearGradient(x, y - r, x, y + r);

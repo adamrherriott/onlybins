@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LocateFixed, MapPin, MapPinOff, Search } from "lucide-react";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
+import { useMapFocus } from "@/hooks/use-map-focus";
 import { getMapArea } from "@/lib/map-area.functions";
 import { approximatePoint, townForPoint } from "@/lib/map-lookup";
 import { countryIndex, editorTowns, resolveCountries, type Point } from "@/lib/map-places";
@@ -37,6 +38,7 @@ async function startingView(initial: BinLocation): Promise<Camera | null> {
 }
 
 export default function UploadMap({ title, initial, photoPin, onSave, onClose }: Props) {
+  const mapFocus = useMapFocus();
   const cache = useQueryClient();
   const [view, setView] = useState<Camera>(() =>
     initial.pin ? { centre: initial.pin, zoom: 16 } : { centre: [10, 33], zoom: 2 },
@@ -141,6 +143,7 @@ export default function UploadMap({ title, initial, photoPin, onSave, onClose }:
     >
       <DialogContent
         className="location-editor upload-map"
+        {...mapFocus}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <div className="min-w-0 pr-6">
