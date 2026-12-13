@@ -1,3 +1,4 @@
+import { PushChoices } from "./push-choices";
 import { useEffect, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import {
@@ -189,8 +190,7 @@ function PushPermissionDialog({ userId, onClose }: { userId: string; onClose: ()
       <DialogContent className="max-w-sm rounded-lg">
         <DialogTitle>Get OnlyBins notifications?</DialogTitle>
         <DialogDescription>
-          Get a nudge when there are new bins to rate or something new in OnlyBins. You can change
-          this any time in My OnlyBins.
+          Enable push on this device. Choose your optional alerts separately in My OnlyBins under Communication preferences.
         </DialogDescription>
         {push.error && (
           <p role="alert" className="text-sm">
@@ -251,10 +251,11 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
   return (
     <Card className="space-y-4 p-4" id="notifications">
       <h2 className="font-semibold">Communication preferences</h2>
+      <PushChoices userId={userId}/>
       <div className="space-y-2">
         <h3 className="text-sm font-medium">Push notifications on this device</h3>
         <p className="text-sm text-muted-foreground">
-          Get a nudge when there are new bins to rate or something new in OnlyBins.
+          This setting connects this device. Your choices above control optional personalised alerts.
           {isAdmin &&
             " You’ll also get alerts for confirmed sign-ups and bins waiting for moderation."}
         </p>

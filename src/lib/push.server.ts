@@ -36,6 +36,7 @@ const db = supabaseAdmin as unknown as SupabaseClient;
 
 type PushBatch = {
   batch_id: string;
+  campaign_id: string;
   title: string;
   body: string;
   path: string;
@@ -94,7 +95,7 @@ export async function runPushBatch() {
   const results = await Promise.all(
     batch.subscription_ids.map(async (subscriptionId) => ({
       subscription_id: subscriptionId,
-      state: await deliverPush(subscriptionId, message, vapid, batch.admins_only),
+      state: await deliverPush(subscriptionId, message, vapid, batch.admins_only, batch.campaign_id),
     })),
   );
   const finished = await db.rpc("onlybins_finish_push_batch", {
@@ -109,10 +110,12 @@ async function deliverPush(
   message: string,
   vapid: ReturnType<typeof deliveryConfig>,
   adminsOnly: boolean,
+  campaign: string,
 ) {
   // Re-read the subscription immediately before sending, including after opt-outs.
   const current = await db
-    .rpc("onlybins_push_delivery_subscription", {
+    .rpc("ob_delivery_subscription", {
+      p_campaign: campaign,
       device: subscriptionId,
       admin_required: adminsOnly,
     })

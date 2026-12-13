@@ -25,6 +25,7 @@ import { Route as AuthenticatedModerationRouteImport } from './routes/_authentic
 import { Route as AuthenticatedMyOnlybinsRouteImport } from './routes/_authenticated/my-onlybins'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as BinIdRouteImport } from './routes/bin.$id'
+import { Route as ProfileUsernameRouteImport } from './routes/profile.$username'
 import { Route as ApiInternalPushBatchRouteImport } from './routes/api/internal/push-batch'
 import { Route as ApiPublicAvatarIdRouteImport } from './routes/api/public/avatar.$id'
 import { Route as ApiPublicBinPhotoIdRouteImport } from './routes/api/public/bin-photo.$id'
@@ -108,6 +109,11 @@ const BinIdRoute = BinIdRouteImport.update({
   path: '/bin/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileUsernameRoute = ProfileUsernameRouteImport.update({
+  id: '/profile/$username',
+  path: '/profile/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiInternalPushBatchRoute = ApiInternalPushBatchRouteImport.update({
   id: '/api/internal/push-batch',
   path: '/api/internal/push-batch',
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/profile/$username': typeof ProfileUsernameRoute
   '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
   '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/profile/$username': typeof ProfileUsernameRoute
   '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
   '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/_authenticated/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/profile/$username': typeof ProfileUsernameRoute
   '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
   '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/my-onlybins'
     | '/upload'
     | '/bin/$id'
+    | '/profile/$username'
     | '/api/internal/push-batch'
     | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
     | '/my-onlybins'
     | '/upload'
     | '/bin/$id'
+    | '/profile/$username'
     | '/api/internal/push-batch'
     | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
@@ -245,6 +256,7 @@ export interface FileRouteTypes {
     | '/_authenticated/my-onlybins'
     | '/_authenticated/upload'
     | '/bin/$id'
+    | '/profile/$username'
     | '/api/internal/push-batch'
     | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
@@ -263,6 +275,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   BinIdRoute: typeof BinIdRoute
+  ProfileUsernameRoute: typeof ProfileUsernameRoute
   ApiInternalPushBatchRoute: typeof ApiInternalPushBatchRoute
   ApiPublicAvatarIdRoute: typeof ApiPublicAvatarIdRoute
   ApiPublicBinPhotoIdRoute: typeof ApiPublicBinPhotoIdRoute
@@ -382,6 +395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BinIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile/$username': {
+      id: '/profile/$username'
+      path: '/profile/$username'
+      fullPath: '/profile/$username'
+      preLoaderRoute: typeof ProfileUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/internal/push-batch': {
       id: '/api/internal/push-batch'
       path: '/api/internal/push-batch'
@@ -436,6 +456,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   BinIdRoute: BinIdRoute,
+  ProfileUsernameRoute: ProfileUsernameRoute,
   ApiInternalPushBatchRoute: ApiInternalPushBatchRoute,
   ApiPublicAvatarIdRoute: ApiPublicAvatarIdRoute,
   ApiPublicBinPhotoIdRoute: ApiPublicBinPhotoIdRoute,
