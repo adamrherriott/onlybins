@@ -7,12 +7,13 @@ import {
   useState,
   type PointerEvent,
 } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, Loader2, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 import {
   camera,
   enterLocal,
   frame,
+  globeZoomAtLocalScale,
   home,
   maxZoom,
   pan,
@@ -41,6 +42,31 @@ function distance([x, y]: Point, [a, b]: Point) {
   return Math.hypot(x - a, y - b);
 }
 
+const overviewKey = ["world-atlas", "overview"] as const;
+const detailKey = ["world-atlas", "detail"] as const;
+type Atlas = Awaited<ReturnType<typeof loadAtlas>>;
+
+// Reuse the cached coastlines at the incoming scale while the street tiles load.
+export function GlobeBackdrop({ view }: { view: Camera }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const cache = useQueryClient();
+  useLayoutEffect(() => {
+    const atlas = cache.getQueryData<Atlas>(detailKey) ?? cache.getQueryData<Atlas>(overviewKey);
+    if (!atlas) return;
+    const node = canvas.current!;
+    const size = { width: node.clientWidth, height: node.clientHeight };
+    const zoom = globeZoomAtLocalScale(view, size);
+    drawGlobe(node, size, { centre: view.centre, zoom }, atlas, [], null);
+  }, [cache, view]);
+  return (
+    <canvas
+      ref={canvas}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 size-full"
+    />
+  );
+}
+
 export function BinGlobe({
   places,
   selected,
@@ -61,14 +87,15 @@ export function BinGlobe({
   const [drag, setDrag] = useState<Point | null>(null);
   const [view, setView] = useState(() => initialView ?? region ?? frame(selected));
   const target = useRef({ selected, region });
-  const [settled, setSettled] = useState(true);
+  const [settledView, setSettledView] = useState(view);
+  const settled = settledView === view;
   const overview = useQuery({
-    queryKey: ["world-atlas", "overview"],
+    queryKey: overviewKey,
     queryFn: () => loadAtlas(false),
     staleTime: Infinity,
   });
   const detail = useQuery({
-    queryKey: ["world-atlas", "detail"],
+    queryKey: detailKey,
     queryFn: () => loadAtlas(true),
     staleTime: Infinity,
     enabled: !!overview.data && view.zoom > 1.5,
@@ -80,12 +107,21 @@ export function BinGlobe({
     [places, view, size, focused, featured],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const node = surface.current!;
+    // On zooming out, paint the cached globe before the first frame.
+    if (initialView) {
+      setSize({ width: node.clientWidth, height: node.clientHeight });
+      node.focus({ preventScroll: true });
+    }
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      setSize((size) =>
+        size.width === width && size.height === height ? size : { width, height },
+      );
     });
-    observer.observe(surface.current!);
-    if (initialView) surface.current!.focus({ preventScroll: true });
+    observer.observe(node);
     return () => observer.disconnect();
   }, [initialView]);
 
@@ -95,10 +131,10 @@ export function BinGlobe({
   }, [size, view, atlas, pins, towns, settled]);
 
   useEffect(() => {
-    setSettled(false);
-    const timer = window.setTimeout(() => setSettled(true), 100);
+    if (settled) return;
+    const timer = window.setTimeout(() => setSettledView(view), 100);
     return () => window.clearTimeout(timer);
-  }, [view]);
+  }, [view, settled]);
 
   // Keep drag/zoom frames local to the globe. Only a selection changes the results panel.
   const lastView = useRef(view);

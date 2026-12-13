@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import Feature from "ol/Feature";
+import { localStyle } from "@/lib/local-map-style";
+import { mapColours } from "@/lib/map-colours";
 import { readMapBins, readMapBin, previewClient } from "@/lib/bin-map.server";
 import {
   groupPlaces,
@@ -12,6 +15,7 @@ import {
   enterGlobe,
   enterLocal,
   frame,
+  globeZoomAtLocalScale,
   home,
   maxZoom,
   pan,
@@ -186,6 +190,19 @@ describe("orthographic globe", () => {
         expect(enterLocal(out, size)).toBeUndefined();
         expect(enterLocal(zoomAt(out, size, 1.1), size)).toBeUndefined();
       }
+    }
+  });
+  it("keeps the coastline at the incoming scale even beyond the return zoom limit", () => {
+    const view = camera(-8.5, 33.25, 160);
+    const local = enterLocal(view, size)!;
+    expect(globeZoomAtLocalScale(local, size)).toBeCloseTo(view.zoom);
+    expect(enterGlobe(local, size).zoom).toBeLessThan(view.zoom);
+  });
+  it("uses the globe's water colour for seas, lakes and rivers at street level", () => {
+    for (const layer of ["ocean", "water_polygons", "water_lines"]) {
+      const style = localStyle(new Feature({ layer, kind: "river" }), 4);
+      const water = Array.isArray(style) ? style[0] : style;
+      expect((water?.getFill() ?? water?.getStroke())?.getColor()).toEqual(mapColours.water);
     }
   });
   it("does not switch on the world view or beyond Mercator coverage", () => {

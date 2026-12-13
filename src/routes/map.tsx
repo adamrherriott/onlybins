@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, startTransition, Suspense, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
-import { BinGlobe } from "@/components/bin-globe";
+import { BinGlobe, GlobeBackdrop } from "@/components/bin-globe";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getMapBins, getPublicPreviewMap, getMapBin } from "@/lib/bin-map.functions";
@@ -204,18 +204,19 @@ function Explorer({
       )}
       <div ref={globe} className="bin-atlas">
         <div className="map-views">
-          {local ? (
-            <Suspense
-              fallback={
-                <div className="globe-stage">
-                  <Loading label="Opening local map…" />
-                </div>
-              }
-            >
+          <Suspense
+            fallback={
+              <div className="globe-stage">
+                <Loading label="Opening local map…" />
+              </div>
+            }
+          >
+            {local ? (
               <LocalMap
                 place={featured}
                 pin={current?.pin ?? null}
                 initialView={entry}
+                backdrop={entry && <GlobeBackdrop view={entry} />}
                 onGlobe={(entry) => setMap({ local: false, entry })}
                 catalogue={{
                   places: visible,
@@ -223,18 +224,18 @@ function Explorer({
                   select: ({ place, bin }) => select([place], bin.id),
                 }}
               />
-            </Suspense>
-          ) : (
-            <BinGlobe
-              towns={towns}
-              places={visible}
-              selected={selected}
-              featured={featured}
-              initialView={entry}
-              onLocal={(entry) => setMap({ local: true, entry })}
-              onSelect={select}
-            />
-          )}
+            ) : (
+              <BinGlobe
+                towns={towns}
+                places={visible}
+                selected={selected}
+                featured={featured}
+                initialView={entry}
+                onLocal={(entry) => startTransition(() => setMap({ local: true, entry }))}
+                onSelect={select}
+              />
+            )}
+          </Suspense>
           {(featured || local) && (
             <button type="button" className="switch-view" onClick={() => setMap({ local: !local })}>
               {local ? (

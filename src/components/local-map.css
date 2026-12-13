@@ -3,7 +3,6 @@
   overflow: hidden;
   isolation: isolate;
   border-radius: var(--map-edge);
-  background: #fff1f4;
   border: 1px solid #f6d6e1;
   color: #340e31;
 }
@@ -127,6 +126,14 @@
   text-align: center;
   transform: translate(-50%, -50%);
   z-index: 3;
+}
+.local-status:not(:has(button)) {
+  pointer-events: none;
+  left: auto;
+  right: 10px;
+  top: 10px;
+  transform: none;
+  font-size: 12px;
 }
 .local-status button {
   text-decoration: underline;

@@ -25,8 +25,12 @@ export function enterLocal(view: Camera, size: Size): Camera | undefined {
   return { centre: view.centre, zoom: Math.max(zoom, threshold) };
 }
 
+export function globeZoomAtLocalScale(view: Camera, size: Size) {
+  return 2 ** view.zoom / localScale(view.centre, size);
+}
+
 export function enterGlobe(view: Camera, size: Size): Camera {
-  const scale = 2 ** view.zoom / localScale(view.centre, size);
+  const scale = globeZoomAtLocalScale(view, size);
   return camera(...view.centre, Math.min(scale, maxZoom / 1.5));
 }
 

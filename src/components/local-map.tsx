@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Heart, LocateFixed, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 import MapView from "ol/Map";
@@ -9,6 +9,7 @@ import MVT from "ol/format/MVT";
 import VectorTileSource from "ol/source/VectorTile";
 import VectorTileLayer from "ol/layer/VectorTile";
 import { localLayers, localStyle } from "@/lib/local-map-style";
+import { mapColours } from "@/lib/map-colours";
 import type { MapBin, Place, Point } from "@/lib/map-places";
 import { publicPin } from "@/lib/map-pins";
 import { enterGlobe, returnToGlobeZoom, type Camera } from "@/lib/globe";
@@ -25,6 +26,7 @@ type Props = {
   place: Place | undefined;
   pin: Point | null;
   initialView?: Camera | undefined;
+  backdrop?: ReactNode;
   onGlobe?: (view: Camera) => void;
 } & (
   | { onPick: (point: Point) => void; catalogue?: never }
@@ -40,13 +42,22 @@ function longitudeLatitude(coordinate: number[]) {
   return publicPin.parse([lon, Math.max(-85.05112, Math.min(85.05112, lat!))]);
 }
 
-export default function LocalMap({ place, pin, onPick, catalogue, initialView, onGlobe }: Props) {
+export default function LocalMap({
+  place,
+  pin,
+  onPick,
+  catalogue,
+  initialView,
+  onGlobe,
+  backdrop,
+}: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const map = useRef<MapView | null>(null);
   const [viewport, setViewport] = useState<HTMLElement>();
   const [marks, setMarks] = useState<Marker[]>([]);
   const [zoom, setZoom] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [showBackdrop, setShowBackdrop] = useState(!!backdrop);
   const [failed, setFailed] = useState(false);
   const [revision, retry] = useState(0);
   const [drag, setDrag] = useState<Point | null>(null);
@@ -124,6 +135,8 @@ export default function LocalMap({ place, pin, onPick, catalogue, initialView, o
     map.current = instance;
     setViewport(instance.getViewport());
     if (exit.current) {
+      // A static coastline is valid only until the first pan or zoom.
+      instance.once(["movestart", "rendercomplete"], () => setShowBackdrop(false));
       instance.on("moveend", () => {
         const view = instance.getView();
         const zoom = view.getZoom();
@@ -305,7 +318,8 @@ export default function LocalMap({ place, pin, onPick, catalogue, initialView, o
   });
 
   return (
-    <div className="local-map">
+    <div className="local-map" style={{ backgroundColor: mapColours.land }}>
+      {showBackdrop && backdrop}
       <div
         ref={surface}
         className="local-surface"

@@ -1,5 +1,6 @@
 import type { FeatureLike } from "ol/Feature";
 import { Style, Text, Stroke, Fill } from "ol/style";
+import { mapColours } from "./map-colours";
 
 // Decode only the Shortbread layers used by our map. Amenity,
 // building, shop, address and transport symbols aren't part of this map.
@@ -22,17 +23,17 @@ function line(color: string, width: number, zIndex: number) {
     zIndex,
   });
 }
-const water = area("#dbd4ee", 1);
-const parks = area("#f0e2ed", 0);
-const river = line("#d5cbe8", 2.5, 2);
+const water = area(mapColours.water, 1);
+const parks = area("#f1c8d0", 0);
+const river = line(mapColours.water, 2.5, 2);
 const main = new Set(["motorway", "trunk", "primary"]);
 const secondary = new Set(["secondary", "tertiary"]);
 const minor = new Set(["unclassified", "residential", "living_street", "pedestrian"]);
 const green = new Set(["park", "wood", "forest", "grass", "garden", "recreation_ground"]);
 const roads = [1, 1.5, 2.4, 3.6].map((scale) => ({
-  major: [line("#ef8fa9", 3.8 * scale, 8), line("#ffc4d1", 2.1 * scale, 9)],
-  other: [line("#efb6c6", 2.9 * scale, 6), line("#fffefd", 1.7 * scale, 7)],
-  small: line("#ecd1db", 1.25 * scale, 5),
+  major: [line(mapColours.boundary, 3.8 * scale, 8), line("#ffafbf", 2.1 * scale, 9)],
+  other: [line("#ed9fb2", 2.9 * scale, 6), line(mapColours.halo, 1.7 * scale, 7)],
+  small: line("#edb6c2", 1.25 * scale, 5),
 }));
 const labels = new Map<string, Style>();
 function label(text: string, size: number, road: boolean) {
@@ -45,8 +46,8 @@ function label(text: string, size: number, road: boolean) {
       text,
       font: road ? '600 11px "DM Sans", sans-serif' : "600 " + size + 'px "Fredoka", sans-serif',
       placement: road ? "line" : "point",
-      fill: new Fill({ color: road ? "#85516c" : "#49203e" }),
-      stroke: new Stroke({ color: "#fffcfa", width: road ? 3 : 4 }),
+      fill: new Fill({ color: road ? "#79445d" : mapColours.place }),
+      stroke: new Stroke({ color: mapColours.halo, width: road ? 3 : 4 }),
       padding: road ? [6, 14, 6, 14] : [22, 40, 22, 40],
       overflow: !road,
       maxAngle: Math.PI / 7,
