@@ -119,8 +119,7 @@ function Explorer({
     );
   }, [search, places]);
 
-  // Start with a real photo while keeping the whole globe in view. Suggest
-  // different countries, falling back to nearby towns for a small collection.
+  // Suggest different countries after a visitor chooses a location.
   const shortcuts = useMemo(() => {
     const first = sample
       ? places.find((p) => p.bins.some((b) => "image" in b && b.image))
@@ -132,8 +131,7 @@ function Explorer({
     }
     return [...picks, ...places.filter((p) => !picks.includes(p))].slice(0, 3);
   }, [places, sample]);
-  const featured =
-    query !== null || selected.length > 1 ? undefined : (selected[0] ?? shortcuts[0]);
+  const featured = query === null && selected.length === 1 ? selected[0] : undefined;
   const current = featured?.bins.find((b) => b.id === binId) ?? featured?.bins[0];
   const results = selected.length > 1 ? selected : visible;
   const total = results.reduce((sum, p) => sum + p.bins.length, 0);
@@ -300,7 +298,7 @@ function Explorer({
                   <h2>{selected.length ? "Around this pin" : "Explore by place"}</h2>
                   <p>{stats}</p>
                 </div>
-                {!!places.length && (
+                {!!places.length && (selected.length > 0 || query !== null) && (
                   <button
                     type="button"
                     className="place-close"
@@ -320,7 +318,7 @@ function Explorer({
                   <div className="place-search">
                     <Search size={17} />
                     <input
-                      autoFocus
+                      autoFocus={query !== null}
                       aria-label="Search bins, towns or countries"
                       placeholder="Search places or bins"
                       value={query ?? ""}
