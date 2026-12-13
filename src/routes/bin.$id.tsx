@@ -1,3 +1,4 @@
+import { BinHonours } from "@/components/battles";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -157,6 +158,7 @@ function BinDetail() {
         <div className="min-w-0">
           <StatusPill status={bin.moderation_status} />
           <h1 className="text-4xl mt-5 break-words">{bin.title}</h1>
+          {publicBin && <BinHonours id={id} />}
           <p className="flex gap-1 items-center text-sm text-muted-foreground mt-3">
             <MapPin size={15} />
             {[bin.city, bin.country].filter(Boolean).join(", ")}

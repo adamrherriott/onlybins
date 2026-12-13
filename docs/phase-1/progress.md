@@ -21,3 +21,5 @@ Test database initially has zero approved bins. Requires clearly identified test
 
 ## Work log
 - Matched the repository tree to main. Confirmed the test project and preview R2 bucket. Removed the production map override on this branch and added a server-side test project check.
+- Installed battle RPCs on OnlyBins Testing, created three non-login fixture owners and three sample-photo contestants, and verified seeding queued no push campaigns. Scheduled an hourly SQL transition aligned to both UK midnight offsets. The first competition closes at 00:00 GMT on Monday 14 December.
+- Added Discover voting and the compact results state, the Binboard battle archive, profile honours using the existing weekly winners archive, and admin scheduling controls. Initial TypeScript check passed.

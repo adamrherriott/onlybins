@@ -1,3 +1,4 @@
+import { BattleBanner } from "@/components/battles";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { createFileRoute, Link, useNavigate, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -44,6 +45,7 @@ function Discover() {
         title="Discover"
         subtitle="A little rubbish. A lot to love."
       />
+      <BattleBanner />
       {ready && user ? (
         <AccountAgreementGate>
           <DiscoverVoting key={user.id} userId={user.id} />
