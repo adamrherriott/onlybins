@@ -1,3 +1,4 @@
+create extension if not exists pg_cron;
 create table ob_engagement.badges (
   slug text primary key, title text not null, metric text not null, goal integer not null check(goal>0),
   description text not null, symbol text not null, hidden boolean not null default false, enabled boolean not null default true

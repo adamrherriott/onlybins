@@ -5,6 +5,7 @@ declare
  x ob_engagement.battles; original_count int; observed jsonb; before_awards int; admin_id uuid; served boolean;
 begin
  select * into strict x from ob_engagement.battles where not cancelled and starts_at<=now() and ends_at>now();
+ delete from ob_engagement.ballots where battle_id=x.id;
  select count(*) into original_count from public.votes;
  if has_schema_privilege('authenticated','ob_engagement','USAGE') or has_function_privilege('anon','public.ob_battle_vote(uuid,uuid)','EXECUTE') then raise exception 'Private access grants';end if;
  if (public.ob_battle_current()->'sides'->0->>'votes') is not null then raise exception 'Guest could see totals'; end if;
@@ -23,7 +24,9 @@ begin
  update ob_engagement.battles set starts_at=now()-interval '9 days',ends_at=now()-interval '2 days' where id=x.id;
  if (public.ob_bin_honours(x.left_bin)->>'battles')::int<1 or (public.ob_bin_honours(x.right_bin)->>'battles')::int<1 then raise exception 'Tie failed';end if;
  delete from ob_engagement.ballots where battle_id=x.id;
- if (public.ob_bin_honours(x.left_bin)->>'battles')::int<>0 then raise exception 'Empty battle got winner';end if;
+ if (public.ob_bin_honours(x.left_bin)->>'battles')::int<1 then raise exception 'Account erasure changed a closed result';end if;
+ insert into ob_engagement.battles(starts_at,ends_at,cadence,left_bin,right_bin) values(now()-interval '20 days',now()-interval '19 days','daily',x.left_bin,x.right_bin) returning * into x;
+ if ob_engagement.is_winner(x,x.left_bin) or ob_engagement.is_winner(x,x.right_bin) then raise exception 'Empty battle got winner';end if;
  perform ob_engagement.tick();perform ob_engagement.tick();
  if (select count(*) from ob_engagement.battles where starts_at<=now() and ends_at>now())<>1 then raise exception 'Scheduler duplicate';end if;
  if (select closes-opens from ob_engagement.window_for('2027-03-28 11:00Z','weekly'))<>interval '167 hours'

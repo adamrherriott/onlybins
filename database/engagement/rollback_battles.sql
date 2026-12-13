@@ -1,3 +1,4 @@
+-- Stage 1A only. After later stages are installed, use rollback_phase1.sql.
 -- Destructive rollback for the battle feature. Export ballots and history first.
 begin;
 select cron.unschedule(jobid) from cron.job where jobname='onlybins-battle-transition';
