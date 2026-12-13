@@ -1,4 +1,3 @@
-import { BattleBanner } from "@/components/battles";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { createFileRoute, Link, useNavigate, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -34,6 +33,10 @@ function Discover() {
   useEffect(() => {
     // Sign-up confirmation emails already in circulation return to Discover.
     const { search, hash } = window.location;
+    if (hash === "#battle") {
+      window.location.replace("/battles" + search);
+      return;
+    }
     const callbackParams = [new URLSearchParams(search), new URLSearchParams(hash.slice(1))];
     if (callbackParams.some((params) => params.get("error_code") === "otp_expired")) {
       void navigate({ to: "/auth", search: { verification: "expired" }, replace: true });
@@ -45,7 +48,6 @@ function Discover() {
         title="Discover"
         subtitle="A little rubbish. A lot to love."
       />
-      <BattleBanner />
       {ready && user ? (
         <AccountAgreementGate>
           <DiscoverVoting key={user.id} userId={user.id} />

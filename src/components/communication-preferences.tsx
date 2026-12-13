@@ -252,12 +252,11 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
   return (
     <Card className="space-y-4 p-4" id="notifications">
       <h2 className="font-semibold">Communication preferences</h2>
-      <PushChoices userId={userId} />
       <div className="space-y-2">
         <h3 className="text-sm font-medium">Push notifications on this device</h3>
         <p className="text-sm text-muted-foreground">
-          This setting connects this device. Your choices above control optional personalised
-          alerts.
+          Your browser needs permission to deliver alerts here. Your alert choices apply across all
+          your connected devices.
           {isAdmin &&
             " You’ll also get alerts for confirmed sign-ups and bins waiting for moderation."}
         </p>
@@ -278,7 +277,9 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
             disabled={!device.isSuccess || push.isPending}
             onClick={() => push.mutate(!device.data?.enabled)}
           >
-            {device.data?.enabled ? "Turn off push notifications" : "Enable push notifications"}
+            {device.data?.enabled
+              ? "Turn off push on this device"
+              : "Connect this device with my current choices"}
           </Button>
         )}
         {push.error && (
@@ -289,6 +290,15 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
           </p>
         )}
       </div>
+      <PushChoices
+        userId={userId}
+        enableDevice={
+          registration && device.isSuccess && !device.data.enabled
+            ? () => push.mutateAsync(true)
+            : undefined
+        }
+        deviceBusy={push.isPending}
+      />
       <div className="space-y-2">
         <h3 className="text-sm font-medium">Future email updates</h3>
         <label className="flex items-start gap-2 text-sm">
@@ -309,7 +319,7 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
           We currently send essential account emails only.
         </p>
       </div>
-      <a className="text-sm underline" href="/privacy#communications">
+      <a className="text-sm underline" href="/privacy#engagement-privacy">
         How OnlyBins uses these preferences
       </a>
     </Card>

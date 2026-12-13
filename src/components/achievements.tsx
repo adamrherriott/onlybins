@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Camera,
-  Cherry,
+  HeartHandshake,
+  Trophy,
   Crown,
   Flame,
   Flower2,
@@ -33,7 +34,8 @@ export interface Badge {
 }
 const marks = {
   heart: Heart,
-  cherry: Cherry,
+  catch: HeartHandshake,
+  trophy: Trophy,
   crown: Crown,
   camera: Camera,
   flame: Flame,
@@ -48,19 +50,43 @@ const marks = {
 function symbol(key: string) {
   return marks[key as keyof typeof marks] ?? Heart;
 }
-export function BadgeIcon({ badge }: { badge: Pick<Badge, "symbol"> }) {
+export function BadgeIcon({ badge }: { badge: Pick<Badge, "symbol" | "goal"> }) {
   const Mark = symbol(badge.symbol);
+  const tiered = badge.goal > 1;
   return (
-    <span
-      className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-primary"
+    <svg
+      viewBox="0 0 64 64"
+      className="h-16 w-16 shrink-0"
       aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
     >
-      <img src="/icon-192.png" alt="" className="h-full w-full" />
+      <rect x="2" y="2" width="60" height="60" rx="16" fill="#ffe6ef" />
       <Mark
-        className="absolute bottom-1 right-1 h-4 w-4 rounded-sm bg-primary text-foreground"
-        strokeWidth={2.4}
+        x={tiered ? 16 : 12}
+        y={tiered ? 7 : 12}
+        width={tiered ? 32 : 40}
+        height={tiered ? 32 : 40}
+        color="#30243a"
+        fill="#ff8caf"
+        strokeWidth={2}
       />
-    </span>
+      {tiered && (
+        <>
+          <rect x="11" y="40" width="42" height="19" rx="9.5" fill="#30243a" />
+          <text
+            x="32"
+            y="54"
+            textAnchor="middle"
+            fontSize="14"
+            fontWeight="700"
+            fontFamily="sans-serif"
+            fill="#fff"
+          >
+            ×{badge.goal}
+          </text>
+        </>
+      )}
+    </svg>
   );
 }
 async function shareBadge(b: Badge, username: string) {
@@ -70,27 +96,22 @@ async function shareBadge(b: Badge, username: string) {
   c.height = 600;
   const ctx = c.getContext("2d");
   if (!ctx) throw Error("Cards are unavailable in this browser.");
-  const logo = new Image();
-  logo.src = "/icon-192.png";
-  await logo.decode();
   ctx.fillStyle = "#fff9fc";
   ctx.fillRect(0, 0, 900, 600);
-  ctx.drawImage(logo, 48, 48, 168, 168);
   const icon = document
     .getElementById("badge-" + b.slug)
     ?.querySelector("svg")
     ?.cloneNode(true) as SVGElement | undefined;
   if (!icon) throw new Error("Badge artwork unavailable.");
-  icon.setAttribute("stroke", "#20192d");
-  icon.setAttribute("width", "50");
-  icon.setAttribute("height", "50");
+  icon.setAttribute("width", "168");
+  icon.setAttribute("height", "168");
   icon.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   const glyph = new Image();
   glyph.src =
     "data:image/svg+xml;charset=utf-8," +
     encodeURIComponent(new XMLSerializer().serializeToString(icon));
   await glyph.decode();
-  ctx.drawImage(glyph, 160, 160, 48, 48);
+  ctx.drawImage(glyph, 48, 48, 168, 168);
   ctx.fillStyle = "#20192d";
   ctx.font = "bold 40px sans-serif";
   ctx.fillText("OnlyBins", 245, 142);
@@ -181,7 +202,12 @@ export function BadgeCollection({
                   </Button>
                 ) : (
                   <div className="mt-1">
-                    <progress aria-label={b.name} max={b.goal} value={b.progress} />
+                    <progress
+                      className="achievement-progress"
+                      aria-label={b.name}
+                      max={b.goal}
+                      value={b.progress}
+                    />
                     <small className="ml-2">
                       {b.progress} / {b.goal}
                     </small>

@@ -1,8 +1,9 @@
+import { BattleBanner } from "./battles";
 import { useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Heart, MapPin, RefreshCw, X } from "lucide-react";
+import { Heart, MapPin, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Loading } from "@/components/onlybins";
 import { categoryLabel, friendlyError } from "@/lib/bins";
@@ -71,15 +72,17 @@ export function DiscoverVoting({ userId }: { userId: string }) {
     return <ErrorState message={friendlyError(queue.error)} onRetry={() => void queue.refetch()} />;
   if (!bin)
     return (
-      <div className="empty-state">
-        <Check className="text-primary" size={36} />
-        <h2>You’re all caught up.</h2>
-        <p>No more approved bins to vote on right now. Come back for fresh finds.</p>
-        <p role="status">{notice}</p>
-        <Button variant="outline" disabled={queue.isFetching} onClick={() => void queue.refetch()}>
-          <RefreshCw className={queue.isFetching ? "animate-spin" : ""} /> Check for new bins
-        </Button>
-      </div>
+      <>
+        <div className="mb-4 space-y-2">
+          <h2 className="text-xl font-bold">You’re all caught up.</h2>
+          <p>No more approved bins to swipe on right now.</p>
+          <p role="status">{notice}</p>
+          <Button variant="outline" disabled={queue.isFetching} onClick={() => void queue.refetch()}>
+            <RefreshCw className={queue.isFetching ? "animate-spin" : ""} /> Check for new bins
+          </Button>
+        </div>
+        <BattleBanner />
+      </>
     );
   return (
     <section

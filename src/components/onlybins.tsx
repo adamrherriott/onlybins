@@ -3,6 +3,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import {
   Compass,
   Earth,
+  Swords,
   Camera,
   Trophy,
   Crown,
@@ -19,12 +20,18 @@ import { LegalLinks, PublicLegalMenu } from "@/components/legal-links";
 
 const links = [
   { to: "/", label: "Discover", icon: Compass },
+  { to: "/battles", label: "Bin Battles", icon: Swords },
   { to: "/map", label: "Map", icon: Earth },
   { to: "/upload", label: "Upload", icon: Camera },
   { to: "/binboard", label: "The Binboard", icon: Trophy },
   { to: "/binfluencers", label: "Binfluencers", icon: Crown },
   { to: "/my-onlybins", label: "My OnlyBins", icon: UserRound },
 ] as const;
+const mobileLabels: Record<string, string> = {
+  "/battles": "Battles",
+  "/binboard": "Binboard",
+  "/my-onlybins": "Account",
+};
 function Navigation({ mobile = false }: { mobile?: boolean }) {
   const pathname = useLocation({ select: (location) => location.pathname });
   const { isAdmin } = useAuth();
@@ -42,7 +49,7 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
           aria-current={pathname === to ? "page" : undefined}
         >
           <Icon />
-          <span>{mobile && to === "/binboard" ? "Binboard" : mobile && to === "/my-onlybins" ? "Account" : label}</span>
+          <span>{mobile ? (mobileLabels[to] ?? label) : label}</span>
         </Link>
       ))}
       {isAdmin && !mobile && (

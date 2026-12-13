@@ -14,7 +14,8 @@ type Options = {
   options: { key: string; label: string; description: string }[];
   settings: Settings | null;
 };
-export function PushChoices({ userId }: { userId: string }) {
+type DeviceOptions = { enableDevice: (() => Promise<void>) | undefined; deviceBusy: boolean };
+export function PushChoices({ userId, ...device }: { userId: string } & DeviceOptions) {
   const q = useQuery({
     queryKey: ["push-choices", userId],
     queryFn: () => engagementRpc<Options>("ob_preferences"),
@@ -26,9 +27,14 @@ export function PushChoices({ userId }: { userId: string }) {
         Couldn’t load your choices. <button onClick={() => void q.refetch()}>Try again</button>
       </p>
     );
-  return <Choices key={userId} data={q.data} userId={userId} />;
+  return <Choices key={userId} data={q.data} userId={userId} {...device} />;
 }
-function Choices({ data, userId }: { data: Options; userId: string }) {
+function Choices({
+  data,
+  userId,
+  enableDevice,
+  deviceBusy,
+}: { data: Options; userId: string } & DeviceOptions) {
   const p = data.settings,
     qc = useQueryClient();
   const [chosen, choose] = useState<string[]>(p?.categories ?? []),
@@ -42,6 +48,7 @@ function Choices({ data, userId }: { data: Options; userId: string }) {
   const [message, setMessage] = useState("");
   const save = useMutation({
     mutationFn: async (action: "all" | "decline" | "custom") => {
+      if (action === "all" && enableDevice) await enableDevice();
       const selected =
         action === "all" ? data.options.map((o) => o.key) : action === "decline" ? [] : chosen;
       await engagementRpc("ob_save_preferences", {
@@ -51,12 +58,12 @@ function Choices({ data, userId }: { data: Options; userId: string }) {
         p_end: quiet ? to : null,
         p_zone: zone,
         p_action: action,
-        p_wording: "phase1-push-v1",
+        p_wording: "phase1-push-v2",
       });
       choose(selected);
       setMessage(
         selected.length
-          ? "Your notification choices are saved. Enable push on each device where you want them."
+          ? "Your alert choices are saved for all your connected devices."
           : "Optional notifications are off.",
       );
     },
@@ -69,7 +76,7 @@ function Choices({ data, userId }: { data: Options; userId: string }) {
         Choose which push messages OnlyBins can send you. You can use everything here with all of
         them switched off. Change your choices here any time.
       </p>
-      <fieldset disabled={save.isPending} className="grid gap-3 sm:grid-cols-2">
+      <fieldset disabled={save.isPending || deviceBusy} className="grid gap-3 sm:grid-cols-2">
         <legend className="sr-only">Optional push categories</legend>
         {data.options.map((o) => (
           <label className="flex items-start gap-2" key={o.key}>
@@ -88,6 +95,14 @@ function Choices({ data, userId }: { data: Options; userId: string }) {
           </label>
         ))}
       </fieldset>
+      <Button
+        variant="outline"
+        disabled={save.isPending || deviceBusy}
+        onClick={() => save.mutate("all")}
+      >
+        {enableDevice ? "Enable this device and accept all " : "Accept all "}
+        {data.options.length} alert types
+      </Button>
       <label className="field">
         Summary frequency
         <select value={frequency} onChange={(e) => setFrequency(e.target.value)}>
@@ -116,13 +131,15 @@ function Choices({ data, userId }: { data: Options; userId: string }) {
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button disabled={save.isPending} onClick={() => save.mutate("custom")}>
+        <Button disabled={save.isPending || deviceBusy} onClick={() => save.mutate("custom")}>
           Save my choices
         </Button>
-        <Button variant="outline" disabled={save.isPending} onClick={() => save.mutate("all")}>
-          Accept all listed categories
-        </Button>
-        <Button variant="outline" disabled={save.isPending} onClick={() => save.mutate("decline")}>
+
+        <Button
+          variant="outline"
+          disabled={save.isPending || deviceBusy}
+          onClick={() => save.mutate("decline")}
+        >
           Decline all
         </Button>
       </div>

@@ -38,6 +38,7 @@ type Dashboard = {
     slug: string;
     title: string;
     symbol: string;
+    goal: number;
     description: string;
     enabled: boolean;
     awards: number;

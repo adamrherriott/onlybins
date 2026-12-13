@@ -20,7 +20,7 @@ function Totals({ battle }: { battle: Battle }) {
     </div>
   );
 }
-export function BattleBanner() {
+export function BattleBanner({ dedicated = false }: { dedicated?: boolean } = {}) {
   const { user, ready } = useAuth();
   const qc = useQueryClient();
   const key = ["current-battle", user?.id ?? "guest"];
@@ -50,7 +50,16 @@ export function BattleBanner() {
         </button>
       </p>
     );
-  if (!b) return null;
+  if (!b) {
+    if (!dedicated) return null;
+    return (
+      <p className="mb-4" role="status">
+        {!ready || query.isPending
+          ? "Finding this week’s match…"
+          : "Between dates. The next Bin Battle will appear here."}
+      </p>
+    );
+  }
   const title = (b.cadence === "daily" ? "Daily" : "Weekly") + " Bin Battle";
   const closed = Date.parse(b.end) <= now;
   return (
@@ -68,26 +77,37 @@ export function BattleBanner() {
       </div>
       {b.cancelled ? (
         <p>This date’s been called off. Catch the next match here.</p>
-      ) : b.choice ? (
+      ) : b.choice && !dedicated ? (
         <div role="status">
           <Totals battle={b} />
         </div>
       ) : (
         <>
-          <p className="my-2 text-sm">Two bins are fighting for your affection. Who’s your type?</p>
-          <div className="grid grid-cols-2 gap-2">
+          {b.choice ? (
+            <div role="status" className="my-2">
+              <Totals battle={b} />
+            </div>
+          ) : (
+            <p className="my-2 text-sm">
+              Two bins are fighting for your affection. Who’s your type?
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2 sm:gap-4">
             {b.sides.map((side, index) => (
               <div key={index} className="min-w-0">
                 {side.id && (
-                  <img
-                    className="h-20 w-full rounded-lg object-cover sm:h-24"
-                    src={"/api/public/bin-photo/" + side.id + "?size=thumbnail"}
-                    alt={side.title}
-                  />
+                  <Link to="/bin/$id" params={{ id: side.id }} aria-label={"View " + side.title}>
+                    <img
+                      className="h-[clamp(12rem,48vw,26rem)] w-full rounded-lg bg-muted object-contain"
+                      src={"/api/public/bin-photo/" + side.id}
+                      alt={side.title}
+                    />
+                  </Link>
                 )}
                 <strong className="block break-words">{side.title}</strong>
                 <small>{[side.city, side.country].filter(Boolean).join(", ")}</small>
-                {user?.email_confirmed_at && side.id && (
+                {b.choice === side.id && b.choice && <p className="text-sm font-bold">Your pick</p>}
+                {!b.choice && user?.email_confirmed_at && side.id && (
                   <Button
                     className="mt-1 w-full"
                     disabled={vote.isPending || closed}
