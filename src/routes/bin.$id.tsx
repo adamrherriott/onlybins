@@ -157,7 +157,9 @@ function BinDetail() {
               className="w-full rounded-2xl"
             />
           )}
-          {publicBin && <BinProfileMap id={id} />}
+          <div className="hidden md:block">
+  {publicBin && <BinProfileMap id={id} />}
+</div>
         </div>
         <div className="min-w-0">
           <StatusPill status={bin.moderation_status} />
@@ -169,11 +171,15 @@ function BinDetail() {
           </p>
           <p className="text-sm mt-5">{categoryLabel(bin.category)}</p>
           <p className="mt-5 leading-relaxed break-words">{bin.caption}</p>
-          {bin.username && (
-            <p className="text-sm text-muted-foreground mt-5">
-              Submitted by @{bin.username}
-            </p>
-          )}
+        {bin.username && (
+  <p className="text-sm text-muted-foreground mt-5">
+    Submitted by @{bin.username}
+  </p>
+)}
+
+<div className="md:hidden">
+  {publicBin && <BinProfileMap id={id} />}
+</div>
           {user && isAdmin && bin.moderation_status === "pending" && (
             <ProfileModeration
               key={bin.id}
