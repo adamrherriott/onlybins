@@ -1,5 +1,11 @@
 import { AccountAgreementGate } from "@/components/account-agreement";
-import { createFileRoute, Link, useNavigate, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useNavigate,
+  useRouter,
+  type ErrorComponentProps,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
 import { MapPin, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,11 +19,7 @@ import { DiscoverVoting } from "@/components/discover-voting";
 export const Route = createFileRoute("/")({
   loader: () => getPublicDiscovery(),
   head: () =>
-    pageHead(
-      HOME_TITLE,
-      SITE_DESCRIPTION,
-      { path: '/', fullTitle: true, jsonLd: websiteSchema },
-    ),
+    pageHead(HOME_TITLE, SITE_DESCRIPTION, { path: "/", fullTitle: true, jsonLd: websiteSchema }),
   pendingComponent: () => <Loading label="Finding bins…" />,
   errorComponent: DiscoverError,
   component: Discover,
@@ -33,6 +35,10 @@ function Discover() {
   useEffect(() => {
     // Sign-up confirmation emails already in circulation return to Discover.
     const { search, hash } = window.location;
+    if (hash === "#battle") {
+      window.location.replace("/speed-dating" + search);
+      return;
+    }
     const callbackParams = [new URLSearchParams(search), new URLSearchParams(hash.slice(1))];
     if (callbackParams.some((params) => params.get("error_code") === "otp_expired")) {
       void navigate({ to: "/auth", search: { verification: "expired" }, replace: true });
@@ -40,10 +46,7 @@ function Discover() {
   }, [navigate]);
   return (
     <>
-      <PageHeading
-        title="Discover"
-        subtitle="A little rubbish. A lot to love."
-      />
+      <PageHeading title="Discover" subtitle="A little rubbish. A lot to love." />
       {ready && user ? (
         <AccountAgreementGate>
           <DiscoverVoting key={user.id} userId={user.id} />
@@ -59,13 +62,17 @@ function PublicDiscover() {
   return (
     <>
       <section className="mb-6 max-w-2xl" aria-labelledby="about-onlybins">
-        <h2 id="about-onlybins" className="text-2xl">Single-stream and ready to mingle.</h2>
+        <h2 id="about-onlybins" className="text-2xl">
+          Single-stream and ready to mingle.
+        </h2>
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          OnlyBins is the free app for bin lovers. Browse bin photos from around the world,
-          swipe right on your favourites and upload your own finds. Recycling enthusiasts,
-          waste professionals and casual bin spotters: you’re among friends.
+          OnlyBins is the free app for bin lovers. Browse bin photos from around the world, swipe
+          right on your favourites and upload your own finds. Recycling enthusiasts, waste
+          professionals and casual bin spotters: you’re among friends.
         </p>
-        <Link to="/about" className="mt-3 inline-block text-sm underline underline-offset-4">What is OnlyBins? Find out how it works.</Link>
+        <Link to="/about" className="mt-3 inline-block text-sm underline underline-offset-4">
+          What is OnlyBins? Find out how it works.
+        </Link>
       </section>
       <div className="mb-6">
         <Button asChild>
@@ -85,14 +92,14 @@ function PublicDiscover() {
       ) : (
         <div className="bin-grid">
           {bins.map((b) => (
-            <Link
-              key={b.id}
-              to="/bin/$id"
-              params={{ id: b.id }}
-              className="grid-bin"
-            >
+            <Link key={b.id} to="/bin/$id" params={{ id: b.id }} className="grid-bin">
               {b.imageUrl && (
-                <img src={b.imageUrl} alt={`${b.title} – ${categoryLabel(b.category)} in ${[b.city, b.country].filter(Boolean).join(', ')}`} loading="lazy" decoding="async" />
+                <img
+                  src={b.imageUrl}
+                  alt={`${b.title} – ${categoryLabel(b.category)} in ${[b.city, b.country].filter(Boolean).join(", ")}`}
+                  loading="lazy"
+                  decoding="async"
+                />
               )}
               <div>
                 <strong>{b.title}</strong>
@@ -101,7 +108,8 @@ function PublicDiscover() {
                   {b.city}, {b.country}
                 </p>
                 <p>
-                  {categoryLabel(b.category)}{b.username ? ` · @${b.username}` : ''}
+                  {categoryLabel(b.category)}
+                  {b.username ? ` · @${b.username}` : ""}
                 </p>
               </div>
             </Link>

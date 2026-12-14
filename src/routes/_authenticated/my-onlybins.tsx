@@ -1,3 +1,4 @@
+import { BadgeCollection } from "@/components/achievements";
 import { CommunicationPreferences } from "@/components/communication-preferences";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { LegalLinks } from "@/components/legal-links";
@@ -23,13 +24,15 @@ import { changeAvatar } from "@/lib/avatar-media.functions";
 
 const LocationEditor = lazy(() => import("@/components/location-editor"));
 
-type AccountSection = "bins" | "communications";
+type AccountSection = "bins" | "communications" | "achievements";
 
 export const Route = createFileRoute("/_authenticated/my-onlybins")({
   head: () => pageHead("My OnlyBins", "Your profile and your submitted bins.", { noindex: true }),
   validateSearch: (search: Record<string, unknown>): { section?: AccountSection } => {
     const section = search["section"];
-    return section === "bins" || section === "communications" ? { section } : {};
+    return section === "bins" || section === "communications" || section === "achievements"
+      ? { section }
+      : {};
   },
   component: Mine,
 });
@@ -169,11 +172,18 @@ function MineAccount({
             search={{ section: "communications" }}
             aria-current={section === "communications" ? "page" : undefined}
           >
-            Communication preferences
+            Notifications
+          </Link>
+        </Button>
+        <Button asChild variant={section === "achievements" ? "default" : "outline"}>
+          <Link to="/my-onlybins" search={{ section: "achievements" }}>
+            Achievements
           </Link>
         </Button>
       </nav>
-      {section === "bins" ? (
+      {section === "achievements" ? (
+        profile && <BadgeCollection username={profile.username} />
+      ) : section === "bins" ? (
         userId && <MyBins userId={userId} />
       ) : section === "communications" ? (
         userId && <CommunicationPreferences userId={userId} />

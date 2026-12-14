@@ -25,9 +25,6 @@
     "vars": {
       "ONLYBINS_R2_READS": "1",
       "VAPID_PUBLIC_KEY": "BNdXP5d4plTge5kdTL4q0ONb1Q1a4UB2CqTU5l2lSdRl633AgOpBgcp0UY_Tepo6HYPnG0bEef36A6Gn-kQNHPU",
-      // Anonymous, read-only map preview. Authentication and writes keep the test project.
-      "ONLYBINS_PUBLIC_MAP_URL": "https://hzlfivmhavnaglxtnzcp.supabase.co",
-      "ONLYBINS_PUBLIC_MAP_PUBLISHABLE_KEY": "sb_publishable_k8p7f5u0EPk8eKA1qrDX4g_pCjebRHa",
       "SUPABASE_URL": "https://kblmoatoltkyqwkbhryp.supabase.co",
       "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_t5T1lWRHiWGhbA1Kw_yxcg_dTRei0Lj",
     },

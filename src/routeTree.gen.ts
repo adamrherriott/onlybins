@@ -13,18 +13,22 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BadgePreviewRouteImport } from './routes/badge-preview'
+import { Route as BattlesRouteImport } from './routes/battles'
 import { Route as BinboardRouteImport } from './routes/binboard'
 import { Route as BinfluencersRouteImport } from './routes/binfluencers'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SpeedDatingRouteImport } from './routes/speed-dating'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedMyOnlybinsRouteImport } from './routes/_authenticated/my-onlybins'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as BinIdRouteImport } from './routes/bin.$id'
+import { Route as ProfileUsernameRouteImport } from './routes/profile.$username'
 import { Route as ApiInternalPushBatchRouteImport } from './routes/api/internal/push-batch'
 import { Route as ApiPublicAvatarIdRouteImport } from './routes/api/public/avatar.$id'
 import { Route as ApiPublicBinPhotoIdRouteImport } from './routes/api/public/bin-photo.$id'
@@ -46,6 +50,16 @@ const AboutRoute = AboutRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BadgePreviewRoute = BadgePreviewRouteImport.update({
+  id: '/badge-preview',
+  path: '/badge-preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BattlesRoute = BattlesRouteImport.update({
+  id: '/battles',
+  path: '/battles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BinboardRoute = BinboardRouteImport.update({
@@ -78,6 +92,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SpeedDatingRoute = SpeedDatingRouteImport.update({
+  id: '/speed-dating',
+  path: '/speed-dating',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -108,6 +127,11 @@ const BinIdRoute = BinIdRouteImport.update({
   path: '/bin/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileUsernameRoute = ProfileUsernameRouteImport.update({
+  id: '/profile/$username',
+  path: '/profile/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiInternalPushBatchRoute = ApiInternalPushBatchRouteImport.update({
   id: '/api/internal/push-batch',
   path: '/api/internal/push-batch',
@@ -128,18 +152,22 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/badge-preview': typeof BadgePreviewRoute
+  '/battles': typeof BattlesRoute
   '/binboard': typeof BinboardRoute
   '/binfluencers': typeof BinfluencersRoute
   '/map': typeof MapRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/speed-dating': typeof SpeedDatingRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/profile/$username': typeof ProfileUsernameRoute
   '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
   '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
@@ -148,18 +176,22 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/badge-preview': typeof BadgePreviewRoute
+  '/battles': typeof BattlesRoute
   '/binboard': typeof BinboardRoute
   '/binfluencers': typeof BinfluencersRoute
   '/map': typeof MapRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/speed-dating': typeof SpeedDatingRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/profile/$username': typeof ProfileUsernameRoute
   '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
   '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
@@ -170,18 +202,22 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/badge-preview': typeof BadgePreviewRoute
+  '/battles': typeof BattlesRoute
   '/binboard': typeof BinboardRoute
   '/binfluencers': typeof BinfluencersRoute
   '/map': typeof MapRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/speed-dating': typeof SpeedDatingRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/my-onlybins': typeof AuthenticatedMyOnlybinsRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/bin/$id': typeof BinIdRoute
+  '/profile/$username': typeof ProfileUsernameRoute
   '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
   '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
@@ -192,18 +228,22 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/badge-preview'
+    | '/battles'
     | '/binboard'
     | '/binfluencers'
     | '/map'
     | '/privacy'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/speed-dating'
     | '/terms'
     | '/admin'
     | '/moderation'
     | '/my-onlybins'
     | '/upload'
     | '/bin/$id'
+    | '/profile/$username'
     | '/api/internal/push-batch'
     | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
@@ -212,18 +252,22 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/badge-preview'
+    | '/battles'
     | '/binboard'
     | '/binfluencers'
     | '/map'
     | '/privacy'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/speed-dating'
     | '/terms'
     | '/admin'
     | '/moderation'
     | '/my-onlybins'
     | '/upload'
     | '/bin/$id'
+    | '/profile/$username'
     | '/api/internal/push-batch'
     | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
@@ -233,18 +277,22 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/about'
     | '/auth'
+    | '/badge-preview'
+    | '/battles'
     | '/binboard'
     | '/binfluencers'
     | '/map'
     | '/privacy'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/speed-dating'
     | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/moderation'
     | '/_authenticated/my-onlybins'
     | '/_authenticated/upload'
     | '/bin/$id'
+    | '/profile/$username'
     | '/api/internal/push-batch'
     | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
@@ -255,14 +303,18 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
+  BadgePreviewRoute: typeof BadgePreviewRoute
+  BattlesRoute: typeof BattlesRoute
   BinboardRoute: typeof BinboardRoute
   BinfluencersRoute: typeof BinfluencersRoute
   MapRoute: typeof MapRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SpeedDatingRoute: typeof SpeedDatingRoute
   TermsRoute: typeof TermsRoute
   BinIdRoute: typeof BinIdRoute
+  ProfileUsernameRoute: typeof ProfileUsernameRoute
   ApiInternalPushBatchRoute: typeof ApiInternalPushBatchRoute
   ApiPublicAvatarIdRoute: typeof ApiPublicAvatarIdRoute
   ApiPublicBinPhotoIdRoute: typeof ApiPublicBinPhotoIdRoute
@@ -296,6 +348,20 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/badge-preview': {
+      id: '/badge-preview'
+      path: '/badge-preview'
+      fullPath: '/badge-preview'
+      preLoaderRoute: typeof BadgePreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/battles': {
+      id: '/battles'
+      path: '/battles'
+      fullPath: '/battles'
+      preLoaderRoute: typeof BattlesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/binboard': {
@@ -340,6 +406,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/speed-dating': {
+      id: '/speed-dating'
+      path: '/speed-dating'
+      fullPath: '/speed-dating'
+      preLoaderRoute: typeof SpeedDatingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -380,6 +453,13 @@ declare module '@tanstack/react-router' {
       path: '/bin/$id'
       fullPath: '/bin/$id'
       preLoaderRoute: typeof BinIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile/$username': {
+      id: '/profile/$username'
+      path: '/profile/$username'
+      fullPath: '/profile/$username'
+      preLoaderRoute: typeof ProfileUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/internal/push-batch': {
@@ -428,14 +508,18 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
+  BadgePreviewRoute: BadgePreviewRoute,
+  BattlesRoute: BattlesRoute,
   BinboardRoute: BinboardRoute,
   BinfluencersRoute: BinfluencersRoute,
   MapRoute: MapRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SpeedDatingRoute: SpeedDatingRoute,
   TermsRoute: TermsRoute,
   BinIdRoute: BinIdRoute,
+  ProfileUsernameRoute: ProfileUsernameRoute,
   ApiInternalPushBatchRoute: ApiInternalPushBatchRoute,
   ApiPublicAvatarIdRoute: ApiPublicAvatarIdRoute,
   ApiPublicBinPhotoIdRoute: ApiPublicBinPhotoIdRoute,

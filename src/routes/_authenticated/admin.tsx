@@ -1,3 +1,4 @@
+import { EngagementAdmin } from "@/components/engagement-admin";
 import {
   AdminAttention,
   AdminSignupFunnel,
@@ -40,6 +41,7 @@ const adminViews = [
   { id: "approvals", label: "Approvals" },
   { id: "push", label: "Push notifications" },
   { id: "winners", label: "Weekly winners" },
+  { id: "engagement", label: "Engagement" },
 ] as const;
 
 type AdminSearch = SearchSchemaInput & {
@@ -180,6 +182,7 @@ function Admin() {
           />
         </>
       )}
+      {view === "engagement" && <EngagementAdmin />}
       {view === "bins" && <AdminBinCatalogue userId={user.id} />}
       {view === "approvals" && (
         <AdminApprovals

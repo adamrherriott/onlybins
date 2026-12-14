@@ -3,6 +3,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import {
   Compass,
   Earth,
+  HeartHandshake,
   Camera,
   Trophy,
   Crown,
@@ -20,11 +21,17 @@ import { LegalLinks, PublicLegalMenu } from "@/components/legal-links";
 const links = [
   { to: "/", label: "Discover", icon: Compass },
   { to: "/map", label: "Map", icon: Earth },
+  { to: "/speed-dating", label: "Speed Dating", icon: HeartHandshake },
   { to: "/upload", label: "Upload", icon: Camera },
   { to: "/binboard", label: "The Binboard", icon: Trophy },
   { to: "/binfluencers", label: "Binfluencers", icon: Crown },
   { to: "/my-onlybins", label: "My OnlyBins", icon: UserRound },
 ] as const;
+const mobileLabels: Record<string, string> = {
+  "/speed-dating": "Speed Dating",
+  "/binboard": "Binboard",
+  "/my-onlybins": "Account",
+};
 function Navigation({ mobile = false }: { mobile?: boolean }) {
   const pathname = useLocation({ select: (location) => location.pathname });
   const { isAdmin } = useAuth();
@@ -42,14 +49,11 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
           aria-current={pathname === to ? "page" : undefined}
         >
           <Icon />
-          <span>{mobile && to === "/binboard" ? "Binboard" : mobile && to === "/my-onlybins" ? "Account" : label}</span>
+          <span>{mobile ? (mobileLabels[to] ?? label) : label}</span>
         </Link>
       ))}
       {isAdmin && !mobile && (
-        <Link
-          to="/admin"
-          className={`nav-link ${pathname === "/admin" ? "active" : ""}`}
-        >
+        <Link to="/admin" className={`nav-link ${pathname === "/admin" ? "active" : ""}`}>
           <ShieldCheck />
           <span>Moderation</span>
         </Link>
@@ -102,7 +106,8 @@ function InstallOnlyBins({
   }, []);
 
   useEffect(() => {
-    if (!offerOnSignIn || installed || pathname === "/auth" || pathname === "/reset-password") return;
+    if (!offerOnSignIn || installed || pathname === "/auth" || pathname === "/reset-password")
+      return;
     if (!appleMobile && !(nativePrompt && window.matchMedia("(pointer: coarse)").matches)) return;
     try {
       if (window.localStorage.getItem(installOfferKey)) return;
@@ -162,7 +167,9 @@ function InstallOnlyBins({
           </h2>
           <p className="mt-2 text-sm">Open OnlyBins straight from your Home Screen.</p>
           <form method="dialog" className="mt-4 flex flex-wrap justify-end gap-2">
-            <Button type="submit" size="sm" variant="outline">Not now</Button>
+            <Button type="submit" size="sm" variant="outline">
+              Not now
+            </Button>
             <Button type="button" size="sm" onClick={() => void install()}>
               {appleMobile ? "Show me how" : "Install OnlyBins"}
             </Button>
@@ -183,10 +190,13 @@ function InstallOnlyBins({
             : "Open your browser menu and look for Install app or Add to Home screen."}
         </p>
         <p className="mt-2 text-sm">
-          If you opened this link inside another app, open onlybins.app in your regular browser first.
+          If you opened this link inside another app, open onlybins.app in your regular browser
+          first.
         </p>
         <form method="dialog" className="mt-4 flex justify-end">
-          <Button type="submit" size="sm">Done</Button>
+          <Button type="submit" size="sm">
+            Done
+          </Button>
         </form>
       </dialog>
     </>
@@ -215,12 +225,7 @@ function Account() {
 
   const installProps = { nativePrompt, clearNativePrompt: () => setNativePrompt(null) };
   if (!ready)
-    return (
-      <Loader2
-        className="animate-spin text-muted-foreground"
-        aria-label="Checking sign-in"
-      />
-    );
+    return <Loader2 className="animate-spin text-muted-foreground" aria-label="Checking sign-in" />;
   if (!user)
     return (
       <div className="public-account-actions">
@@ -228,7 +233,7 @@ function Account() {
         <InstallOnlyBins {...installProps} />
         <Button asChild size="sm" className="rounded-full">
           <Link to="/auth">
-            <LogIn /> Sign in / sign up 
+            <LogIn /> Sign in / sign up
           </Link>
         </Button>
       </div>
@@ -248,10 +253,7 @@ function Account() {
           </Link>
         </Button>
       )}
-      <Link
-        to="/my-onlybins"
-        className="text-sm font-semibold hidden sm:inline"
-      >
+      <Link to="/my-onlybins" className="text-sm font-semibold hidden sm:inline">
         @{profile?.username ?? "…"}
       </Link>
       <InstallOnlyBins {...installProps} offerOnSignIn />
@@ -329,13 +331,7 @@ export function Loading({ label = "Loading…" }: { label?: string }) {
     </div>
   );
 }
-export function ErrorState({
-  message,
-  onRetry,
-}: {
-  message: string;
-  onRetry?: () => void;
-}) {
+export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="empty-state" role="alert">
       <h2>That didn’t work.</h2>

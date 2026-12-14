@@ -199,9 +199,6 @@ function Explorer({
                 ? "Sample bins · No approved test uploads yet"
                 : "Test uploads only"}
           </span>
-          <Link to="/map" search={live ? {} : { source: "live" }}>
-            {live ? "Back to test map" : "View live bins (read-only)"}
-          </Link>
         </div>
       )}
       <div ref={globe} className="bin-atlas">
@@ -447,7 +444,7 @@ function BinPhoto({
   const title = unavailable ? "This bin has moved on" : (info?.title ?? bin.title);
   const src = sample
     ? bin.image
-    : (live ? "https://onlybins.app" : "") + "/api/public/bin-photo/" + encodeURIComponent(bin.id);
+    : "/api/public/bin-photo/" + encodeURIComponent(bin.id);
   const meet = (
     <>
       Meet this bin <ArrowRight size={21} aria-hidden="true" />

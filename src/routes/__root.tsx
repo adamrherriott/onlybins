@@ -1,3 +1,4 @@
+import { EngagementActivity } from "@/components/achievements";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -147,6 +148,7 @@ function RootComponent() {
         <AppShell>
           <Outlet />
           <InstalledPushPrompt />
+          <EngagementActivity />
         </AppShell>
         <Toaster />
       </AuthProvider>
