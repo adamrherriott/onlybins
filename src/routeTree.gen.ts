@@ -21,6 +21,7 @@ import { Route as MapRouteImport } from './routes/map'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SpeedDatingRouteImport } from './routes/speed-dating'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
@@ -91,6 +92,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SpeedDatingRoute = SpeedDatingRouteImport.update({
+  id: '/speed-dating',
+  path: '/speed-dating',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -154,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/speed-dating': typeof SpeedDatingRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/speed-dating': typeof SpeedDatingRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/speed-dating': typeof SpeedDatingRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/speed-dating'
     | '/terms'
     | '/admin'
     | '/moderation'
@@ -250,6 +260,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/speed-dating'
     | '/terms'
     | '/admin'
     | '/moderation'
@@ -274,6 +285,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/speed-dating'
     | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/moderation'
@@ -299,6 +311,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SpeedDatingRoute: typeof SpeedDatingRoute
   TermsRoute: typeof TermsRoute
   BinIdRoute: typeof BinIdRoute
   ProfileUsernameRoute: typeof ProfileUsernameRoute
@@ -391,6 +404,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/speed-dating': {
+      id: '/speed-dating'
+      path: '/speed-dating'
+      fullPath: '/speed-dating'
+      preLoaderRoute: typeof SpeedDatingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -496,6 +516,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SpeedDatingRoute: SpeedDatingRoute,
   TermsRoute: TermsRoute,
   BinIdRoute: BinIdRoute,
   ProfileUsernameRoute: ProfileUsernameRoute,

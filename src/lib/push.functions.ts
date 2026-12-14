@@ -36,6 +36,7 @@ export const sendPush = createServerFn({ method: "POST" })
           "/binboard",
           "/my-onlybins",
           "/#battle",
+          "/speed-dating",
           "/binfluencers",
           "/my-onlybins?section=achievements",
         ]),

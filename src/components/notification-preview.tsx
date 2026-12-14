@@ -6,13 +6,15 @@ import { supabase } from "@/integrations/supabase/client";
 
 const examples = [
   ["Love received", "Someone’s got a crush on your bin.", "/my-onlybins"],
-  ["Battle opens", "Two bins are fighting for your affection.", "/#battle"],
-  ["Own bin competing", "Your bin’s got a date! See who it’s up against.", "/#battle"],
-  ["Closing reminder", "Still playing hard to get? Voting closes soon.", "/#battle"],
-  ["Battle champion", "Your bin is a Battle Champion. You’ve smashed it.", "/binboard"],
+  [
+    "Speed Dating",
+    "Fresh dates. Same questionable taste. Fancy a little Speed Dating?",
+    "/speed-dating",
+  ],
+  ["Most Eligible Bin", "Your bin is this week’s Most Eligible Bin.", "/binboard"],
   [
     "New badge",
-    "Look at you, you little bin legend. You unlocked Love at First Fight.",
+    "Look at you, you little bin legend. You unlocked First Date.",
     "/my-onlybins?section=achievements",
   ],
   [
@@ -29,7 +31,7 @@ const examples = [
   ["Approval", "Your bin has been approved.", "/my-onlybins"],
   [
     "Activity summary",
-    "Your catch-up: 8 Discover votes, 1 battle vote and 2 new badges.",
+    "Your catch-up: 8 Discover votes, 1 date and 2 new badges.",
     "/my-onlybins?section=achievements",
   ],
 ] as const;

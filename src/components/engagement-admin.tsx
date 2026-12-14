@@ -14,7 +14,7 @@ import {
 } from "recharts";
 import { BadgeIcon } from "./achievements";
 import { Button } from "./ui/button";
-import { BattleAdmin } from "./battle-admin";
+import { DateAdmin } from "./date-admin";
 import { engagementRpc } from "@/lib/engagement";
 type Dashboard = {
   series: {
@@ -190,7 +190,7 @@ export function EngagementAdmin() {
           A new visit starts on the first interaction of the UK day or after 30 minutes of
           inactivity.
         </small>
-        <h3>Battle participation</h3>
+        <h3>Historical Weekly Bin Battles participation</h3>
         {d.battles.map((b) => (
           <p key={b.id}>
             {dt(b.starts_at)} · {b.cancelled ? "Cancelled" : pct(b.participants, b.eligible)} ·{" "}
@@ -202,7 +202,7 @@ export function EngagementAdmin() {
           Repeat voters participated in an earlier uncancelled battle.
         </small>
       </section>
-      <BattleAdmin />
+      <DateAdmin />
       <BattleArchive />
       <section className="rounded-2xl border bg-card p-4">
         <h2>Achievements</h2>
@@ -275,7 +275,7 @@ export function EngagementAdmin() {
             control.mutate({
               p_action: "schedule",
               p_hour: Number(f.get("hour")),
-              p_closing: Number(f.get("closing")),
+              p_closing: d.settings.closing_hours,
             });
           }}
         >
@@ -287,17 +287,6 @@ export function EngagementAdmin() {
               min="0"
               max="23"
               defaultValue={d.settings.digest_hour}
-              required
-            />
-          </label>
-          <label className="field">
-            Reminder hours before close
-            <input
-              name="closing"
-              type="number"
-              min="1"
-              max="23"
-              defaultValue={d.settings.closing_hours}
               required
             />
           </label>

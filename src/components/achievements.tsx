@@ -15,6 +15,15 @@ import {
   LockKeyhole,
   MoveRight,
   Swords,
+  CalendarHeart,
+  Tickets,
+  Route,
+  Glasses,
+  CalendarCheck,
+  BadgeCheck,
+  Sparkles,
+  Magnet,
+  Gem,
 } from "lucide-react";
 import { engagementRpc } from "@/lib/engagement";
 import { useAuth } from "@/hooks/use-auth";
@@ -31,8 +40,18 @@ export interface Badge {
   earned: string | null;
   new: boolean;
   historical: boolean;
+  repeat?: number;
 }
 const marks = {
+  "date-first": CalendarHeart,
+  "date-serial": Tickets,
+  "date-block": Route,
+  "date-twenty": Glasses,
+  "date-streak": CalendarCheck,
+  "date-flirt": BadgeCheck,
+  "date-rubbish": Sparkles,
+  "date-magnet": Magnet,
+  "date-eligible": Gem,
   heart: Heart,
   catch: HeartHandshake,
   trophy: Trophy,
@@ -50,9 +69,10 @@ const marks = {
 function symbol(key: string) {
   return marks[key as keyof typeof marks] ?? Heart;
 }
-export function BadgeIcon({ badge }: { badge: Pick<Badge, "symbol" | "goal"> }) {
+export function BadgeIcon({ badge }: { badge: Pick<Badge, "symbol" | "goal" | "repeat"> }) {
   const Mark = symbol(badge.symbol);
-  const tiered = badge.goal > 1;
+  const multiplier = Math.max(badge.goal, badge.repeat ?? 0);
+  const tiered = multiplier > 1;
   return (
     <svg
       viewBox="0 0 64 64"
@@ -68,7 +88,7 @@ export function BadgeIcon({ badge }: { badge: Pick<Badge, "symbol" | "goal"> }) 
         height={tiered ? 32 : 40}
         color="#30243a"
         fill="#ff8caf"
-        strokeWidth={1.6}
+        strokeWidth={1.4}
       />
       {tiered && (
         <>
@@ -82,7 +102,7 @@ export function BadgeIcon({ badge }: { badge: Pick<Badge, "symbol" | "goal"> }) 
             fontFamily="sans-serif"
             fill="#fff"
           >
-            ×{badge.goal}
+            ×{multiplier}
           </text>
         </>
       )}

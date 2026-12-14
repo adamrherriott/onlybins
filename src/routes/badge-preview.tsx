@@ -21,10 +21,10 @@ const designs = [
     rule: "Get bins approved in three countries.",
   },
   {
-    name: "Love at First Fight",
-    symbol: "trophy",
+    name: "Most Eligible Bin",
+    symbol: "date-eligible",
     goal: 1,
-    rule: "Win a Bin Battle. Joint wins count.",
+    rule: "Top the weekly Speed Dating Binboard.",
   },
   { name: "Simply the Bin-est", symbol: "crown", goal: 1, rule: "Win Bin of the Week." },
   {

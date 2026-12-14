@@ -1,4 +1,4 @@
-import { BattleBanner } from "./battles";
+import { DateInvitation } from "./speed-dating";
 import { useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -77,11 +77,15 @@ export function DiscoverVoting({ userId }: { userId: string }) {
           <h2 className="text-xl font-bold">You’re all caught up.</h2>
           <p>No more approved bins to swipe on right now.</p>
           <p role="status">{notice}</p>
-          <Button variant="outline" disabled={queue.isFetching} onClick={() => void queue.refetch()}>
+          <Button
+            variant="outline"
+            disabled={queue.isFetching}
+            onClick={() => void queue.refetch()}
+          >
             <RefreshCw className={queue.isFetching ? "animate-spin" : ""} /> Check for new bins
           </Button>
         </div>
-        <BattleBanner />
+        <DateInvitation />
       </>
     );
   return (

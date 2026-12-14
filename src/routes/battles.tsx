@@ -1,17 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { BattleBanner } from "@/components/battles";
-import { PageHeading } from "@/components/onlybins";
-
+import { createFileRoute, redirect } from "@tanstack/react-router";
 export const Route = createFileRoute("/battles")({
-  head: () => ({ meta: [{ title: "Bin Battles · OnlyBins" }] }),
-  component: Battles,
+  beforeLoad: ({ location }) => {
+    throw redirect({ href: "/speed-dating" + location.searchStr, replace: true });
+  },
 });
-
-function Battles() {
-  return (
-    <>
-      <PageHeading title="Bin Battles" subtitle="Two bins. One date with destiny." />
-      <BattleBanner dedicated />
-    </>
-  );
-}
