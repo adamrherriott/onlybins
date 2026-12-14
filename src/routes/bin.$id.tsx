@@ -1,3 +1,4 @@
+import BinProfileMap from "@/components/bin-profile-map";
 import { BinHonours } from "@/components/battles";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -147,14 +148,17 @@ function BinDetail() {
           </Link>
         )}
       </Button>
-      <div className="grid md:grid-cols-2 gap-8 items-start">
-        {bin.imageUrl && (
-          <img
-            src={bin.imageUrl}
-            alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(', ')}`}
-            className="w-full rounded-2xl"
-          />
-        )}
+            <div className="grid md:grid-cols-2 gap-8 items-start">
+        <div className="min-w-0">
+          {bin.imageUrl && (
+            <img
+              src={bin.imageUrl}
+              alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(', ')}`}
+              className="w-full rounded-2xl"
+            />
+          )}
+          {publicBin && <BinProfileMap id={id} />}
+        </div>
         <div className="min-w-0">
           <StatusPill status={bin.moderation_status} />
           <h1 className="text-4xl mt-5 break-words">{bin.title}</h1>
