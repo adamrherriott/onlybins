@@ -1,3 +1,4 @@
+import BinProfileMap from "@/components/bin-profile-map";
 import { BinHonours } from "@/components/battles";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -147,14 +148,19 @@ function BinDetail() {
           </Link>
         )}
       </Button>
-      <div className="grid md:grid-cols-2 gap-8 items-start">
-        {bin.imageUrl && (
-          <img
-            src={bin.imageUrl}
-            alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(', ')}`}
-            className="w-full rounded-2xl"
-          />
-        )}
+            <div className="grid md:grid-cols-2 gap-8 items-start">
+        <div className="min-w-0">
+          {bin.imageUrl && (
+            <img
+              src={bin.imageUrl}
+              alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(', ')}`}
+              className="w-full rounded-2xl"
+            />
+          )}
+          <div className="hidden md:block">
+  {publicBin && <BinProfileMap id={id} />}
+</div>
+        </div>
         <div className="min-w-0">
           <StatusPill status={bin.moderation_status} />
           <h1 className="text-4xl mt-5 break-words">{bin.title}</h1>
@@ -165,11 +171,15 @@ function BinDetail() {
           </p>
           <p className="text-sm mt-5">{categoryLabel(bin.category)}</p>
           <p className="mt-5 leading-relaxed break-words">{bin.caption}</p>
-          {bin.username && (
-            <p className="text-sm text-muted-foreground mt-5">
-              Submitted by @{bin.username}
-            </p>
-          )}
+        {bin.username && (
+  <p className="text-sm text-muted-foreground mt-5">
+    Submitted by @{bin.username}
+  </p>
+)}
+
+<div className="md:hidden">
+  {publicBin && <BinProfileMap id={id} />}
+</div>
           {user && isAdmin && bin.moderation_status === "pending" && (
             <ProfileModeration
               key={bin.id}
