@@ -20,8 +20,8 @@ import { LegalLinks, PublicLegalMenu } from "@/components/legal-links";
 
 const links = [
   { to: "/", label: "Discover", icon: Compass },
-  { to: "/battles", label: "Bin Battles", icon: Swords },
   { to: "/map", label: "Map", icon: Earth },
+  { to: "/battles", label: "Bin Battles", icon: Swords },
   { to: "/upload", label: "Upload", icon: Camera },
   { to: "/binboard", label: "The Binboard", icon: Trophy },
   { to: "/binfluencers", label: "Binfluencers", icon: Crown },

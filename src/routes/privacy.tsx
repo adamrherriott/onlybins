@@ -24,7 +24,7 @@ export const Route = createFileRoute("/privacy")({
         <p>
           Optional personalised push uses your consent. An existing device subscription alone does
           not enable any new category. You can connect a device using your existing choices, or
-          expressly accept all the listed alert types together. In My OnlyBins, open Communication preferences to choose
+          expressly accept all the listed alert types together. In My OnlyBins, open Notifications to choose
           categories, withdraw permission, set quiet hours or change summary frequency. A factual
           upload decision can also be viewed in My Bins. Declining push has no effect on voting or
           uploads.

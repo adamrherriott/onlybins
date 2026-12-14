@@ -437,7 +437,7 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   .header-inner .brand { font-size: 30px; }
 }
 @media (max-width: 420px) {
-  .mobile-nav { grid-template-columns: 1fr .95fr .73fr .85fr 1fr 1.28fr 1fr; }
+  .mobile-nav { grid-template-columns: 1fr .73fr .95fr .85fr 1fr 1.28fr 1fr; }
   .mobile-nav .nav-link { font-size: clamp(9px, 2.6vw, 10px); }
   .header-inner .brand { font-size: 23px; gap: 6px; }
   .header-inner .brand-icon { width: 28px; height: 30px; }
@@ -465,3 +465,21 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 .achievement-progress::-webkit-progress-bar { background: var(--accent); }
 .achievement-progress::-webkit-progress-value { background: var(--primary); border-radius: 1rem; }
 .achievement-progress::-moz-progress-bar { background: var(--primary); border-radius: 1rem; }
+
+.notification-settings button { max-width: 100%; min-height: 44px; height: auto; white-space: normal; }
+.notification-group { border-top: 1px solid var(--border); }
+.notification-group > summary {
+  min-height: 54px; display: grid; grid-template-columns: minmax(0,1fr) auto .5rem;
+  align-items: center; gap: .65rem; padding: .6rem .2rem; cursor: pointer; list-style: none;
+}
+.notification-group > summary::-webkit-details-marker { display: none; }
+.notification-group > summary small, .notification-choice small { color: var(--muted-foreground); }
+.notification-group > summary::after {
+  content: ''; width: .45rem; height: .45rem; border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.notification-group[open] > summary::after { transform: rotate(225deg); }
+.notification-panel { display: grid; gap: .65rem; min-width: 0; padding: .2rem 0 1rem; }
+.notification-choice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; padding: .55rem 0; font-size: .875rem; cursor: pointer; }
+.notification-choice small { display: block; font-size: .8rem; }
+.notification-choice input { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }

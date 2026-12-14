@@ -92,9 +92,9 @@ export function BattleBanner({ dedicated = false }: { dedicated?: boolean } = {}
               Two bins are fighting for your affection. Who’s your type?
             </p>
           )}
-          <div className="grid grid-cols-2 gap-2 sm:gap-4">
+          <div className="grid grid-cols-2 gap-x-2 gap-y-1 sm:gap-x-4">
             {b.sides.map((side, index) => (
-              <div key={index} className="min-w-0">
+              <div key={index} className="row-span-4 grid min-w-0 grid-rows-subgrid">
                 {side.id && (
                   <Link to="/bin/$id" params={{ id: side.id }} aria-label={"View " + side.title}>
                     <img
@@ -104,8 +104,10 @@ export function BattleBanner({ dedicated = false }: { dedicated?: boolean } = {}
                     />
                   </Link>
                 )}
-                <strong className="block break-words">{side.title}</strong>
-                <small>{[side.city, side.country].filter(Boolean).join(", ")}</small>
+                <strong className="row-start-2 break-words">{side.title}</strong>
+                <small className="row-start-3">
+                  {[side.city, side.country].filter(Boolean).join(", ")}
+                </small>
                 {b.choice === side.id && b.choice && <p className="text-sm font-bold">Your pick</p>}
                 {!b.choice && user?.email_confirmed_at && side.id && (
                   <Button

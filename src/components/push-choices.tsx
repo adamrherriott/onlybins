@@ -69,83 +69,117 @@ function Choices({
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["push-choices", userId] }),
   });
+  const busy = save.isPending || deviceBusy;
+  const saved = p?.categories ?? [];
+  const dirty =
+    chosen.length !== saved.length ||
+    chosen.some((key) => !saved.includes(key)) ||
+    frequency !== (p?.frequency ?? "weekly") ||
+    quiet !== Boolean(p?.quiet_start) ||
+    (quiet &&
+      (from !== p?.quiet_start?.slice(0, 5) ||
+        to !== p?.quiet_end?.slice(0, 5) ||
+        zone !== p?.zone));
+  const timing = frequency === "daily" ? "Daily" : "Weekly";
   return (
-    <section className="space-y-3 rounded-xl border p-4">
-      <h3 className="text-lg font-bold">Can we slide into your notifications?</h3>
-      <p className="text-sm">
-        Choose which push messages OnlyBins can send you. You can use everything here with all of
-        them switched off. Change your choices here any time.
-      </p>
-      <fieldset disabled={save.isPending || deviceBusy} className="grid gap-3 sm:grid-cols-2">
-        <legend className="sr-only">Optional push categories</legend>
-        {data.options.map((o) => (
-          <label className="flex items-start gap-2" key={o.key}>
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={chosen.includes(o.key)}
-              onChange={(e) =>
-                choose(e.target.checked ? [...chosen, o.key] : chosen.filter((k) => k !== o.key))
-              }
-            />
+    <>
+      <details className="notification-group">
+        <summary>
+          <strong>Alert types</strong>
+          <small>
+            {chosen.length} of {data.options.length} on
+          </small>
+        </summary>
+        <div className="notification-panel">
+          <p className="text-sm">
+            Choose what OnlyBins can send across your devices. All alerts are optional.
+          </p>
+          <fieldset disabled={busy} className="divide-y">
+            <legend className="sr-only">Optional push categories</legend>
+            {data.options.map((o) => (
+              <label className="notification-choice" key={o.key}>
+                <span>
+                  <strong>{o.label}</strong>
+                  <small>{o.description}</small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={chosen.includes(o.key)}
+                  onChange={(event) =>
+                    choose(
+                      event.target.checked
+                        ? [...chosen, o.key]
+                        : chosen.filter((key) => key !== o.key),
+                    )
+                  }
+                />
+              </label>
+            ))}
+          </fieldset>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={busy} onClick={() => save.mutate("all")}>
+              {enableDevice ? "Enable this device and accept all " : "Accept all "}
+              {data.options.length} alert types
+            </Button>
+            <Button variant="outline" disabled={busy} onClick={() => save.mutate("decline")}>
+              Decline all
+            </Button>
+          </div>
+        </div>
+      </details>
+      <details className="notification-group">
+        <summary>
+          <strong>Digests &amp; quiet hours</strong>
+          <small>
+            {timing}
+            {quiet && " · quiet hours on"}
+          </small>
+        </summary>
+        <div className="notification-panel">
+          <label className="field">
+            Summary frequency
+            <select value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+            </select>
+          </label>
+          <label className="notification-choice">
             <span>
-              <strong>{o.label}</strong>
-              <small className="block">{o.description}</small>
+              <strong>Quiet hours</strong>
+              <small>Pause alerts during these hours.</small>
             </span>
+            <input type="checkbox" checked={quiet} onChange={(e) => setQuiet(e.target.checked)} />
           </label>
-        ))}
-      </fieldset>
-      <Button
-        variant="outline"
-        disabled={save.isPending || deviceBusy}
-        onClick={() => save.mutate("all")}
-      >
-        {enableDevice ? "Enable this device and accept all " : "Accept all "}
-        {data.options.length} alert types
-      </Button>
-      <label className="field">
-        Summary frequency
-        <select value={frequency} onChange={(e) => setFrequency(e.target.value)}>
-          <option value="daily">Daily</option>
-          <option value="weekly">Weekly</option>
-        </select>
-      </label>
-      <label>
-        <input type="checkbox" checked={quiet} onChange={(e) => setQuiet(e.target.checked)} /> Quiet
-        hours
-      </label>
-      {quiet && (
-        <div className="grid gap-2 sm:grid-cols-3">
-          <label className="field">
-            From
-            <input type="time" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </label>
-          <label className="field">
-            Until
-            <input type="time" value={to} onChange={(e) => setTo(e.target.value)} />
-          </label>
-          <label className="field">
-            Time zone
-            <input value={zone} onChange={(e) => setZone(e.target.value)} />
-          </label>
+          {quiet && (
+            <div className="grid min-w-0 grid-cols-2 gap-2">
+              <label className="field min-w-0">
+                From
+                <input type="time" value={from} onChange={(e) => setFrom(e.target.value)} />
+              </label>
+              <label className="field min-w-0">
+                Until
+                <input type="time" value={to} onChange={(e) => setTo(e.target.value)} />
+              </label>
+              <label className="field col-span-2">
+                Time zone
+                <input value={zone} onChange={(e) => setZone(e.target.value)} />
+              </label>
+            </div>
+          )}
+        </div>
+      </details>
+      {dirty && (
+        <div className="py-3">
+          <Button disabled={busy} onClick={() => save.mutate("custom")}>
+            Save my choices
+          </Button>
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={save.isPending || deviceBusy} onClick={() => save.mutate("custom")}>
-          Save my choices
-        </Button>
-
-        <Button
-          variant="outline"
-          disabled={save.isPending || deviceBusy}
-          onClick={() => save.mutate("decline")}
-        >
-          Decline all
-        </Button>
-      </div>
-      <p className="text-sm" role="status">
-        {save.isError ? save.error.message : message || "You can leave this page and decide later."}
-      </p>
-    </section>
+      {(save.isError || (message && !dirty)) && (
+        <p className="py-2 text-sm" role="status">
+          {save.isError ? save.error.message : message}
+        </p>
+      )}
+    </>
   );
 }

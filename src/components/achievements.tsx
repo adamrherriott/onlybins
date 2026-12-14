@@ -68,7 +68,7 @@ export function BadgeIcon({ badge }: { badge: Pick<Badge, "symbol" | "goal"> }) 
         height={tiered ? 32 : 40}
         color="#30243a"
         fill="#ff8caf"
-        strokeWidth={2}
+        strokeWidth={1.6}
       />
       {tiered && (
         <>

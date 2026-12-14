@@ -1,3 +1,4 @@
+import { BattleArchive } from "./battles";
 import { NotificationPreview } from "./notification-preview";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -202,6 +203,7 @@ export function EngagementAdmin() {
         </small>
       </section>
       <BattleAdmin />
+      <BattleArchive />
       <section className="rounded-2xl border bg-card p-4">
         <h2>Achievements</h2>
         <p>Ordered from most to least commonly awarded.</p>

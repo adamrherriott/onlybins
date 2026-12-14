@@ -32,6 +32,7 @@ describe("combined push consent", () => {
   it("saves all displayed categories after an explicit choice and successful connection", async () => {
     const connect = vi.fn().mockResolvedValue(undefined);
     renderChoices(connect);
+    fireEvent.click(await screen.findByText("Alert types"));
     const battles = await screen.findByRole("checkbox", { name: /Battles/ });
     expect(battles).not.toBeChecked();
     fireEvent.click(
@@ -48,8 +49,32 @@ describe("combined push consent", () => {
       }),
     );
   });
+  it("keeps custom edits when sections close and saves frequency with the selected alerts", async () => {
+    const connect = vi.fn();
+    renderChoices(connect);
+    const categories = await screen.findByText("Alert types");
+    expect(categories.closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(categories);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Battles/ }));
+    fireEvent.click(categories);
+    fireEvent.click(screen.getByText("Digests & quiet hours"));
+    fireEvent.change(screen.getByLabelText("Summary frequency"), { target: { value: "daily" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save my choices" }));
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith(
+        "ob_save_preferences",
+        expect.objectContaining({
+          p_action: "custom",
+          p_frequency: "daily",
+          p_categories: ["badges", "battles"],
+        }),
+      ),
+    );
+    expect(connect).not.toHaveBeenCalled();
+  });
   it("keeps existing categories when the browser refuses the connection", async () => {
     renderChoices(vi.fn().mockRejectedValue(new Error("Permission denied")));
+    fireEvent.click(await screen.findByText("Alert types"));
     fireEvent.click(await screen.findByRole("button", { name: /Enable this device/ }));
     await screen.findByText("Permission denied");
     expect(screen.getByRole("checkbox", { name: /Battles/ })).not.toBeChecked();

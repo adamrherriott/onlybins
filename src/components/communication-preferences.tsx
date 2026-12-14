@@ -191,7 +191,7 @@ function PushPermissionDialog({ userId, onClose }: { userId: string; onClose: ()
         <DialogTitle>Get OnlyBins notifications?</DialogTitle>
         <DialogDescription>
           Enable push on this device. Choose your optional alerts separately in My OnlyBins under
-          Communication preferences.
+          Notifications.
         </DialogDescription>
         {push.error && (
           <p role="alert" className="text-sm">
@@ -250,37 +250,44 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
   });
 
   return (
-    <Card className="space-y-4 p-4" id="notifications">
-      <h2 className="font-semibold">Communication preferences</h2>
-      <div className="space-y-2">
-        <h3 className="text-sm font-medium">Push notifications on this device</h3>
-        <p className="text-sm text-muted-foreground">
-          Your browser needs permission to deliver alerts here. Your alert choices apply across all
-          your connected devices.
-          {isAdmin &&
-            " You’ll also get alerts for confirmed sign-ups and bins waiting for moderation."}
-        </p>
-        {pushStatus && (
-          <p role="status" className="text-sm">
-            {pushStatus}
+    <Card className="notification-settings min-w-0 px-4 sm:px-6" id="notifications">
+      <header className="py-4">
+        <h2 className="text-xl font-bold">Notifications</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Can we slide into your notifications?</p>
+      </header>
+      <div className="border-t py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="font-semibold">This device</h3>
+            <p role="status" className="text-sm text-muted-foreground">
+              {pushStatus ||
+                (device.isPending
+                  ? "Checking connection…"
+                  : device.data?.enabled
+                    ? "Connected for push alerts"
+                    : "Push alerts are off")}
+            </p>
+          </div>
+          {registration && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!device.isSuccess || push.isPending}
+              onClick={() => push.mutate(!device.data?.enabled)}
+            >
+              {device.data?.enabled ? "Disconnect" : "Connect"}
+            </Button>
+          )}
+        </div>
+        {isAdmin && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Connected admin devices also get sign-up and moderation alerts.
           </p>
         )}
         {device.isError && (
           <p role="alert" className="text-sm">
             Could not load your push preference.
           </p>
-        )}
-        {registration && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!device.isSuccess || push.isPending}
-            onClick={() => push.mutate(!device.data?.enabled)}
-          >
-            {device.data?.enabled
-              ? "Turn off push on this device"
-              : "Connect this device with my current choices"}
-          </Button>
         )}
         {push.error && (
           <p role="alert" className="text-sm">
@@ -299,28 +306,33 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
         }
         deviceBusy={push.isPending}
       />
-      <div className="space-y-2">
-        <h3 className="text-sm font-medium">Future email updates</h3>
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={email.data === true}
-            disabled={!email.isSuccess || changeEmail.isPending}
-            onChange={(event) => changeEmail.mutate(event.target.checked)}
-          />
-          {emailUpdatesLabel}
-        </label>
-        {(email.isError || changeEmail.isError) && (
-          <p role="alert" className="text-sm">
-            Could not load or save your email preference. Please try again.
+      <details className="notification-group">
+        <summary>
+          <strong>Email updates</strong>
+          <small>{email.isSuccess ? (email.data ? "On" : "Off") : "—"}</small>
+        </summary>
+        <div className="notification-panel">
+          <label className="notification-choice">
+            <span>{emailUpdatesLabel}</span>
+            <input
+              type="checkbox"
+              checked={email.data === true}
+              disabled={!email.isSuccess || changeEmail.isPending}
+              onChange={(event) => changeEmail.mutate(event.target.checked)}
+            />
+          </label>
+          {(email.isError || changeEmail.isError) && (
+            <p role="alert" className="text-sm">
+              Could not load or save your email preference. Please try again.
+            </p>
+          )}
+          <p className="text-sm text-muted-foreground">
+            We currently send essential account emails only.
           </p>
-        )}
-        <p className="text-sm text-muted-foreground">
-          We currently send essential account emails only.
-        </p>
-      </div>
-      <a className="text-sm underline" href="/privacy#engagement-privacy">
-        How OnlyBins uses these preferences
+        </div>
+      </details>
+      <a className="block border-t py-3 text-sm underline" href="/privacy#engagement-privacy">
+        Notification privacy
       </a>
     </Card>
   );

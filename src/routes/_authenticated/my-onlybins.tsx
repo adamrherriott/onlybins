@@ -172,7 +172,7 @@ function MineAccount({
             search={{ section: "communications" }}
             aria-current={section === "communications" ? "page" : undefined}
           >
-            Communication preferences
+            Notifications
           </Link>
         </Button>
         <Button asChild variant={section === "achievements" ? "default" : "outline"}>
