@@ -49,7 +49,8 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
                 <div className="min-w-0">
                   <h2>{b.title}</h2>
                   <p>
-                    {b.wins} won · {b.appearances} appearances
+                    {b.wins} won · {b.appearances}{" "}
+                    {b.appearances === 1 ? "appearance" : "appearances"}
                   </p>
                   {b.appearances < 3 && <small>Still mingling · provisional</small>}
                 </div>
