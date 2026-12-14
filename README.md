@@ -1,38 +1,129 @@
-# OnlyBins
+# OnlyBins 💕
 
-**A place for bins with personality.** Upload the bins you spot, give other people's finds some Love (or Pass), and see which ones climb the Binboard.
+### Finally, somewhere to send unsolicited bin pics.
 
-[Try the live app](https://onlybins.lovable.app/) · [Open the Lovable project](https://lovable.dev/projects/c0eeaf52-0078-4950-9c57-ecdd2edcee2a)
+**Tinder for bins. Because every bin deserves a little love.**
 
-OnlyBins is a responsive web app currently being developed and tested. It is a playful photo community, not a source of local recycling instructions. This repository contains the app and its Supabase schema history.
+OnlyBins is a playful global community celebrating the weird, wonderful and surprisingly photogenic world of bins, recycling containers and waste infrastructure.
 
-## What works today
+Spot a bin, upload a photo, share some love and discover bins from around the world.
 
-| Area | Behaviour |
+🌍 **[Visit OnlyBins](https://onlybins.app)**
+
+---
+
+## What is OnlyBins?
+
+OnlyBins was created by Adam Herriott, a Chartered Resource & Waste Manager, as an independent personal project combining a passion for waste and recycling with a slightly questionable sense of humour.
+
+It is free to use, contains no advertising and is not affiliated with Adam's employer.
+
+It's not a dating app. It's not a recycling directory. It's a dating-inspired social platform for people who appreciate a good bin.
+
+## Features
+
+| Feature | Description |
 | --- | --- |
-| Discover | Browse approved bins and vote **Love** or **Pass** using buttons or a swipe. Signed-in votes persist, and previously voted bins leave the unvoted queue. |
-| World map | Spin or zoom the globe, search mapped places, open a cluster and follow a bin to its profile. Pins show approximate public locations. |
-| Upload | Signed-in users submit a photo and details. Submissions enter moderation before appearing publicly. |
-| My OnlyBins | See your submissions and their moderation status. |
-| Binboard | Rank approved bins by Love votes for this week, month, year or all time (UTC periods). |
-| Bin details and sharing | Open an approved bin's public page, copy/share its link, or download a square PNG card. Public social previews use a smaller photo rendition. |
-| Accounts | Register, sign in, reset a password and choose a unique username. Administrators have a moderation view. |
+| 💕 Discover | Swipe or vote Love or Pass on bins from around the world. |
+| 🌍 World Bin Map | Explore an interactive globe and detailed local maps showing approximate bin locations. |
+| 💘 Speed Dating | Choose between two competing bins, with up to 20 match-ups per day. |
+| 📸 Upload | Submit photographs, descriptions, categories and locations of your favourite bins. |
+| 🏆 Binboard | Discover the most popular bins across weekly, monthly, yearly and all-time leaderboards. |
+| ⭐ Binfluencers | Celebrate the community's most active and popular contributors. |
+| 🥇 Achievements | Unlock badges and milestones as you explore, vote and contribute. |
+| 📍 Bin Profiles | View individual bin photographs, descriptions, scores, honours and location maps. |
+| 👑 Bin of the Week | Celebrate the standout bins from the OnlyBins community. |
+| 🔔 Notifications | Receive optional push notifications about achievements, activity and community updates. |
+| 👤 My OnlyBins | Manage your account, profile picture, submissions, achievements and notification preferences. |
+| 📱 Installable App | Install OnlyBins on compatible mobile and desktop devices as a Progressive Web App. |
+| 💌 Sharing | Share bin profiles and downloadable OnlyBins-branded bin cards. |
 
-Only approved bins appear in public details, leaderboards, sharing previews and the public photo endpoint. Pending or rejected uploads are visible only in the appropriate owner/admin flows. This is an active beta: check [roadmap.md](roadmap.md) for implementation notes and verification still outstanding.
+## Community and moderation
 
-## Tech stack
+OnlyBins is designed to be a fun, welcoming community.
 
-- **Frontend and server:** TypeScript, React 19, TanStack Start/Router and Vite.
-- **UI:** Tailwind CSS 4, Radix UI primitives and Lucide icons.
-- **Data, identity and photos:** an external Supabase project (Postgres, Auth and Storage), with row-level security and database functions for voting and aggregates.
-- **Development:** Lovable, synchronised with this GitHub repository.
-- **Tests and checks:** Vitest, ESLint and Prettier.
+- Users must be aged 18 or over.
+- Email verification is required before voting or uploading.
+- Submitted bins are moderated before appearing publicly.
+- Public bin locations are approximate to protect privacy.
+- Users can manage their own submissions and notification preferences.
+- Administrators have access to moderation, community statistics and notification management.
 
-This is a TanStack Start app with server routes and functions. A static host alone is not sufficient for the public photo and server-backed features.
+OnlyBins is intended for entertainment and community engagement, not as a source of local recycling or waste disposal instructions.
 
-## Run locally
+## Technology
 
-You will need Node.js and npm (or Bun), access to the connected Supabase project, and its publishable key. The repo includes a `bun.lock`; the commands below use Bun to follow that lockfile.
+OnlyBins is built using a modern web application architecture.
+
+| Area | Technology |
+| --- | --- |
+| Language | TypeScript |
+| Frontend | React 19 |
+| Application framework | TanStack Start |
+| Routing | TanStack Router |
+| Data fetching | TanStack Query |
+| Build tooling | Vite |
+| Styling | Tailwind CSS 4 |
+| UI components | Radix UI |
+| Icons | Lucide |
+| Hosting | Cloudflare Workers |
+| Image storage | Cloudflare R2 |
+| Database | Supabase / PostgreSQL |
+| Authentication | Supabase Auth |
+| Maps | OpenLayers, OpenStreetMap, D3 Geo and Natural Earth |
+| Location data | GeoNames and EXIF metadata |
+| Notifications | Web Push, VAPID and service workers |
+| Charts | Recharts |
+| Testing | Vitest |
+| Code quality | ESLint and Prettier |
+| Version control | GitHub |
+
+## Application architecture
+
+OnlyBins uses a server-backed architecture rather than a purely static website.
+
+Cloudflare provides application hosting, image storage and delivery. Supabase provides authentication, relational data, database functions and access controls.
+
+The application includes:
+
+- Server-side rendering and route metadata.
+- Approval-checked public image delivery.
+- Image compression and thumbnail generation.
+- Database-backed voting and leaderboards.
+- Row-level security and authenticated server functions.
+- Installable PWA functionality.
+- Web push notification delivery.
+- Separate production and testing environments.
+
+## Repository structure
+
+```text
+src/
+  routes/                 Application pages and API routes
+  components/             Shared interface components
+  hooks/                  React hooks
+  integrations/supabase/  Supabase clients and database types
+  lib/                    Application and server-side logic
+  test/                   Tests and test support
+  styles.css              Global styles and brand theme
+
+supabase/
+  migrations/             Database schema and policy history
+  functions/              Supabase Edge Functions
+
+public/                   Static assets and service workers
+scripts/                  Build and supporting scripts
+AGENTS.md                 Development guidance
+roadmap.md                Development notes
+```
+
+Generated files, including the TanStack route tree, should not be edited manually.
+
+## Local development
+
+Local development requires Node.js and a compatible package manager.
+
+The repository includes a Bun lockfile.
 
 ```sh
 git clone https://github.com/adamrherriott/onlybins.git
@@ -41,81 +132,142 @@ bun install
 bun run dev
 ```
 
-Open the local URL printed by Vite. If you prefer npm, use `npm install` and `npm run dev`; take care not to commit an unintended second lockfile.
+Open the local development URL provided by Vite.
 
-The generated browser Supabase client in `src/integrations/supabase/client.ts` points to the connected project. The server-side public bin/photo handlers additionally read these runtime variables:
+A fully functioning local environment also requires appropriately configured Supabase and Cloudflare resources.
 
-```dotenv
-SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
-```
+Cloning the repository does not automatically create a working backend.
 
-Set them in your local environment and deployment's server environment. A publishable key is designed for client use; **never put a service-role key, database password or other secret in browser code or a committed environment file**. The repository already contains a tracked `.env`; review it before adding or changing values, and keep any new secrets out of git. Use the same Supabase project configured in the generated client, or the browser and server will read different data. Cloning this repo does not create a Supabase backend: the connected project's schema, policies, Auth settings and storage must also be present.
+Use the isolated testing environment when developing features that interact with authentication, uploads, voting, notifications or other persistent data.
 
-### Useful commands
+## Development commands
 
 ```sh
-bun run dev          # development server
-bun run build        # production build
-bun run preview      # preview the built app
-bun run lint         # ESLint
-bun run test         # Vitest once
-bun run test:watch   # Vitest in watch mode
-bun run format       # format files with Prettier
+bun run dev
+bun run build
+bun run preview
+bun run typecheck
+bun run lint
+bun run test
+bun run test:watch
+bun run format
 ```
 
-The equivalent `npm run <script>` commands are declared in `package.json`.
+Equivalent npm scripts are available in package.json.
 
-## How the app is organised
+## Development workflow
 
-```text
-src/
-  routes/                 TanStack file-based pages and API routes
-    _authenticated/       Upload, My OnlyBins and moderation pages
-    api/public/           Approval-checked photo endpoint
-  components/             Shared interface components
-  hooks/                  React hooks
-  integrations/supabase/  Generated client and database types
-  lib/                    Data access, voting, Binboard and sharing logic
-  test/                   Test support and tests
-  styles.css              Global styles and theme tokens
-supabase/
-  migrations/             Schema and policy history managed through Lovable
-public/                   Static assets
-roadmap.md                Development notes and verification status
-AGENTS.md                 Repository-specific development guidance
-```
+Changes should normally follow this process:
 
-Key public routes are `/` (Discover), `/map`, `/binboard` and `/bin/$id`. Account flows include `/auth` and `/reset-password`; upload, personal bins and moderation live under the route group in `src/routes/_authenticated/`. The generated `src/routeTree.gen.ts` is maintained by the router and should not be edited manually.
+1. Start from the latest main branch.
+2. Create a separate feature or fix branch.
+3. Implement the changes.
+4. Run relevant tests and code quality checks.
+5. Commit and push the branch.
+6. Open a pull request.
+7. Review the Cloudflare preview deployment.
+8. Test functionality on desktop and mobile.
+9. Merge into main once approved.
+10. Verify the production deployment.
 
-## World map
+Do not force-push or rewrite shared Git history.
 
-The dev and build scripts run `scripts/prepare-map.mjs` to split the [GeoNames](https://www.geonames.org/) data in [cities.json](https://github.com/lutangar/cities.json) by country and round coordinates to two decimals ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The map loads only the needed country files. The globe uses self-hosted [Natural Earth](https://www.naturalearthdata.com/) boundaries via world-atlas. There is no map API key, photo location extraction or device location request.
+Database migrations, Edge Functions and infrastructure changes may require separate deployment steps.
 
-The map uses an anonymous, approval-filtered read. It matches submitted town and country names in the browser and keeps uncertain matches off the globe. Public landmark and spelling exceptions live in `src/lib/map-places.ts`. New approvals and future corrections to the same fields appear on the next map load. No coordinates are written back to the database.
+## Environments
 
-An empty isolated test build shows labelled sample pins. The production map has no sample fallback. Test with an approved test bin for the full profile and return journey.
+### Production
 
-## Data and access model
+https://onlybins.app
 
-- A signed-in account owns its uploads and profile; a username must be unique.
-- New bins require approval before being returned by public queries or photos. Admin moderation is a privileged flow.
-- Love/Pass decisions are saved through authenticated server functions. Database checks and uniqueness constraints provide the final protection against duplicate or ineligible votes.
-- The Binboard reads public aggregates, rather than exposing individual votes. Its period is reflected in the URL.
-- Public bin pages use server rendering for share metadata. The photo route checks approval again on every request; share images are generated as bounded JPEG renditions, while the downloadable card is assembled in the browser from the approved original.
+The production environment serves real users and their content.
 
-Do not use a service-role key in frontend code or loosen row-level security to make a local preview work. Test pending and rejected content while signed out as well as signed in when changing public queries, storage or previews.
+### Testing
 
-## Working on the project
+An isolated testing environment is used for feature development and verification.
 
-You can make UI and application changes in [Lovable](https://lovable.dev/projects/c0eeaf52-0078-4950-9c57-ecdd2edcee2a) or in a local checkout. Changes to the connected branch sync between GitHub and Lovable. Keep published history intact: do not force-push or rewrite commits already shared with Lovable. Read [AGENTS.md](AGENTS.md) before contributing; it identifies generated files and the database changes that must be made through Lovable rather than by hand.
+Test deployments should use separate database resources, image storage, notification credentials and appropriate access controls.
 
-For a change, run the relevant tests and lint checks, then check the actual flow in a browser. In particular, exercise touch swipes, authentication, moderation, signed-out access and social previews when touching those areas. Some end-to-end checks require the connected Supabase project and real user sessions; passing local unit tests alone does not verify those integrations.
+Never assume that a preview is isolated without checking its configuration.
+
+Do not use production user data or send broadcast notifications as part of routine feature testing.
+
+## Maps and location privacy
+
+OnlyBins includes an interactive world globe, detailed local maps and individual bin profile maps.
+
+Location information can be supplied manually or obtained from supported device location and photograph metadata.
+
+Public locations are deliberately approximate.
+
+Mapping resources include:
+
+- [OpenStreetMap](https://www.openstreetmap.org/copyright)
+- [OpenLayers](https://openlayers.org/)
+- [GeoNames](https://www.geonames.org/)
+- [Natural Earth](https://www.naturalearthdata.com/)
+- [cities.json](https://github.com/lutangar/cities.json)
+
+Relevant attribution and third-party licensing requirements must be retained.
+
+## Security and privacy
+
+- Keep secrets, service-role keys and private credentials out of source code.
+- Store sensitive configuration in the appropriate environment secret management systems.
+- Maintain row-level security and server-side authorisation.
+- Never bypass moderation or approval checks for public content.
+- Preserve approximate public location protections.
+- Verify administrative permissions on the server.
+- Test notification changes using subscribed test devices before broadcasting.
+- Keep production and testing environments separate.
+
+Only approved bins should appear in public profiles, maps, leaderboards and sharing previews.
 
 ## Deployment
 
-The current app is published through Lovable at [onlybins.lovable.app](https://onlybins.lovable.app/). A different host needs to support TanStack Start's server runtime, provide the server environment variables above, and connect to the correct Supabase project. Configure the new origin and password-reset redirect URLs in Supabase Auth as part of that move. Test registration, upload, moderation, voting, public photo delivery and share previews after deployment.
+OnlyBins is hosted on Cloudflare and deployed from GitHub.
 
-## Status and licence
+Feature branches and pull requests are used to preview changes before production deployment.
 
-OnlyBins is under active development. There is no licence file in this repository; please do not assume an open-source reuse licence has been granted.
+The main branch is the production deployment source.
+
+Backend changes may also require separate Supabase migrations, Edge Function deployments or Cloudflare configuration changes.
+
+A successful application build does not guarantee that all backend integrations are working. Relevant end-to-end checks should be completed before and after deployment.
+
+## Roadmap
+
+OnlyBins is under active development.
+
+Potential future improvements include:
+
+- Additional achievements and community challenges.
+- Expanded personalised notifications.
+- New ways to discover and compare bins.
+- Further performance and accessibility improvements.
+- Dedicated Android and iOS applications.
+- Continued improvements to maps, analytics and administration.
+
+Future features are subject to change.
+
+## Support and contact
+
+Have a question, spotted a bug or want to talk rubbish?
+
+- General enquiries: hello@onlybins.app
+- Technical support: support@onlybins.app
+- Website: https://onlybins.app
+
+OnlyBins is free to use. Voluntary support helps keep this independent project running.
+
+## Licence
+
+OnlyBins is an independent personal project.
+
+No open-source reuse licence is granted unless explicitly provided in a separate licence file.
+
+Third-party software and mapping resources remain subject to their respective licences.
+
+---
+
+**OnlyBins — there's plenty more bins in the sea.** 💕
