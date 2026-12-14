@@ -35,7 +35,7 @@ Deno.serve(async (request) => {
       !body.trim() ||
       body.length > 240 ||
       typeof path !== "string" ||
-      !/^\/(?:#battle|binboard|binfluencers|my-onlybins(?:\?section=achievements)?|bin\/[a-f0-9-]{36})?$/.test(
+      !/^\/(?:#battle|map|speed-dating|upload|binboard|binfluencers|my-onlybins(?:\?section=achievements)?|bin\/[a-f0-9-]{36})?$/.test(
         path,
       )
     )
