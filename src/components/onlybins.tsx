@@ -55,7 +55,7 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
       {isAdmin && !mobile && (
         <Link to="/admin" className={`nav-link ${pathname === "/admin" ? "active" : ""}`}>
           <ShieldCheck />
-          <span>Moderation</span>
+          <span>Admin</span>
         </Link>
       )}
     </nav>
