@@ -37,7 +37,16 @@ export function PushSend({ preset }: { preset?: ArchivedWinner | null }) {
     preset ? winnerLabels[preset.kind] + " 🏆" : "",
   );
   const [body, setBody] = useState(preset ? draftFor(preset) : "");
-  const [path, setPath] = useState<"/" | "/binboard" | "/my-onlybins">("/");
+const [path, setPath] = useState<
+  "/" |
+  "/map" |
+  "/speed-dating" |
+  "/upload" |
+  "/binboard" |
+  "/binfluencers" |
+  "/my-onlybins" |
+  "/my-onlybins?section=achievements"
+>("/");
   const [audience, setAudience] = useState<"self" | "subscribers">("self");
   const [review, setReview] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -209,8 +218,13 @@ export function PushSend({ preset }: { preset?: ArchivedWinner | null }) {
                 onChange={(event) => setPath(event.target.value as typeof path)}
               >
                 <option value="/">Discover</option>
-                <option value="/binboard">Binboard</option>
-                <option value="/my-onlybins">My OnlyBins</option>
+<option value="/map">Map</option>
+<option value="/speed-dating">Speed Dating</option>
+<option value="/upload">Upload</option>
+<option value="/binboard">Binboard</option>
+<option value="/binfluencers">Binfluencers</option>
+<option value="/my-onlybins">My OnlyBins</option>
+<option value="/my-onlybins?section=achievements">My Achievements</option>
               </select>
             </label>
           )}
