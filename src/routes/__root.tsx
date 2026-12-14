@@ -128,6 +128,11 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en-GB">
       <head>
         <HeadContent />
+        <script
+          defer
+          src="https://www.rampify.dev/tracker.js"
+          data-site-id="022d1c4b-5668-416a-b0cc-21ab0a59b87c"
+        />
       </head>
       <body>
         {children}
