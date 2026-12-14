@@ -37,3 +37,4 @@ Test database initially has zero approved bins. Requires clearly identified test
 
 - December review changed the navigation specification. Bin Battles has a permanent destination and appears in Discover after the authenticated queue runs out. Replaced cropped battle thumbnails with full photographs.
 - Badges use family artwork with numbered milestones on profiles, review sheets and share cards. Progress uses the brand pink. The device permission control precedes optional alerts. Consent wording v2 adds an explicit combined device connection and all-categories choice. A device connection alone preserves existing choices.
+- Confirmed the 14 December midnight UK handover on the isolated preview. The previous result is archived and the next matchup is active. The additional Battles navigation item now uses the bottom bar through 1,199px to keep account controls inside the viewport.
