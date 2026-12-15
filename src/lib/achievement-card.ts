@@ -1,4 +1,5 @@
-import { drawBrandIcon, fittedLines } from "@/lib/bin-card";
+import { drawShareLogo, loadShareLogo, fittedLines } from "@/lib/bin-card";
+import { BRAND } from "@/lib/brand";
 
 type AchievementCard = {
   slug: string;
@@ -8,9 +9,7 @@ type AchievementCard = {
   historical: boolean;
 };
 
-const ink = "#20192d";
-const pink = "#ff608e";
-const background = "#fff9fc";
+const { ink, pink, canvas: background, caption } = BRAND.shareColours;
 
 export function achievementDate(badge: Pick<AchievementCard, "earned" | "historical">) {
   if (!badge.earned || Number.isNaN(Date.parse(badge.earned))) return "";
@@ -32,7 +31,8 @@ export async function generateSocialCard(badge: Pick<AchievementCard, "slug" | "
   icon.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   const glyph = new Image();
   glyph.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(icon));
-  await Promise.all([
+  const [logo] = await Promise.all([
+    loadShareLogo(),
     glyph.decode(),
     document.fonts.load("500 64px Fredoka"),
     document.fonts.load('400 32px "DM Sans"'),
@@ -48,24 +48,14 @@ export async function generateSocialCard(badge: Pick<AchievementCard, "slug" | "
   ctx.fillRect(0, 0, 1080, 1080);
   ctx.fillStyle = pink;
   ctx.fillRect(0, 0, 1080, 22);
-  ctx.font = "500 64px Fredoka";
-  const wordWidth = ctx.measureText("OnlyBins").width;
-  const wordX = (1080 - wordWidth - 82) / 2 + 82;
-  ctx.save();
-  ctx.translate(wordX - 128, 19);
-  drawBrandIcon(ctx);
-  ctx.restore();
-  ctx.fillStyle = ink;
-  ctx.fillText("Only", wordX, 108);
-  ctx.fillStyle = pink;
-  ctx.fillText("Bins", wordX + ctx.measureText("Only").width, 108);
+  drawShareLogo(ctx, logo, 365, 30, 350, 108);
 
   ctx.textAlign = "center";
   ctx.fillStyle = ink;
   ctx.font = '700 28px "DM Sans"';
   ctx.fillText(heading, 540, 179);
 
-  ctx.fillStyle = "#ffe0e9";
+  ctx.fillStyle = caption;
   ctx.beginPath();
   ctx.arc(540, 350, 151, 0, Math.PI * 2);
   ctx.fill();
@@ -82,7 +72,7 @@ export async function generateSocialCard(badge: Pick<AchievementCard, "slug" | "
   centreText(badge.name, 581, 930, 2, 72, 40, 76, "500", "Fredoka", ink);
   centreText(badge.description, 690, 880, 3, 34, 24, 40, "400", '"DM Sans"', ink);
 
-  ctx.fillStyle = "#ffe0e9";
+  ctx.fillStyle = caption;
   ctx.beginPath();
   ctx.roundRect(140, 778, 800, 72, 36);
   ctx.fill();
@@ -100,7 +90,7 @@ export async function generateSocialCard(badge: Pick<AchievementCard, "slug" | "
   ctx.font = "500 48px Fredoka";
   ctx.fillText("onlybins.app", 540, 993);
   ctx.font = '500 26px "DM Sans"';
-  ctx.fillText("Finally, somewhere to send unsolicited bin pics.", 540, 1040);
+  ctx.fillText(BRAND.primaryTagline, 540, 1040);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("Card unavailable.");
   return new File([blob], `onlybins-${badge.slug}.png`, { type: "image/png" });
