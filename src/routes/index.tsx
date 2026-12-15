@@ -15,6 +15,7 @@ import { HOME_TITLE, SITE_DESCRIPTION, websiteSchema } from "@/lib/seo";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { useAuth } from "@/hooks/use-auth";
 import { DiscoverVoting } from "@/components/discover-voting";
+import { BRAND } from "@/lib/brand";
 
 export const Route = createFileRoute("/")({
   loader: () => getPublicDiscovery(),
@@ -46,7 +47,7 @@ function Discover() {
   }, [navigate]);
   return (
     <>
-      <PageHeading title="Discover" subtitle="A little rubbish. A lot to love." />
+      <PageHeading title="Discover" subtitle={BRAND.discoverTagline} />
       {ready && user ? (
         <AccountAgreementGate>
           <DiscoverVoting key={user.id} userId={user.id} />
@@ -66,8 +67,8 @@ function PublicDiscover() {
           Single-stream and ready to mingle.
         </h2>
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          OnlyBins is the free app for bin lovers. Browse bin photos from around the world, swipe
-          right on your favourites and upload your own finds. Recycling enthusiasts, waste
+          OnlyBins is the free, ad-free community for bin lovers. Browse bin photos from around the world,
+          swipe Love or Pass and upload your own finds. Recycling enthusiasts, waste
           professionals and casual bin spotters: you’re among friends.
         </p>
         <Link to="/about" className="mt-3 inline-block text-sm underline underline-offset-4">
