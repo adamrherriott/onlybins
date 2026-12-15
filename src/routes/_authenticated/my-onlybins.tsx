@@ -1,6 +1,7 @@
 import { BadgeCollection } from "@/components/achievements";
 import { LoveBook } from "@/components/love-book";
 import { MyBinType } from "@/components/my-bin-type";
+import { BinPassport } from "@/components/bin-passport";
 import { CommunicationPreferences } from "@/components/communication-preferences";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { LegalLinks } from "@/components/legal-links";
@@ -26,13 +27,13 @@ import { changeAvatar } from "@/lib/avatar-media.functions";
 
 const LocationEditor = lazy(() => import("@/components/location-editor"));
 
-type AccountSection = "bins" | "loved" | "bin-type" | "communications" | "achievements";
+type AccountSection = "bins" | "loved" | "bin-type" | "passport" | "communications" | "achievements";
 
 export const Route = createFileRoute("/_authenticated/my-onlybins")({
   head: () => pageHead("My OnlyBins", "Your profile and your submitted bins.", { noindex: true }),
   validateSearch: (search: Record<string, unknown>): { section?: AccountSection } => {
     const section = search["section"];
-    return section === "bins" || section === "loved" || section === "bin-type" || section === "communications" || section === "achievements"
+    return section === "bins" || section === "loved" || section === "bin-type" || section === "passport" || section === "communications" || section === "achievements"
       ? { section }
       : {};
   },
@@ -182,6 +183,9 @@ function MineAccount({
             My Bin Type
           </Link>
         </Button>
+        <Button asChild variant={section === "passport" ? "default" : "outline"}>
+          <Link to="/my-onlybins" search={{ section: "passport" }} aria-current={section === "passport" ? "page" : undefined}>Bin Passport</Link>
+        </Button>
         <Button asChild variant={section === "communications" ? "default" : "outline"}>
           <Link
             to="/my-onlybins"
@@ -205,6 +209,8 @@ function MineAccount({
         userId && <LoveBook userId={userId} />
       ) : section === "bin-type" ? (
         userId && profile && <MyBinType userId={userId} username={profile.username} />
+      ) : section === "passport" ? (
+        profile && <BinPassport username={profile.username} own />
       ) : section === "communications" ? (
         userId && <CommunicationPreferences userId={userId} />
       ) : (
