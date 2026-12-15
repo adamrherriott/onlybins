@@ -1,5 +1,6 @@
 import { geoDistance } from "d3-geo";
-import { drawBrandIcon, fittedLines } from "@/lib/bin-card";
+import { drawShareLogo, loadShareLogo, fittedLines } from "@/lib/bin-card";
+import { BRAND } from "@/lib/brand";
 import { getPassportMap } from "@/lib/bin-map.functions";
 import { locateBins } from "@/lib/map-places";
 import { pinsFor, type Camera } from "@/lib/globe";
@@ -11,9 +12,10 @@ export async function generatePassportCard(passport: Passport): Promise<File> {
   // Use the exact public, owner-filtered map source. No private coordinates or
   // third-party tiles, and no screenshots of browser controls.
   const bins=await getPassportMap({data:{username:passport.username}});
-  const [{places},atlas]=await Promise.all([
+  const [{places},atlas,logo]=await Promise.all([
     locateBins(bins),
     loadAtlas(false),
+    loadShareLogo(),
     document.fonts.load("500 64px Fredoka"),
     document.fonts.load('700 32px "DM Sans"'),
     document.fonts.load('400 32px "DM Sans"'),
@@ -23,13 +25,9 @@ export async function generatePassportCard(passport: Passport): Promise<File> {
   canvas.width=1080; canvas.height=1080;
   const ctx=canvas.getContext("2d");
   if(!ctx) throw new Error("Passport card unavailable.");
-  ctx.fillStyle="#fff9fc";ctx.fillRect(0,0,1080,1080);
-  ctx.fillStyle="#ff608e";ctx.fillRect(0,0,1080,22);
-  ctx.font="500 64px Fredoka";
-  const wordX=(1080-ctx.measureText("OnlyBins").width-82)/2+82;
-  ctx.save();ctx.translate(wordX-128,19);drawBrandIcon(ctx);ctx.restore();
-  ctx.fillStyle="#20192d";ctx.fillText("Only",wordX,108);
-  ctx.fillStyle="#ff608e";ctx.fillText("Bins",wordX+ctx.measureText("Only").width,108);
+  ctx.fillStyle=BRAND.shareColours.canvas;ctx.fillRect(0,0,1080,1080);
+  ctx.fillStyle=BRAND.shareColours.pink;ctx.fillRect(0,0,1080,22);
+  drawShareLogo(ctx,logo,365,30,350,108);
   function text(value:string,y:number,size:number,weight="500",family="Fredoka",colour="#20192d"){
     const fitted=fittedLines(ctx!,value,980,1,size,Math.min(size,22),weight,family);
     ctx!.textAlign="center";ctx!.font=weight+" "+fitted.size+"px "+family;ctx!.fillStyle=colour;ctx!.fillText(fitted.lines[0]??"",540,y);
@@ -68,7 +66,7 @@ export async function generatePassportCard(passport: Passport): Promise<File> {
   text(passportTitle(passport.stamps.length),798,51);
   text("@"+passport.username,844,31,"700",'"DM Sans"');
   text(summary.countries+" / "+summary.total+" countries · "+summary.continents+" / 6 continents · "+passport.totalBins+" approved bins",893,31,"400",'"DM Sans"');
-  ctx.fillStyle="#ff608e";ctx.fillRect(0,932,1080,148);
+  ctx.fillStyle=BRAND.shareColours.pink;ctx.fillRect(0,932,1080,148);
   text("onlybins.app",993,48);
   text("International licence to flirt with rubbish.",1040,27,"500",'"DM Sans"');
   const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/png"));
