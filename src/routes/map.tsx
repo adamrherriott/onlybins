@@ -349,7 +349,7 @@ function Explorer({
                 ))}
                 {!results.length &&
                   (search ? (
-                    <p className="map-empty">No matches. Try another town or country.</p>
+                    <p className="map-empty">Nothing worth taking out here. No matches — try another town or country.</p>
                   ) : (
                     <div className="map-empty">
                       No pins yet. {!live && <Link to="/upload">Put a bin on the map.</Link>}
