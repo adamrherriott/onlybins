@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Copy, Download, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -7,42 +7,47 @@ import { generateAchievementCard } from "@/lib/achievement-card";
 import type { Badge } from "@/components/achievements";
 
 export function AchievementSharing({ badge, username }: { badge: Badge; username: string }) {
-  const [open, setOpen] = useState(false);
+  const generate = useCallback(() => {
+    const icon = document.getElementById("badge-" + badge.slug)?.querySelector("svg");
+    if (!icon) return Promise.reject(new Error("Badge artwork unavailable."));
+    return generateAchievementCard(badge, username, icon);
+  }, [badge, username]);
   if (!badge.earned) return null;
+  return <SocialCardSharing key={badge.slug + ":" + badge.earned + ":" + badge.repeat} name={badge.name} caption={achievementCaption(badge)} generate={generate} trigger="Share badge" heading="Show off your achievement" />;
+}
+
+type ShareProps = { name: string; caption: string; generate: () => Promise<File> };
+
+export function SocialCardSharing({ trigger, heading, ...props }: ShareProps & { trigger: string; heading: string }) {
+  const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="mt-2">Share badge</Button>
+        <Button size="sm" variant="outline" className="mt-2">{trigger}</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl">
         <DialogHeader>
-          <DialogTitle>Show off your achievement</DialogTitle>
+          <DialogTitle>{heading}</DialogTitle>
           <DialogDescription>Share a little rubbish with the world.</DialogDescription>
         </DialogHeader>
-        {open && <ShareOptions key={badge.slug + ":" + badge.earned + ":" + badge.repeat} badge={badge} username={username} />}
+        {open && <ShareOptions {...props} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function ShareOptions({ badge, username }: { badge: Badge; username: string }) {
+function ShareOptions({ name, caption, generate }: ShareProps) {
   const [card, setCard] = useState<{ file: File; url: string } | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const caption = achievementCaption(badge);
 
   useEffect(() => {
     let cancelled = false;
     let url: string | undefined;
     setCard(null);
     setError("");
-    const icon = document.getElementById("badge-" + badge.slug)?.querySelector("svg");
-    if (!icon) {
-      setError("Badge artwork unavailable. You can still share the caption.");
-      return;
-    }
-    void generateAchievementCard(badge, username, icon)
+    void generate()
       .then((file) => {
         if (cancelled) return;
         url = URL.createObjectURL(file);
@@ -55,7 +60,7 @@ function ShareOptions({ badge, username }: { badge: Badge; username: string }) {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [badge, username, attempt]);
+  }, [generate, attempt]);
 
   async function copyCaption() {
     try {
@@ -88,10 +93,10 @@ function ShareOptions({ badge, username }: { badge: Badge; username: string }) {
     }
     try {
       if (card && navigator.canShare?.({ files: [card.file] })) {
-        await navigator.share({ files: [card.file], title: badge.name, text: caption });
+        await navigator.share({ files: [card.file], title: name, text: caption });
         setMessage("");
       } else {
-        await navigator.share({ title: badge.name, text: caption });
+        await navigator.share({ title: name, text: caption });
         setMessage("Caption shared. Download the card to attach it separately.");
       }
     } catch (e) {
@@ -113,7 +118,7 @@ function ShareOptions({ badge, username }: { badge: Badge; username: string }) {
   return (
     <div className="min-w-0 space-y-3">
       {card ? (
-        <img src={card.url} alt={`OnlyBins achievement card: ${badge.name}`} className="mx-auto aspect-square w-full max-w-[320px] rounded-lg border object-contain" />
+        <img src={card.url} alt={`OnlyBins share card: ${name}`} className="mx-auto aspect-square w-full max-w-[320px] rounded-lg border object-contain" />
       ) : error ? (
         <div role="alert" className="space-y-2 text-sm">
           <p>{error}</p>
