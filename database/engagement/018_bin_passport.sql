@@ -814,8 +814,9 @@ create function ob_engagement.passport_progress(who uuid) returns jsonb language
  )
  select jsonb_build_object(
  'passport_countries',count(*) filter(where required),
+ 'passport_stamps',count(*),
  'passport_continents',count(distinct region) filter(where region<>'antarctica'),
- 'passport_all_continents',count(distinct region),
+ 'passport_all_continents',count(distinct region) filter(where region<>'antarctica') + count(*) filter(where code='AQ'),
  'passport_antarctica',count(*) filter(where code='AQ'),
  'passport_africa',count(*) filter(where required and region='africa'),
  'passport_asia',count(*) filter(where required and region='asia'),
@@ -860,8 +861,8 @@ revoke all on function public.ob_bin_passport(text) from public,anon,authenticat
 grant execute on function public.ob_bin_passport(text) to anon,authenticated;
 revoke all on function ob_engagement.passport_normalise(text),ob_engagement.passport_code(text,text),ob_engagement.passport_progress(uuid),ob_engagement.progress(uuid) from public,anon,authenticated;
 insert into ob_engagement.badges(slug,title,metric,goal,description,symbol,hidden) values
-('passport-first','First Stamp','passport_countries',1,'Collect your first country stamp.','passport',false),
-('passport-ten','International Bin of Mystery','passport_countries',10,'Collect stamps from ten checklist countries.','passport',false),
+('passport-first','First Stamp','passport_stamps',1,'Collect your first country stamp.','passport',false),
+('passport-ten','Ten Countries, No Strings','passport_countries',10,'Collect stamps from ten checklist countries.','passport',false),
 ('passport-25','Globe-Trotting Bin Flirt','passport_countries',25,'Collect stamps from 25 checklist countries.','passport',false),
 ('passport-50','Fifty Shades of the World','passport_countries',50,'Collect stamps from 50 checklist countries.','passport',false),
 ('passport-100','A Whole Lot of Rubbish','passport_countries',100,'Collect stamps from 100 checklist countries.','passport',false),
