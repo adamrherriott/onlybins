@@ -3,8 +3,8 @@ import { analyseBinType, binTypeCaption, type BinTypeEvidence, type CategoryEvid
 
 const row = (category: string, loves: number, passes: number, dateWins = 0, dateLosses = 0): CategoryEvidence =>
   ({ category, loves, passes, dateWins, dateLosses });
-const evidence = (discoverTotal: number, categories: CategoryEvidence[], dateTotal = 0): BinTypeEvidence =>
-  ({ discoverTotal, categories, dateTotal });
+const evidence = (discoverTotal: number, categories: CategoryEvidence[], dateTotal = 0, discoverPasses = categories.reduce((sum, r) => sum + r.passes, 0)): BinTypeEvidence =>
+  ({ discoverTotal, discoverPasses, categories, dateTotal });
 
 describe("My Bin Type", () => {
   it("requires twenty Discover votes even with many speed dates", () => {
@@ -20,9 +20,19 @@ describe("My Bin Type", () => {
     expect(score.score).toBeCloseTo(6 / 9);
     expect(result.key).toBe("recycling");
   });
-  it("does not crown a favourite from tiny samples or mostly passes", () => {
-    expect(analyseBinType(evidence(20,[row("food_waste",1,0),row("recycling",3,17)])).key).toBe("exploring");
+  it("does not crown a favourite from tiny samples or weak preferences", () => {
+    expect(analyseBinType(evidence(20,[row("food_waste",1,0),row("recycling",4,15)])).key).toBe("exploring");
     expect(analyseBinType(evidence(20,[row("bin_truck",5,5)])).key).toBe("exploring");
+  });
+  it("identifies Fussy Flirt at 80% Discover passes, not before unlocking", () => {
+    expect(analyseBinType(evidence(19, [], 0, 19)).key).toBe("exploring");
+    expect(analyseBinType(evidence(20, [], 0, 15)).key).toBe("exploring");
+    expect(analyseBinType(evidence(20, [], 0, 16)).key).toBe("fussy");
+    expect(analyseBinType(evidence(20, [row("recycling",4,16,100,0)], 100)).key).toBe("fussy");
+  });
+  it("ignores dating losses for the fussy threshold and can change type", () => {
+    expect(analyseBinType(evidence(20,[row("food_waste",10,10,0,200)],200)).key).not.toBe("fussy");
+    expect(analyseBinType(evidence(21,[],0,16)).key).not.toBe("fussy");
   });
   it("can change a favourite when new preferences emerge", () => {
     expect(analyseBinType(evidence(20,[row("food_waste",6,0),row("recycling",7,3)])).key).toBe("food_waste");
