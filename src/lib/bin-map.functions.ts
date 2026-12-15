@@ -13,6 +13,19 @@ export const getMapBins = createServerFn({ method: "GET" }).handler(async () => 
   return readMapBins(client);
 });
 
+export const getPassportMap = createServerFn({ method: "GET" })
+  .validator(z.object({ username: z.string().regex(/^[a-z0-9_]{3,30}$/) }).strict())
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "no-store");
+    const { publicBinsClient } = await import("./public-bins.server");
+    const { readMapBins } = await import("./bin-map.server");
+    const client = publicBinsClient(process.env["SUPABASE_URL"], process.env["SUPABASE_PUBLISHABLE_KEY"]);
+    const { data: owner, error } = await client.from("profiles").select("id").eq("username", data.username).maybeSingle();
+    if (error) throw new Error("Couldn’t load this passport map.");
+    if (!owner) return [];
+    return readMapBins(client, undefined, owner.id);
+  });
+
 // These read-only endpoints never accept a database, credentials or a filter from the browser.
 export const getPublicPreviewMap = createServerFn({ method: "GET" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");

@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Camera,
   HeartHandshake,
+  HeartCrack,
+  Stamp,
   Trophy,
   Crown,
   Flame,
@@ -27,7 +29,7 @@ import {
 } from "lucide-react";
 import { engagementRpc } from "@/lib/engagement";
 import { useAuth } from "@/hooks/use-auth";
-import { Button } from "./ui/button";
+import { AchievementSharing } from "./achievement-sharing";
 import { toast } from "sonner";
 
 export interface Badge {
@@ -52,6 +54,8 @@ const marks = {
   "date-rubbish": Sparkles,
   "date-magnet": Magnet,
   "date-eligible": Gem,
+  "fussy-flirt": HeartCrack,
+  passport: Stamp,
   heart: Heart,
   catch: HeartHandshake,
   trophy: Trophy,
@@ -109,56 +113,6 @@ export function BadgeIcon({ badge }: { badge: Pick<Badge, "symbol" | "goal" | "r
     </svg>
   );
 }
-async function shareBadge(b: Badge, username: string) {
-  const { wrapText } = await import("@/lib/bin-sharing");
-  const c = document.createElement("canvas");
-  c.width = 900;
-  c.height = 600;
-  const ctx = c.getContext("2d");
-  if (!ctx) throw Error("Cards are unavailable in this browser.");
-  ctx.fillStyle = "#fff9fc";
-  ctx.fillRect(0, 0, 900, 600);
-  const icon = document
-    .getElementById("badge-" + b.slug)
-    ?.querySelector("svg")
-    ?.cloneNode(true) as SVGElement | undefined;
-  if (!icon) throw new Error("Badge artwork unavailable.");
-  icon.setAttribute("width", "168");
-  icon.setAttribute("height", "168");
-  icon.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  const glyph = new Image();
-  glyph.src =
-    "data:image/svg+xml;charset=utf-8," +
-    encodeURIComponent(new XMLSerializer().serializeToString(icon));
-  await glyph.decode();
-  ctx.drawImage(glyph, 48, 48, 168, 168);
-  ctx.fillStyle = "#20192d";
-  ctx.font = "bold 40px sans-serif";
-  ctx.fillText("OnlyBins", 245, 142);
-  ctx.font = "bold 52px sans-serif";
-  wrapText(b.name, 805, (t) => ctx.measureText(t).width).forEach((s, i) =>
-    ctx.fillText(s, 48, 302 + i * 58),
-  );
-  ctx.font = "28px sans-serif";
-  wrapText(b.description, 805, (t) => ctx.measureText(t).width).forEach((s, i) =>
-    ctx.fillText(s, 48, 437 + i * 34),
-  );
-  ctx.fillText("@" + username, 48, 550);
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    c.toBlob((b) => (b ? resolve(b) : reject(Error("Card unavailable."))), "image/png"),
-  );
-  const file = new File([blob], "onlybins-" + b.slug + ".png", { type: "image/png" });
-  if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: b.name });
-    return;
-  }
-  const url = URL.createObjectURL(blob),
-    a = document.createElement("a");
-  a.href = url;
-  a.download = file.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
 export function BadgeCollection({
   username,
   publicView = false,
@@ -177,12 +131,6 @@ export function BadgeCollection({
             })
           )?.badges ?? [])
         : engagementRpc<Badge[]>("ob_my_badges"),
-  });
-  const share = useMutation({
-    mutationFn: (b: Badge) => shareBadge(b, username),
-    onError: (e) => {
-      if (e.name !== "AbortError") toast.error("Couldn’t share this badge. Please try again.");
-    },
   });
   if (q.isPending) return <p>Loading badges…</p>;
   if (q.isError)
@@ -212,14 +160,7 @@ export function BadgeCollection({
               <p className="text-sm">{b.description}</p>
               {!publicView &&
                 (b.earned ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="mt-2"
-                    onClick={() => share.mutate(b)}
-                  >
-                    Share badge
-                  </Button>
+                  <AchievementSharing badge={b} username={username} />
                 ) : (
                   <div className="mt-1">
                     <progress

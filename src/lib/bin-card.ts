@@ -15,7 +15,7 @@ const pink = '#ff608e';
 const muted = '#777180';
 const background = '#fff9fc';
 
-function fittedLines(
+export function fittedLines(
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number,
@@ -40,7 +40,7 @@ function fittedLines(
   return { lines: visible, size: minSize };
 }
 
-function drawBrandIcon(ctx: CanvasRenderingContext2D) {
+export function drawBrandIcon(ctx: CanvasRenderingContext2D) {
   ctx.save();
   ctx.translate(70, 70);
   ctx.rotate(-8 * Math.PI / 180);

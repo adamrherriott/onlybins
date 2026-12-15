@@ -19,7 +19,7 @@ import { BinGlobe, GlobeBackdrop } from "@/components/bin-globe";
 import { useMapFocus } from "@/hooks/use-map-focus";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { getMapBins, getPublicPreviewMap, getMapBin } from "@/lib/bin-map.functions";
+import { getMapBins, getPublicPreviewMap, getMapBin, getPassportMap } from "@/lib/bin-map.functions";
 import { locateBins, normalisePlace, type MapBin, type Place } from "@/lib/map-places";
 import type { Camera } from "@/lib/globe";
 import "@/components/bin-globe.css";
@@ -27,15 +27,16 @@ import "@/components/bin-globe.css";
 const LocalMap = lazy(() => import("@/components/local-map"));
 const isolated = import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true";
 
-type MapSearch = { bin?: string; source?: "live"; view?: "local" };
+type MapSearch = { bin?: string; source?: "live"; view?: "local"; passport?: string };
 export const Route = createFileRoute("/map")({
   validateSearch: (search): MapSearch => ({
     ...(search["view"] === "local" ? { view: "local" as const } : {}),
     ...(typeof search["bin"] === "string" ? { bin: search["bin"] } : {}),
-    ...(isolated && search["source"] === "live" ? { source: "live" as const } : {}),
+    ...(typeof search["passport"] === "string" && /^[a-z0-9_]{3,30}$/.test(search["passport"]) ? { passport: search["passport"] } : {}),
+    ...(isolated && search["source"] === "live" && !search["passport"] ? { source: "live" as const } : {}),
   }),
-  loaderDeps: ({ search }) => ({ live: isolated && search.source === "live" }),
-  loader: ({ deps }) => (deps.live ? getPublicPreviewMap() : getMapBins()),
+  loaderDeps: ({ search }) => ({ live: isolated && search.source === "live", passport: search.passport }),
+  loader: ({ deps }) => (deps.passport ? getPassportMap({data:{username:deps.passport}}) : deps.live ? getPublicPreviewMap() : getMapBins()),
   head: () =>
     pageHead(
       "World map",
@@ -54,9 +55,9 @@ function MapError({ error }: ErrorComponentProps) {
 
 function WorldMap() {
   const bins = Route.useLoaderData();
-  const { bin, source } = Route.useSearch();
+  const { bin, source, passport } = Route.useSearch();
   const live = isolated && source === "live";
-  const sample = isolated && !live && !bins.length;
+  const sample = isolated && !live && !passport && !bins.length;
   const locations = useQuery({
     queryKey: ["map-places", live, sample, bins],
     queryFn: async () => locateBins(sample ? (await import("@/lib/map-samples")).sampleBins : bins),
@@ -71,7 +72,7 @@ function WorldMap() {
   if (!locations.data) return <Loading label="Putting bins on the map…" />;
   return (
     <Explorer
-      key={live ? "live" : "test"}
+      key={passport ?? (live ? "live" : "test")}
       atlas={locations.data}
       initialBin={bin}
       sample={sample}
@@ -97,7 +98,7 @@ function Explorer({
 }) {
   const { places, towns } = atlas;
   const mapFocus = useMapFocus();
-  const { view } = Route.useSearch();
+  const { view, passport } = Route.useSearch();
   const [{ local, entry }, setMap] = useState<{ local: boolean; entry?: Camera }>({
     local: view === "local" && places.length > 0,
   });
@@ -176,8 +177,8 @@ function Explorer({
     <>
       <div className="map-heading">
         <PageHeading
-          title="World of bins"
-          subtitle="Find hot bins in your area. Or someone else’s."
+          title={passport ? `@${passport}’s bin map` : "World of bins"}
+          subtitle={passport ? "Public, approved bin spots from this passport." : "Find hot bins in your area. Or someone else’s."}
         />
         <button
           type="button"
@@ -185,9 +186,10 @@ function Explorer({
           disabled={!places.length}
           onClick={surprise}
         >
-          <Heart aria-hidden="true" /> Find me a bin crush
+          <Heart aria-hidden="true" /> Blind Date
         </button>
       </div>
+      {passport && <div className="mb-3 flex flex-wrap gap-2"><Link className="underline" to="/profile/$username" params={{username:passport}}>View passport</Link><span aria-hidden="true">·</span><Link className="underline" to="/map" search={{}}>Explore all bins</Link></div>}
       {isolated && (
         <div className="map-preview">
           <span>
@@ -349,7 +351,7 @@ function Explorer({
                 ))}
                 {!results.length &&
                   (search ? (
-                    <p className="map-empty">No matches. Try another town or country.</p>
+                    <p className="map-empty">Nothing worth taking out here. No matches — try another town or country.</p>
                   ) : (
                     <div className="map-empty">
                       No pins yet. {!live && <Link to="/upload">Put a bin on the map.</Link>}

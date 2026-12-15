@@ -81,8 +81,8 @@ function PublicDiscover() {
       </div>
       {!bins.length ? (
         <div className="empty-state">
-          <h2>No bins yet.</h2>
-          <p>Be the first to share one.</p>
+          <h2>Single and ready to mingle.</h2>
+          <p>No approved bins yet. Be the first to share one.</p>
           <Button asChild>
             <Link to="/upload">
               <Camera /> Upload a bin

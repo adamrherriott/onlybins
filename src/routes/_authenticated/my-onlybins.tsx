@@ -1,4 +1,7 @@
 import { BadgeCollection } from "@/components/achievements";
+import { LoveBook } from "@/components/love-book";
+import { MyBinType } from "@/components/my-bin-type";
+import { BinPassport } from "@/components/bin-passport";
 import { CommunicationPreferences } from "@/components/communication-preferences";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { LegalLinks } from "@/components/legal-links";
@@ -24,13 +27,13 @@ import { changeAvatar } from "@/lib/avatar-media.functions";
 
 const LocationEditor = lazy(() => import("@/components/location-editor"));
 
-type AccountSection = "bins" | "communications" | "achievements";
+type AccountSection = "bins" | "loved" | "bin-type" | "passport" | "communications" | "achievements";
 
 export const Route = createFileRoute("/_authenticated/my-onlybins")({
   head: () => pageHead("My OnlyBins", "Your profile and your submitted bins.", { noindex: true }),
   validateSearch: (search: Record<string, unknown>): { section?: AccountSection } => {
     const section = search["section"];
-    return section === "bins" || section === "communications" || section === "achievements"
+    return section === "bins" || section === "loved" || section === "bin-type" || section === "passport" || section === "communications" || section === "achievements"
       ? { section }
       : {};
   },
@@ -166,6 +169,23 @@ function MineAccount({
             My Bins
           </Link>
         </Button>
+        <Button asChild variant={section === "loved" ? "default" : "outline"}>
+          <Link
+            to="/my-onlybins"
+            search={{ section: "loved" }}
+            aria-current={section === "loved" ? "page" : undefined}
+          >
+            Loved Bins
+          </Link>
+        </Button>
+        <Button asChild variant={section === "bin-type" ? "default" : "outline"}>
+          <Link to="/my-onlybins" search={{ section: "bin-type" }} aria-current={section === "bin-type" ? "page" : undefined}>
+            My Bin Type
+          </Link>
+        </Button>
+        <Button asChild variant={section === "passport" ? "default" : "outline"}>
+          <Link to="/my-onlybins" search={{ section: "passport" }} aria-current={section === "passport" ? "page" : undefined}>Bin Passport</Link>
+        </Button>
         <Button asChild variant={section === "communications" ? "default" : "outline"}>
           <Link
             to="/my-onlybins"
@@ -185,6 +205,12 @@ function MineAccount({
         profile && <BadgeCollection username={profile.username} />
       ) : section === "bins" ? (
         userId && <MyBins userId={userId} />
+      ) : section === "loved" ? (
+        userId && <LoveBook userId={userId} />
+      ) : section === "bin-type" ? (
+        userId && profile && <MyBinType userId={userId} username={profile.username} />
+      ) : section === "passport" ? (
+        profile && <BinPassport username={profile.username} own />
       ) : section === "communications" ? (
         userId && <CommunicationPreferences userId={userId} />
       ) : (
@@ -415,7 +441,8 @@ function MyBins({ userId }: { userId: string }) {
         <ErrorState message={friendlyError(bins.error)} onRetry={() => void bins.refetch()} />
       ) : !bins.data.length ? (
         <div className="empty-state">
-          <p>No bins yet.</p>
+          <h2>Don’t be shy.</h2>
+          <p>Send us your first bin pic. Your collection is empty for now.</p>
           <Button asChild>
             <Link to="/upload">Upload your first bin</Link>
           </Button>

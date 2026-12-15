@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { LegalLinks, PublicLegalMenu } from "@/components/legal-links";
+import { SeasonalSurprise, SecretTap } from "@/components/easter-eggs";
 
 const links = [
   { to: "/", label: "Discover", icon: Compass },
@@ -293,11 +294,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             Test app — accounts and uploads are separate from OnlyBins.
           </aside>
         )}
+        <SeasonalSurprise />
         {children}
         <footer className="app-footer">
           <LegalLinks label="Site information" />
           <span>Some bins deserve to be seen.</span>
           <span>OnlyBins · Snap it. Rate it. Love it.</span>
+          <SecretTap taps={5} label="OnlyBins copyright" message="You’ve officially hit rock bottom. Welcome to the bottom of the bin." className="rounded px-1 text-inherit focus-visible:outline-2">© OnlyBins</SecretTap>
         </footer>
       </main>
       <Navigation mobile />
