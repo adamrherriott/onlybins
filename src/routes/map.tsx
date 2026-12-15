@@ -185,7 +185,7 @@ function Explorer({
           disabled={!places.length}
           onClick={surprise}
         >
-          <Heart aria-hidden="true" /> Find me a bin crush
+          <Heart aria-hidden="true" /> Blind Date
         </button>
       </div>
       {isolated && (
