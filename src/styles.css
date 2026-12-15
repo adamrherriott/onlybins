@@ -465,6 +465,7 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 .achievement-progress::-webkit-progress-bar { background: var(--accent); }
 .achievement-progress::-webkit-progress-value { background: var(--primary); border-radius: 1rem; }
 .achievement-progress::-moz-progress-bar { background: var(--primary); border-radius: 1rem; }
+.achievement-progress.passport-progress { display: block; width: 100%; height: .55rem; }
 
 .notification-settings button { max-width: 100%; min-height: 44px; height: auto; white-space: normal; }
 .notification-group { border-top: 1px solid var(--border); }
