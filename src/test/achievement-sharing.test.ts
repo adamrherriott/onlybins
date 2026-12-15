@@ -10,6 +10,7 @@ const slugs = [
   "around-the-block",
   "fifty-shades",
   "bin-daddy",
+  "fussy-flirt",
   "its-bin",
   "taking-out",
   "serial-dater",
