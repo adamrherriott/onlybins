@@ -322,6 +322,8 @@ function BinVote({ binId, userId }: { binId: string; userId: string }) {
       void client.invalidateQueries({ queryKey: ["discover-voting", userId] });
       void client.invalidateQueries({ queryKey: ["binboard"] });
       void client.invalidateQueries({ queryKey: ["binfluencers"] });
+      void client.invalidateQueries({ queryKey: ["my-bin-type", userId] });
+      void client.invalidateQueries({ queryKey: ["love-book", userId] });
     },
   });
 
