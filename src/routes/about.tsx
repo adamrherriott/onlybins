@@ -182,6 +182,10 @@ function About() {
           is a personal project, independent of his day job.
         </p>
         <p>
+          For interviews and media enquiries, visit our{" "}
+          <a href="/press" className="underline">press and media page</a>.
+        </p>
+        <p>
           Questions or suggestions? Email{" "}
           <a href="mailto:support@onlybins.app" className="underline">
             support@onlybins.app
