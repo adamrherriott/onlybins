@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Camera, Globe, HeartHandshake, Mail, Smartphone, Trophy, Trash2 } from "lucide-react";
+import { Camera, Globe, HeartHandshake, Mail, Smartphone, Trophy, BookHeart, Stamp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pageHead, SITE_URL } from "@/lib/seo";
+import { BRAND } from "@/lib/brand";
 
 export const Route = createFileRoute("/press")({
   head: () =>
@@ -28,21 +29,24 @@ export const Route = createFileRoute("/press")({
 const features = [
   { icon: HeartHandshake, title: "Love or Pass", text: "Swipe on your favourite bins, or give two bins a head-to-head Speed Dating match." },
   { icon: Camera, title: "Send a bin pic", text: "Photograph a bin, give it a name and submit it for moderation." },
-  { icon: Globe, title: "A world of rubbish", text: "Explore bin photos from around the world on the interactive World Bin Map." },
-  { icon: Trophy, title: "Meet the Binfluencers", text: "Follow the Binboard, celebrate Bin of the Week and unlock achievements." },
+  { icon: Globe, title: "World of bins", text: "Explore bin photos on the interactive globe and let Blind Date pick a random bin." },
+  { icon: Trophy, title: "Meet the Binfluencers", text: "Follow The Binboard, celebrate Bin of the Week and unlock shareable achievements." },
+  { icon: BookHeart, title: "Find your bin type", text: "Revisit your Loved Bins and unlock a personality based on your Discover votes." },
+  { icon: Stamp, title: "Bin Passport", text: "Collect country stamps from approved bin uploads and share a personalised globe of your finds." },
 ];
 
 function Press() {
   return (
     <article className="mx-auto max-w-3xl space-y-10 pb-8">
       <header className="space-y-4 rounded-2xl border bg-accent p-5 sm:p-8">
-        <div className="brand-icon" aria-hidden="true"><Trash2 strokeWidth={2.2} /></div>
+        <img src={BRAND.logos.ink} alt="OnlyBins" width={292} height={89} className="h-auto w-44" />
         <p className="text-sm font-semibold uppercase tracking-wider">Press &amp; media</p>
-        <h1 className="text-3xl sm:text-4xl">Finally, somewhere to send unsolicited bin pics.</h1>
+        <h1 className="text-3xl sm:text-4xl">{BRAND.primaryTagline}</h1>
         <p className="leading-relaxed">
-          OnlyBins is the free, dating-inspired app that gives the weird, wonderful and surprisingly
+          OnlyBins is the free, ad-free, dating-inspired community that gives the weird, wonderful and surprisingly
           photogenic world of bins a little love.
         </p>
+        <p className="font-semibold">{BRAND.journey}</p>
         <div className="flex flex-wrap gap-2">
           <Button asChild><Link to="/">Try OnlyBins</Link></Button>
           <Button asChild variant="outline"><a href="mailto:hello@onlybins.app"><Mail aria-hidden="true" /> Media enquiries</a></Button>
