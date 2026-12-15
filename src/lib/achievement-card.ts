@@ -22,6 +22,10 @@ export function achievementDate(badge: Pick<AchievementCard, "earned" | "histori
 
 export async function generateAchievementCard(badge: AchievementCard, username: string, artwork: SVGElement): Promise<File> {
   if (!badge.earned) throw new Error("Unlock this achievement before sharing.");
+  return generateSocialCard(badge, username, artwork, "ACHIEVEMENT UNLOCKED", achievementDate(badge));
+}
+
+export async function generateSocialCard(badge: Pick<AchievementCard, "slug" | "name" | "description">, username: string, artwork: SVGElement, heading: string, footerNote: string): Promise<File> {
   const icon = artwork.cloneNode(true) as SVGElement;
   icon.setAttribute("width", "300");
   icon.setAttribute("height", "300");
@@ -59,7 +63,7 @@ export async function generateAchievementCard(badge: AchievementCard, username: 
   ctx.textAlign = "center";
   ctx.fillStyle = ink;
   ctx.font = '700 28px "DM Sans"';
-  ctx.fillText("ACHIEVEMENT UNLOCKED", 540, 179);
+  ctx.fillText(heading, 540, 179);
 
   ctx.fillStyle = "#ffe0e9";
   ctx.beginPath();
@@ -83,7 +87,7 @@ export async function generateAchievementCard(badge: AchievementCard, username: 
   ctx.roundRect(140, 778, 800, 72, 36);
   ctx.fill();
   centreText("@" + username.replace(/^@/, ""), 824, 730, 1, 34, 24, 36, "700", '"DM Sans"', ink);
-  const date = achievementDate(badge);
+  const date = footerNote;
   if (date) {
     ctx.fillStyle = "#665a70";
     ctx.font = '400 27px "DM Sans"';
