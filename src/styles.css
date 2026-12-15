@@ -499,3 +499,39 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 .date-card p { color:var(--muted-foreground); font-size:.85rem; overflow-wrap:anywhere; }
 .date-card button { width:100%; min-height:44px; }
 @media(max-width:767px) { .mobile-nav .nav-link[href="/speed-dating"] span { white-space:normal; text-align:center; line-height:1; } }
+
+
+/* Only hidden Easter egg notifications: keep everyday app toasts unchanged. */
+[data-sonner-toast].onlybins-secret-toast {
+  gap: 14px !important;
+  padding: 22px 20px !important;
+  min-height: 104px;
+  border: 2px solid #ff608e !important;
+  border-radius: 18px !important;
+  background: #30243a !important;
+  color: #fff9fc !important;
+  box-shadow: 0 10px 32px #30243a40 !important;
+}
+[data-sonner-toast].onlybins-secret-toast [data-icon] {
+  color: #ff8caf;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+[data-sonner-toast].onlybins-secret-toast [data-title] {
+  font-family: var(--font-display), Fredoka, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+[data-sonner-toast].onlybins-secret-toast [data-description] {
+  color: #fff0f6 !important;
+  font-size: 16px;
+  line-height: 1.45;
+  margin-top: 6px;
+}
+[data-sonner-toast].onlybins-secret-toast [data-close-button] {
+  background: #fff9fc;
+  color: #30243a;
+  border-color: #ff608e;
+}
