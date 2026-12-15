@@ -3,6 +3,21 @@ import { achievementCaption } from "@/lib/achievement-captions";
 import { achievementDate } from "@/lib/achievement-card";
 
 const slugs = [
+  "passport-first",
+  "passport-ten",
+  "passport-25",
+  "passport-50",
+  "passport-100",
+  "passport-six",
+  "passport-antarctica",
+  "passport-seven",
+  "passport-africa",
+  "passport-asia",
+  "passport-europe",
+  "passport-north-america",
+  "passport-south-america",
+  "passport-oceania",
+  "passport-world",
   "first-swipe",
   "first-base",
   "cherry",
