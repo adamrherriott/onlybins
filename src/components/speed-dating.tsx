@@ -176,6 +176,7 @@ function DatingRoom({ userId }: { userId: string }) {
       );
       void qc.invalidateQueries({ queryKey: ["date-board"] });
       void qc.invalidateQueries({ queryKey: ["my-badges", userId] });
+      void qc.invalidateQueries({ queryKey: ["my-bin-type", userId] });
     },
   });
   const d = q.data;
