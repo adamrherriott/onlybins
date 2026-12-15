@@ -3,14 +3,14 @@
 begin;
 create or replace function public.ob_my_bin_type()
 returns jsonb language plpgsql stable security definer set search_path='' as $$
-declare who uuid := auth.uid(); total bigint; result jsonb;
+declare who uuid := auth.uid(); total bigint; passes_total bigint; result jsonb;
 begin
   if who is null or not exists(select 1 from auth.users where id=who) then
     raise exception 'Sign in to discover your bin type.' using errcode='42501';
   end if;
-  select count(*) into total from public.votes where voter_id=who;
+  select count(*), count(*) filter(where decision='pass') into total,passes_total from public.votes where voter_id=who;
   if total < 20 then
-    return jsonb_build_object('discoverTotal',total,'dateTotal',0,'categories','[]'::jsonb);
+    return jsonb_build_object('discoverTotal',total,'discoverPasses',passes_total,'dateTotal',0,'categories','[]'::jsonb);
   end if;
   -- Only currently approved bins contribute. Same-category dates tell us nothing
   -- about relative category preferences, and deleted/hidden opponents are excluded.
@@ -38,7 +38,7 @@ begin
       coalesce(wins,0) "dateWins",coalesce(losses,0) "dateLosses"
     from dv full join ds using(category)
   )
-  select jsonb_build_object('discoverTotal',total,'dateTotal',(select count(*) from dates),
+  select jsonb_build_object('discoverTotal',total,'discoverPasses',passes_total,'dateTotal',(select count(*) from dates),
     'categories',coalesce((select jsonb_agg(to_jsonb(c) order by category) from combined c),'[]'::jsonb))
   into result;
   return result;
