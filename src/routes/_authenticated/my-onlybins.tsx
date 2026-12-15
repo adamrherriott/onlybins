@@ -427,7 +427,8 @@ function MyBins({ userId }: { userId: string }) {
         <ErrorState message={friendlyError(bins.error)} onRetry={() => void bins.refetch()} />
       ) : !bins.data.length ? (
         <div className="empty-state">
-          <p>No bins yet.</p>
+          <h2>Don’t be shy.</h2>
+          <p>Send us your first bin pic. Your collection is empty for now.</p>
           <Button asChild>
             <Link to="/upload">Upload your first bin</Link>
           </Button>
