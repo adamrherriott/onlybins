@@ -74,8 +74,8 @@ export function DiscoverVoting({ userId }: { userId: string }) {
     return (
       <>
         <div className="mb-4 space-y-2">
-          <h2 className="text-xl font-bold">You’re all caught up.</h2>
-          <p>No more approved bins to swipe on right now.</p>
+          <h2 className="text-xl font-bold">You’ve bin around the block!</h2>
+          <p>You’re all caught up. No more approved bins to swipe on right now.</p>
           <p role="status">{notice}</p>
           <Button
             variant="outline"
