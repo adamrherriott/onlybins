@@ -1,4 +1,5 @@
 import { containRect, wrapText } from '@/lib/bin-sharing';
+import { BRAND } from '@/lib/brand';
 
 export type ShareableBin = {
   id: string;
@@ -10,10 +11,8 @@ export type ShareableBin = {
   loveCount?: number;
 };
 
-const ink = '#20192d';
-const pink = '#ff608e';
-const muted = '#777180';
-const background = '#fff9fc';
+const { ink, pink, canvas: background, caption: captionColour, photoBed } = BRAND.shareColours;
+const muted = BRAND.colours.mutedInk;
 
 export function fittedLines(
   ctx: CanvasRenderingContext2D,
@@ -40,29 +39,21 @@ export function fittedLines(
   return { lines: visible, size: minSize };
 }
 
-export function drawBrandIcon(ctx: CanvasRenderingContext2D) {
-  ctx.save();
-  ctx.translate(70, 70);
-  ctx.rotate(-8 * Math.PI / 180);
-  ctx.fillStyle = pink;
-  ctx.beginPath();
-  ctx.roundRect(-23, -25, 46, 50, 14);
-  ctx.fill();
-  // Match the app header's Lucide Trash2 icon (24px viewBox, 2.2px stroke).
-  ctx.scale(1.25, 1.25);
-  ctx.translate(-12, -12);
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.2;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (const path of [
-    'M10 11v6',
-    'M14 11v6',
-    'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6',
-    'M3 6h18',
-    'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
-  ]) ctx.stroke(new Path2D(path));
-  ctx.restore();
+// All share formats use the same outlined, same-origin master.
+export async function loadShareLogo(): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = BRAND.logos.split;
+  await image.decode();
+  if (!image.naturalWidth || !image.naturalHeight) throw new Error('OnlyBins logo unavailable');
+  return image;
+}
+
+export function drawShareLogo(
+  ctx: CanvasRenderingContext2D, image: HTMLImageElement,
+  x: number, y: number, width: number, height: number,
+) {
+  const fitted = containRect(image.naturalWidth, image.naturalHeight, width, height);
+  ctx.drawImage(image, x + fitted.x, y + fitted.y, fitted.width, fitted.height);
 }
 
 function drawHeart(ctx: CanvasRenderingContext2D, x: number, y: number) {
@@ -80,7 +71,8 @@ export async function generateBinCard(bin: ShareableBin): Promise<Blob> {
   const bitmap = await createImageBitmap(await response.blob());
 
   try {
-    await Promise.all([
+    const [logo] = await Promise.all([
+      loadShareLogo(),
       document.fonts.load('500 48px Fredoka'),
       document.fonts.load('400 28px "DM Sans"'),
       document.fonts.load('700 28px "DM Sans"'),
@@ -95,12 +87,7 @@ export async function generateBinCard(bin: ShareableBin): Promise<Blob> {
     ctx.fillRect(0, 0, 1080, 1080);
     ctx.fillStyle = pink;
     ctx.fillRect(0, 0, 1080, 22);
-    drawBrandIcon(ctx);
-    ctx.font = '500 48px Fredoka';
-    ctx.fillStyle = ink;
-    ctx.fillText('Only', 112, 86);
-    ctx.fillStyle = pink;
-    ctx.fillText('Bins', 112 + ctx.measureText('Only').width, 86);
+    drawShareLogo(ctx, logo, 40, 31, 250, 80);
 
     const { lines: titleLines, size: titleSize } = fittedLines(
       ctx, bin.title, 1000, 2, 46, 24, '500', 'Fredoka',
@@ -109,7 +96,7 @@ export async function generateBinCard(bin: ShareableBin): Promise<Blob> {
     const captionLayout = caption ? fittedLines(ctx, caption, 940, 3, 27, 23, '400') : null;
     // Give short captions more photo space, while reserving room for longer text.
     const photoHeight = Math.max(470, 590 - (titleLines.length - 1) * 45 - ((captionLayout?.lines.length ?? 1) - 1) * 30);
-    ctx.fillStyle = '#f3eaf3';
+    ctx.fillStyle = photoBed;
     ctx.fillRect(40, 122, 1000, photoHeight);
     const photo = containRect(bitmap.width, bitmap.height, 1000, photoHeight);
     ctx.drawImage(bitmap, 40 + photo.x, 122 + photo.y, photo.width, photo.height);
@@ -140,7 +127,7 @@ export async function generateBinCard(bin: ShareableBin): Promise<Blob> {
     if (captionLayout) {
       const panelTop = (location ? locationY : username ? usernameY : titleBottom) + 24;
       const panelHeight = 42 + captionLayout.lines.length * 34;
-      ctx.fillStyle = '#ffe0e9';
+      ctx.fillStyle = captionColour;
       ctx.beginPath();
       ctx.roundRect(40, panelTop, 1000, panelHeight, 22);
       ctx.fill();
@@ -167,7 +154,7 @@ export async function generateBinCard(bin: ShareableBin): Promise<Blob> {
     const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date());
     ctx.fillText(`As of ${date}`, 94, 1044);
     ctx.textAlign = 'right';
-    ctx.fillText('Some bins deserve to be seen.', 1040, 1017);
+    ctx.fillText(BRAND.photographyTagline, 1040, 1017);
 
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('Could not save card');
