@@ -1,11 +1,10 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Earth, MapPin, Stamp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Loading } from "@/components/onlybins";
 import { SocialCardSharing } from "@/components/achievement-sharing";
-import { generateSocialCard } from "@/lib/achievement-card";
 import { engagementRpc } from "@/lib/engagement";
 import { flag, passportDate, passportSummary, passportTitle, type Passport } from "@/lib/bin-passport";
 
@@ -21,15 +20,14 @@ function PassportContents({passport,own}:{passport:Passport;own:boolean}) {
   const summary=passportSummary(passport);
   const title=passportTitle(passport.stamps.length);
   const description=summary.countries+" / "+summary.total+" checklist countries · "+summary.continents+" / 6 populated continents · "+passport.totalBins+" approved bins";
-  const art=useRef<SVGSVGElement>(null);
-  const generate=useCallback(()=>{
-    if(!art.current) return Promise.reject(new Error("Passport artwork unavailable."));
-    return generateSocialCard({slug:"bin-passport",name:title,description},passport.username,art.current,"MY BIN PASSPORT","International licence to flirt with rubbish.");
-  },[title,description,passport.username]);
+  const generate=useCallback(async()=>{
+    const { generatePassportCard }=await import("@/lib/passport-card");
+    return generatePassportCard(passport);
+  },[passport]);
   const selectedStamp=passport.stamps.find(s=>s.code===selected);
   return <section className="space-y-5" aria-label="Bin Passport">
     <div className="space-y-2 rounded-2xl border bg-[#30243a] p-6 text-center text-white">
-      <svg ref={art} viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" className="mx-auto h-20 w-20" aria-hidden="true">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" className="mx-auto h-20 w-20" aria-hidden="true">
         <rect x="2" y="2" width="60" height="60" rx="16" fill="#ffe6ef"/>
         <Earth x={12} y={12} width={40} height={40} color="#30243a" strokeWidth={1.6}/>
       </svg>
@@ -53,8 +51,8 @@ function PassportContents({passport,own}:{passport:Passport;own:boolean}) {
     <div className="space-y-3 rounded-xl border bg-card p-4">
       <h3 className="text-xl">World domination</h3>
       <p className="text-sm">{summary.countries} / {summary.total} checklist countries · {summary.continents} / 6 populated continents</p>
-      <progress className="achievement-progress w-full" value={summary.countries} max={summary.total} aria-label="World checklist progress"/>
-      {summary.progress.map(p=><details key={p.key} className="space-y-1 border-t pt-2"><summary className="cursor-pointer text-sm font-medium">{p.label} — {p.count}/{p.total}{p.count===p.total?" · Complete!":p.visited?" · Bin there!":""}</summary><progress className="achievement-progress w-full" value={p.count} max={p.total} aria-label={p.label+" country checklist"}/>{p.missing.length>0&&<p className="text-xs text-muted-foreground">Still to spot: {p.missing.map(c=>c.name).join(", ")}</p>}</details>)}
+      <progress className="achievement-progress passport-progress" value={summary.countries} max={summary.total} aria-label="World checklist progress"/>
+      {summary.progress.map(p=><details key={p.key} className="space-y-1 border-t pt-2"><summary className="cursor-pointer text-sm font-medium">{p.label} — {p.count}/{p.total}{p.count===p.total?" · Complete!":p.visited?" · Bin there!":""}<progress className="achievement-progress passport-progress mt-2 mb-1" value={p.count} max={p.total} aria-label={p.label+" country checklist"}/></summary>{p.missing.length>0&&<p className="text-xs text-muted-foreground">Still to spot: {p.missing.map(c=>c.name).join(", ")}</p>}</details>)}
       <p className="text-sm">Antarctica bonus: {summary.antarctica?"Stamped!":"Not yet stamped"}</p>
       <p className="text-xs text-muted-foreground">The 195-country checklist uses UN members and observer states, grouped geographically. Other territories earn bonus stamps. Antarctica is optional for the country checklist and the six-continent award, but required for all seven continents. Progress reflects currently approved uploads, not personal travel history.</p>
     </div>
