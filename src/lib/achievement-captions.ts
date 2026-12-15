@@ -7,6 +7,7 @@ const quips: Record<string, string> = {
   "around-the-block": "Twenty-five bins photographed. I know my way around the block.",
   "fifty-shades": "Fifty shades of waste. Turns out my type is a well-labelled receptacle.",
   "bin-daddy": "A hundred approved bins. You can call me the Bin Daddy.",
+  "fussy-flirt": "Fifty bins dumped. My standards are wheelie high.",
   "its-bin": "Ten bins have been dumped. It’s not them, it’s bin.",
   "taking-out": "I’ve taken out the trash a hundred times. My standards are surprisingly high.",
   "serial-dater": "A hundred Discover loves. My little black bin book is getting rather full.",
