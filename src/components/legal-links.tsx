@@ -8,6 +8,7 @@ export function LegalLinks({
   return (
     <nav className="legal-footer-links" aria-label={label}>
       <Link to="/about">About OnlyBins</Link>
+      <a href="/press">Press &amp; media</a>
       <Link to="/terms">Terms of Use</Link>
       <Link to="/privacy">Privacy Notice</Link>
       <a href="mailto:support@onlybins.app">Contact</a>
