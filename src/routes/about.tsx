@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { Trash2 } from "lucide-react";
+import { SecretTap } from "@/components/easter-eggs";
 import { PageHeading } from "@/components/onlybins";
 import { pageHead, SITE_URL } from "@/lib/seo";
 
@@ -31,6 +33,7 @@ function About() {
       <PageHeading
         title="Some bins just need a little love."
         subtitle="Meet OnlyBins: the free app for bin lovers and bin spotters."
+        badge={<SecretTap taps={7} label="OnlyBins bin icon" message="Stop flirting with the logo. It’s taken." className="brand-icon shrink-0 focus-visible:outline-2"><Trash2 strokeWidth={2.2} aria-hidden="true" /></SecretTap>}
       />
       <section className="space-y-4 leading-relaxed" aria-labelledby="what-is-onlybins">
         <h2 id="what-is-onlybins" className="text-2xl">
