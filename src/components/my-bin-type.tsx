@@ -75,7 +75,7 @@ export function MyBinType({ userId, username }: { userId: string; username: stri
           ))}
           <details className="text-sm text-muted-foreground">
             <summary className="cursor-pointer font-medium">How we work out your type</summary>
-            <p className="mt-2">Discover Love and Pass votes are the main signal. Speed Dating choices between different categories count half as much on each side, because picking one bin doesn’t necessarily mean you dislike the other. A category needs at least five weighted votes and a 60% attraction score to qualify. If three or more strong categories are within ten percentage points of your favourite, you’re The Binsexual. Only currently approved bins contribute. Your results are private unless you choose to share them.</p>
+            <p className="mt-2">Discover Love and Pass votes are the main signal. Speed Dating choices between different categories count half as much on each side, because picking one bin doesn’t necessarily mean you dislike the other. A category needs at least five weighted votes and a 60% attraction score to qualify. If at least 80% of your Discover votes are Pass, you’re The Fussy Flirt instead; Speed Dating losses do not count towards that threshold. Otherwise, if three or more strong categories are within ten percentage points of your favourite, you’re The Binsexual. Only currently approved bins contribute. Your results are private unless you choose to share them.</p>
           </details>
           <div className="flex flex-wrap gap-2">
             <Button asChild><Link to="/"><Heart aria-hidden="true" /> Keep swiping</Link></Button>
