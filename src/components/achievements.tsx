@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Camera,
   HeartHandshake,
+  HeartCrack,
   Trophy,
   Crown,
   Flame,
@@ -52,6 +53,7 @@ const marks = {
   "date-rubbish": Sparkles,
   "date-magnet": Magnet,
   "date-eligible": Gem,
+  "fussy-flirt": HeartCrack,
   heart: Heart,
   catch: HeartHandshake,
   trophy: Trophy,
