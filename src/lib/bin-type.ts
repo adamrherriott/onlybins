@@ -9,7 +9,7 @@ export const personalities = {
   general_waste: { name: "The Dirty Dater", description: "You like a little rubbish in your love life. No sorting required." },
   food_waste: { name: "The Compost Casanova", description: "Your ideal date is down to earth and full of good leftovers." },
   multi_stream: { name: "The Commitment Dodger", description: "Why settle for one stream when you can have them all?" },
-  bin_stores: { name: "The Closeted Bin Lover", description: "You know the best rubbish is often behind closed doors." },
+  bin_stores: { name: "The Closeted Bin Lover", description: "You’re still in the bin closet. You secretly love bins but aren’t quite ready to be out and proud. Don’t worry, your little secret is safe with us." },
   bring_banks: { name: "The Bankable Bachelor", description: "You’re investing in love, one bring bank at a time." },
   reverse_vending_machines: { name: "The Bottle Service Flirt", description: "You like a date that gives something back." },
   bin_truck: { name: "The Heavy Metal Heartthrob", description: "Big wheels, big feelings. You like your dates with a little horsepower." },
