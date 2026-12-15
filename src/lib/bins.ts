@@ -53,7 +53,7 @@ export function friendlyError(error: unknown) {
   if (/Invalid login credentials/i.test(msg)) return 'That email and password don’t match.';
   if (/Email not confirmed/i.test(msg)) return 'Please confirm your email first — check your inbox.';
   if (/reports_one_open/i.test(msg)) return 'You’ve already reported this bin.';
-  if (/Failed to fetch|NetworkError/i.test(msg)) return 'We couldn’t reach OnlyBins. Check your connection and try again.';
+  if (/Failed to fetch|NetworkError/i.test(msg)) return 'Our connection seems to have bin dumped. Check your internet connection and try again.';
   return msg || 'Something went wrong. Please try again.';
 }
 export { pageHead } from './seo';
