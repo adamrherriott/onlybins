@@ -6,6 +6,7 @@ import type { MapBin } from "./map-places";
 export async function readMapBins(
   client: ReturnType<typeof publicBinsClient>,
   includePins = precisePinsEnabled,
+  ownerId?: string,
 ) {
   const bins: MapBin[] = [];
   const size = 1000;
@@ -19,6 +20,7 @@ export async function readMapBins(
     )
       .eq("moderation_status", "approved")
       .order("id");
+    if (ownerId) query.eq("owner_id", ownerId);
     if (cursor) query.gt("id", cursor);
     const { data, error } = await query.limit(size);
     if (error || !data) throw new Error("We couldn’t load the bin map. Please try again.");
