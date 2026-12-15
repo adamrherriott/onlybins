@@ -1,40 +1,414 @@
-# OnlyBins push notification preview
+# OnlyBins — Testing and Preview Deployments
 
-1. Extract this ZIP into the root of the `feature/push-notifications` checkout, keeping the folder structure. This is the complete push preview update and includes the original opt-in, email preference and privacy changes.
-2. In **onlybins-legal-test**, run the two SQL migrations in order. Start with `20261128000000_communication_preferences.sql`, then run `20261128000100_push_campaigns.sql`. The existing sign-up agreement release and database hashes still match.
-3. Generate a preview-only VAPID pair with `npx --yes web-push generate-vapid-keys --json`. In the Cloudflare preview Worker, set `VAPID_PUBLIC_KEY` as a variable and `VAPID_PRIVATE_KEY` as an encrypted secret. Keep the same pair across preview redeploys. The preview also needs its existing isolated Supabase service-role secret.
-4. Generate a separate scheduler secret with `openssl rand -hex 32`. Add it as the Cloudflare preview Worker encrypted secret `PUSH_BATCH_SECRET`. Deploy the branch preview. In **onlybins-legal-test** Vault, add the same value under the name `onlybins_push_batch_secret`. Add your deployed HTTPS preview origin (without a trailing slash) under the name `onlybins_push_origin`. Keep the scheduler secret out of source files and use separate secrets for production.
-5. Enable **Cron** and the `pg_net` extension in **onlybins-legal-test**. In its SQL Editor, run the following to start the scheduler.
+This document describes the current OnlyBins development, testing and preview deployment workflow.
 
-```sql
-select cron.schedule(
-  'onlybins-push-batches',
-  '* * * * *',
-  $job$
-  select net.http_post(
-    url := rtrim(origin.decrypted_secret, '/') || '/api/internal/push-batch',
-    headers := jsonb_build_object(
-      'Authorization', 'Bearer ' || token.decrypted_secret,
-      'Content-Type', 'application/json'
-    ),
-    body := '{}'::jsonb,
-    timeout_milliseconds := 55000
-  )
-  from vault.decrypted_secrets origin
-  cross join vault.decrypted_secrets token
-  where origin.name = 'onlybins_push_origin'
-    and token.name = 'onlybins_push_batch_secret';
-  $job$
-);
+Its purpose is to allow new features and fixes to be developed safely without affecting production users, photographs, votes, accounts or notifications.
+
+## 1. Environment overview
+
+| Component | Production | Testing |
+| --- | --- | --- |
+| Website | onlybins.app | Cloudflare branch preview |
+| Git branch | main | Feature or fix branch |
+| Cloudflare Worker | Production deployment | Preview deployment |
+| Supabase project | onlybins | onlybins-media-test |
+| R2 bucket | onlybins-media-production | onlybins-media-preview |
+| User accounts | Real users | Dedicated test accounts |
+| Bin photographs | Real submissions | Test submissions |
+| Push notifications | Production delivery | Administrator self-testing |
+
+Production and testing must remain isolated.
+
+Never use production credentials or resources to make a preview feature work.
+
+## 2. Creating a preview
+
+### Using GitHub
+
+1. Open the OnlyBins repository.
+2. Ensure the main branch is up to date.
+3. Create a descriptive feature or fix branch.
+4. Make the required changes.
+5. Commit and push the branch.
+6. Open a pull request against main.
+7. Wait for Cloudflare to build and deploy the preview.
+8. Open the preview URL provided by Cloudflare.
+9. Test the requested functionality.
+
+Repository:
+
+https://github.com/adamrherriott/onlybins
+
+Application changes must not be merged until the preview has been reviewed and approved.
+
+### Using the browser-based editor
+
+The repository can also be edited using GitHub's browser-based VS Code editor:
+
+https://github.dev/adamrherriott/onlybins
+
+Always confirm the active branch before editing.
+
+Save changes, commit them through Source Control and push the feature branch before opening a pull request.
+
+## 3. Environment configuration
+
+The Cloudflare configuration is maintained in wrangler.jsonc.
+
+It defines separate production and preview settings, including:
+
+- Supabase connection settings.
+- Supabase publishable keys.
+- R2 bucket bindings.
+- Public VAPID keys.
+- Image delivery configuration.
+
+Sensitive credentials must remain in the appropriate secret management systems.
+
+Do not commit private credentials to the repository.
+
+The Vite configuration also distinguishes production from isolated testing builds.
+
+Non-main Cloudflare CI branches use the isolated Supabase client.
+
+The ONLYBINS_ISOLATED_TEST environment variable can explicitly enable isolated test mode.
+
+The build configuration prevents isolated test mode from being forced onto the production main branch.
+
+Before testing any persistent functionality, verify that the preview is connected to the correct test database and R2 bucket.
+
+A preview URL alone is not proof of environment isolation.
+
+## 4. Local development
+
+Install the repository dependencies:
+
+```sh
+bun install
 ```
 
-The job calls the preview Worker once a minute. A healthy endpoint responds with HTTP 204. HTTP 401 indicates the secrets differ. HTTP 503 indicates a Worker configuration or database error. If the preview URL changes, update the Vault origin. To stop the job, run `select cron.unschedule('onlybins-push-batches');` in the same project.
+To explicitly enable isolated test mode for local development:
 
-## Test on a device
+```sh
+ONLYBINS_ISOLATED_TEST=1 bun run dev
+```
 
-1. On the preview, sign in as an admin on the device you want to test. Open **My OnlyBins** and enable push. On iPhone or iPad, first open OnlyBins from its Home Screen installation. Use the same preview origin for subscribing and testing.
-2. In **Moderation → Send a push notification**, choose **My subscribed devices**, review the message and send. Progress appears under **Latest send**. The next scheduler run should process the batch. Check that the notification arrives with the app in the background and opens the selected page when tapped.
-3. Create and verify a new preview account, then sign in with it and submit a bin for moderation. An opted-in admin device should get one alert for the confirmed sign-up and another for the pending bin. Tap each to open Moderation. Verify that an opted-in ordinary member receives neither alert.
-4. Turn off push on the admin device and confirm it stops receiving new sends. Also verify that an ordinary member cannot use the send form and that optional email preferences persist after signing back in.
+Open the local URL provided by Vite.
 
-Each scheduler run processes up to 15 devices for the oldest pending campaign. The audience is fixed at send time and devices that opt out before processing are skipped. A 45-device send normally takes three scheduler runs, assuming no older campaigns are ahead of it. Campaigns still pending after an hour are marked failed to prevent stale sends. The Worker does not automatically resend an unconfirmed delivery because the push service could already have accepted it. An accepted result confirms acceptance by the service, and device delivery should be checked on the phone.
+Local development may require additional environment configuration and access to supporting Cloudflare and Supabase resources.
+
+Do not fall back to production credentials if a local integration is unavailable.
+
+## 5. Automated checks
+
+Run the relevant checks before opening or merging a pull request:
+
+```sh
+bun run typecheck
+bun run lint
+bun run test
+bun run build
+```
+
+Targeted tests may also be appropriate for individual features.
+
+A successful build does not guarantee that database, storage, authentication or notification integrations are working.
+
+Browser-based testing remains necessary.
+
+Report pre-existing warnings and failures separately from newly introduced issues.
+
+## 6. Test accounts
+
+Use dedicated accounts in the isolated Supabase project.
+
+Test both ordinary users and administrators where appropriate.
+
+Depending on the feature, verify:
+
+- Signed-out behaviour.
+- Unverified account behaviour.
+- Verified account behaviour.
+- Ordinary user permissions.
+- Administrator permissions.
+
+Administrator access must be granted only in the intended environment.
+
+Do not modify production account permissions to facilitate testing.
+
+## 7. Database changes
+
+Database schema changes should be recorded in version-controlled Supabase migrations.
+
+Before applying a migration:
+
+1. Confirm the target Supabase project.
+2. Review the SQL and its potential effects.
+3. Apply the migration to the isolated test project.
+4. Verify existing and new functionality.
+5. Check row-level security and permissions.
+6. Document any required production deployment steps.
+7. Obtain approval before applying it to production.
+
+Avoid destructive or irreversible changes.
+
+Where possible, use backward-compatible migrations.
+
+Merging a GitHub pull request does not automatically guarantee that required Supabase migrations have been applied.
+
+## 8. Image storage and moderation
+
+Preview deployments use the separate onlybins-media-preview R2 bucket.
+
+When testing image-related changes, verify:
+
+- Photograph selection and camera uploads.
+- Image compression and resizing.
+- Crop and zoom functionality.
+- Upload permissions.
+- Pending moderation status.
+- Approval and rejection.
+- Public photograph delivery.
+- Thumbnail generation.
+- Image deletion and cleanup.
+- Social sharing previews.
+
+Only approved bins should be publicly accessible.
+
+Test public access while signed out as well as signed in.
+
+Never upload test photographs to production storage.
+
+## 9. Maps and location testing
+
+When changing map or location functionality, test:
+
+- World globe rendering.
+- Local map rendering.
+- Manual zooming and navigation.
+- Map pin selection.
+- Individual bin profile maps.
+- Device location permissions.
+- Supported photograph EXIF location extraction.
+- Manual location selection.
+- Approximate public location accuracy.
+- User and administrator editing permissions.
+
+Some devices and file selection methods remove photograph location metadata.
+
+Missing EXIF location information should not prevent a user from manually choosing a location.
+
+Preserve public location privacy and mapping attribution.
+
+## 10. Push notification testing
+
+Preview notifications use a dedicated Supabase Edge Function:
+
+supabase/functions/preview-test-push/index.ts
+
+This function is designed for explicit administrator self-testing in the isolated environment.
+
+It does not support broadcast or scheduler delivery modes.
+
+It checks:
+
+- The intended isolated Supabase project.
+- The HTTP request method.
+- The authenticated user.
+- Email verification.
+- Administrator permissions.
+- Notification title and message length.
+- Allowed notification destinations.
+- The administrator's own device subscriptions.
+
+Preview VAPID credentials are separate from production credentials.
+
+Do not use production notification credentials or subscriptions for preview testing.
+
+### Testing on a device
+
+1. Open the Cloudflare preview on the intended test device.
+2. Sign in using a verified test administrator account.
+3. Open My OnlyBins.
+4. Enable push notifications.
+5. Open Admin.
+6. Find Send a push notification.
+7. Select the notification destination.
+8. Select My subscribed devices.
+9. Review and confirm the notification.
+10. Check that the notification arrives.
+11. Tap it and verify that the intended page opens.
+
+On compatible iPhones and iPads, web push may require the app to be installed on the Home Screen.
+
+The preview subscription must belong to the preview origin being tested.
+
+Leave at least one minute between test sends to respect existing sending restrictions.
+
+### Notification destinations
+
+Current standard notification destinations include:
+
+- Discover
+- Map
+- Speed Dating
+- Upload
+- Binboard
+- Binfluencers
+- My OnlyBins
+- My Achievements
+
+Other supported notification types may link directly to individual bin profiles.
+
+When adding or changing a destination, inspect:
+
+- src/components/push-send.tsx
+- src/lib/push.functions.ts
+- supabase/functions/preview-test-push/index.ts
+- public/push-sw.js
+
+Check the relevant database validation and routing behaviour.
+
+Preview and production notification delivery are not identical.
+
+## 11. Deploying preview Edge Functions
+
+Changes to a Supabase Edge Function may require a separate deployment.
+
+The preview-test-push function imports shared delivery logic from:
+
+src/lib/push-delivery.ts
+
+It also uses its associated deno.json configuration.
+
+When deploying the function, preserve the repository-relative file structure and include all required dependencies.
+
+Editing index.ts directly in the Supabase dashboard may fail if the dashboard cannot resolve the shared relative import.
+
+If this occurs, deploy the complete function bundle using the Supabase CLI or an authorised Supabase integration that supports multi-file deployments.
+
+Do not remove required imports or weaken authentication checks to resolve a bundling error.
+
+After deployment:
+
+1. Confirm the function is active.
+2. Confirm the intended version has been deployed.
+3. Verify that the authentication configuration is unchanged unless deliberately amended.
+4. Test using an authorised administrator's subscribed preview device.
+
+The preview-test-push function is not required in production.
+
+## 12. Progressive Web App testing
+
+Where relevant, test both ordinary browser usage and the installed Progressive Web App.
+
+Check:
+
+- Installation.
+- Application icons.
+- Navigation.
+- Authentication persistence.
+- Service worker behaviour.
+- Notification delivery.
+- Notification destination links.
+- Application updates.
+- Recovery from stale cached assets.
+
+An installed app may behave differently from an ordinary browser tab.
+
+Test mobile and desktop layouts where possible.
+
+## 13. Feature verification checklist
+
+Select the checks relevant to the proposed change.
+
+- [ ] Correct isolated database.
+- [ ] Correct isolated image storage.
+- [ ] Cloudflare preview build successful.
+- [ ] Desktop layout.
+- [ ] Mobile layout.
+- [ ] Signed-out behaviour.
+- [ ] Authentication and verification.
+- [ ] Discover voting.
+- [ ] Speed Dating.
+- [ ] Binboard rankings.
+- [ ] Binfluencer rankings.
+- [ ] Achievements and badges.
+- [ ] Upload and moderation.
+- [ ] World map and location selection.
+- [ ] Bin profile maps.
+- [ ] Sharing and social previews.
+- [ ] Push notification delivery.
+- [ ] Notification destination links.
+- [ ] Installed PWA behaviour.
+- [ ] Administrator permissions.
+- [ ] No unintended production changes.
+- [ ] No unexpected additional costs.
+
+Not every change requires every check.
+
+## 14. Production deployment
+
+Once the preview has been tested and approved:
+
+1. Confirm the pull request has passed its required checks.
+2. Identify any separate database or infrastructure changes.
+3. Confirm the appropriate deployment order.
+4. Obtain explicit approval to release the change.
+5. Merge the pull request into main.
+6. Wait for Cloudflare to complete the production deployment.
+7. Open https://onlybins.app.
+8. Verify the updated functionality.
+9. Check for unexpected errors or regressions.
+
+For notification changes, send a test to the administrator's own subscribed production devices before sending a wider broadcast.
+
+Never assume successful preview testing guarantees successful production operation.
+
+## 15. Troubleshooting
+
+| Problem | First checks |
+| --- | --- |
+| Preview build fails | Cloudflare build logs, dependencies and TypeScript errors |
+| Preview shows production data | Stop testing and inspect environment configuration |
+| Login fails | Test project, account verification and Auth redirect settings |
+| Images fail to load | R2 binding, image permissions and approval checks |
+| Map location unavailable | Device permissions, EXIF availability and manual location selection |
+| Push notification does not arrive | Subscription origin, permissions, VAPID configuration and Edge Function status |
+| Notification opens wrong page | Destination validation, route configuration and service worker |
+| Edge Function fails to bundle | Shared imports, file structure and deno.json |
+| Changes do not appear | Active branch, deployment status and cached application assets |
+| Installed app behaves differently | Service worker, application update and cache behaviour |
+
+Investigate the underlying cause before changing security settings or infrastructure.
+
+## 16. Rollback and recovery
+
+If a production deployment introduces a significant regression:
+
+- Stop further deployments.
+- Identify the affected functionality.
+- Review the relevant logs.
+- Consider reverting the application commit or restoring a known working deployment.
+- Assess database compatibility before rolling back application code.
+- Obtain approval before destructive recovery actions.
+
+Do not assume that reverting GitHub code reverses database migrations, Edge Function deployments or infrastructure changes.
+
+## 17. Security and cost controls
+
+OnlyBins is an independent, low-cost personal project.
+
+Use existing infrastructure wherever practical.
+
+Do not introduce paid services, increase subscription tiers or enable unnecessary scheduled jobs without approval.
+
+Do not expose credentials, private user data or production content during testing.
+
+Keep test and production resources separate.
+
+Refer to AGENTS.md for wider development, security and operational requirements.
+
+---
+
+The objective is simple: test safely, deploy confidently and keep the bins rolling.
