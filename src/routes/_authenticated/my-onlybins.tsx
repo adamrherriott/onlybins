@@ -1,4 +1,5 @@
 import { BadgeCollection } from "@/components/achievements";
+import { LoveBook } from "@/components/love-book";
 import { CommunicationPreferences } from "@/components/communication-preferences";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { LegalLinks } from "@/components/legal-links";
@@ -24,13 +25,13 @@ import { changeAvatar } from "@/lib/avatar-media.functions";
 
 const LocationEditor = lazy(() => import("@/components/location-editor"));
 
-type AccountSection = "bins" | "communications" | "achievements";
+type AccountSection = "bins" | "loved" | "communications" | "achievements";
 
 export const Route = createFileRoute("/_authenticated/my-onlybins")({
   head: () => pageHead("My OnlyBins", "Your profile and your submitted bins.", { noindex: true }),
   validateSearch: (search: Record<string, unknown>): { section?: AccountSection } => {
     const section = search["section"];
-    return section === "bins" || section === "communications" || section === "achievements"
+    return section === "bins" || section === "loved" || section === "communications" || section === "achievements"
       ? { section }
       : {};
   },
@@ -166,6 +167,15 @@ function MineAccount({
             My Bins
           </Link>
         </Button>
+        <Button asChild variant={section === "loved" ? "default" : "outline"}>
+          <Link
+            to="/my-onlybins"
+            search={{ section: "loved" }}
+            aria-current={section === "loved" ? "page" : undefined}
+          >
+            Loved Bins
+          </Link>
+        </Button>
         <Button asChild variant={section === "communications" ? "default" : "outline"}>
           <Link
             to="/my-onlybins"
@@ -185,6 +195,8 @@ function MineAccount({
         profile && <BadgeCollection username={profile.username} />
       ) : section === "bins" ? (
         userId && <MyBins userId={userId} />
+      ) : section === "loved" ? (
+        userId && <LoveBook userId={userId} />
       ) : section === "communications" ? (
         userId && <CommunicationPreferences userId={userId} />
       ) : (
