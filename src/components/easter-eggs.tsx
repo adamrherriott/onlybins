@@ -71,7 +71,14 @@ export function SecretTap({ children, taps, message, label, className }: {
       count.current++;
       if (count.current === taps) {
         count.current = 0;
-        toast(message);
+        toast("You found an Easter egg!", {
+          description: message,
+          duration: 8000,
+          position: "top-center",
+          closeButton: true,
+          icon: <Heart size={28} fill="currentColor" aria-hidden="true" />,
+          className: "onlybins-secret-toast",
+        });
       }
     }}>{children}</button>
   );
