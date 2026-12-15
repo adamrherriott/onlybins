@@ -11,7 +11,8 @@ export function LegalLinks({
       <a href="/press">Press &amp; media</a>
       <Link to="/terms">Terms of Use</Link>
       <Link to="/privacy">Privacy Notice</Link>
-      <a href="mailto:support@onlybins.app">Contact</a>
+      <a href="mailto:support@onlybins.app">Support</a>
+      <a href="mailto:hello@onlybins.app">Contact</a>
     </nav>
   );
 }

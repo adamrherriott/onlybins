@@ -8,7 +8,6 @@ import {
   Trophy,
   Crown,
   UserRound,
-  Trash2,
   ShieldCheck,
   LogOut,
   LogIn,
@@ -18,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { LegalLinks, PublicLegalMenu } from "@/components/legal-links";
 import { SeasonalSurprise, SecretTap } from "@/components/easter-eggs";
+import { BRAND } from "@/lib/brand";
 
 const links = [
   { to: "/", label: "Discover", icon: Compass },
@@ -277,12 +277,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="app-header">
         <div className="header-inner">
           <Link to="/" className="brand" aria-label="OnlyBins home">
-            <span className="brand-icon">
-              <Trash2 strokeWidth={2.2} />
-            </span>
-            <span>
-              Only<span>Bins</span>
-            </span>
+            <img className="brand-lockup" src={BRAND.logos.pink} width={292} height={89} alt="OnlyBins" />
           </Link>
           <Navigation />
           <Account />
@@ -297,9 +292,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <SeasonalSurprise />
         {children}
         <footer className="app-footer">
+          <div className="footer-brand">
+            <img src={BRAND.logos.ink} alt="OnlyBins" width={292} height={89} />
+            <p>{BRAND.journey}</p>
+          </div>
           <LegalLinks label="Site information" />
-          <span>Some bins deserve to be seen.</span>
-          <span>OnlyBins · Snap it. Rate it. Love it.</span>
           <SecretTap taps={5} label="OnlyBins copyright" message="You’ve officially hit rock bottom. Welcome to the bottom of the bin." className="rounded px-1 text-inherit focus-visible:outline-2">© OnlyBins</SecretTap>
         </footer>
       </main>

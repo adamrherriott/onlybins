@@ -6,7 +6,7 @@
 
 OnlyBins is a playful global community celebrating the weird, wonderful and surprisingly photogenic world of bins, recycling containers and waste infrastructure.
 
-Spot a bin, upload a photo, share some love and discover bins from around the world.
+**Spot. Snap. Share. Swipe.**
 
 🌍 **[Visit OnlyBins](https://onlybins.app)**
 
@@ -36,7 +36,12 @@ It's not a dating app. It's not a recycling directory. It's a dating-inspired so
 | 🔔 Notifications | Receive optional push notifications about achievements, activity and community updates. |
 | 👤 My OnlyBins | Manage your account, profile picture, submissions, achievements and notification preferences. |
 | 📱 Installable App | Install OnlyBins on compatible mobile and desktop devices as a Progressive Web App. |
-| 💌 Sharing | Share bin profiles and downloadable OnlyBins-branded bin cards. |
+| 💌 Sharing | Share bin profiles, downloadable bin cards, achievements and personalised passport cards. |
+| 💗 Loved Bins | Private collection of bins you have loved in Discover. |
+| 💘 My Bin Type | Unlock your bin personality after 20 Discover votes. |
+| 🛂 Bin Passport | Earn country stamps from approved uploads, explore your own globe and collect geographical achievements. |
+| 🎉 Easter eggs | Discover hidden surprises and seasonal messages. |
+| 📰 Press & media | Learn about OnlyBins and contact hello@onlybins.app for media enquiries. |
 
 ## Community and moderation
 
@@ -50,6 +55,10 @@ OnlyBins is designed to be a fun, welcoming community.
 - Administrators have access to moderation, community statistics and notification management.
 
 OnlyBins is intended for entertainment and community engagement, not as a source of local recycling or waste disposal instructions.
+
+## Brand identity
+
+The [OnlyBins Brand Book v2.1 (December 2026)](https://drive.google.com/file/d/1x-ljLmqXjuMJOh_3lyOa-HpIDYcxHyJV/view?usp=drivesdk) defines brand language, logo variants, colours and type. The original outlined logo masters are stored in `public/brand/`; shared taglines and card colours live in `src/lib/brand.ts`. Keep Fredoka for display and DM Sans for interface text. See `docs/brand-alignment.md` for implementation and preview acceptance checks.
 
 ## Technology
 
@@ -247,6 +256,7 @@ Potential future improvements include:
 - Further performance and accessibility improvements.
 - Dedicated Android and iOS applications.
 - Continued improvements to maps, analytics and administration.
+- Admin page content editor for About, Press and FAQs, with preview before publishing.
 
 Future features are subject to change.
 
