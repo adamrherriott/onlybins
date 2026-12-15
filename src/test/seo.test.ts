@@ -26,6 +26,7 @@ describe("public search metadata", () => {
       jsonLd: websiteSchema,
     });
     expect(head.meta).toContainEqual({ title: HOME_TITLE });
+    expect(HOME_TITLE).toBe("OnlyBins – Spot, share and swipe on bins");
     const graph = JSON.parse(head.scripts[0]!.children)["@graph"];
     expect(graph.find((item: { "@type": string }) => item["@type"] === "WebSite").name).toBe(
       "OnlyBins",
