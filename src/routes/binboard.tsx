@@ -8,18 +8,20 @@ import { binboardPeriods, parseBinboardPeriod } from "@/lib/binboard";
 import { binboardQueryOptions } from "@/lib/binboard-query";
 
 import { DateBoard } from "@/components/date-board";
+import { BotwCurrent, BotwHistory } from "@/components/botw-board";
 import type { BinboardPeriod } from "@/lib/binboard";
-type BoardSearch = { period: BinboardPeriod; board?: "dating" | undefined };
+type BoardSearch = { period: BinboardPeriod; board?: "dating" | "botw" | undefined; view?: "past" };
 
 export const Route = createFileRoute("/binboard")({
   validateSearch: (search: Record<string, unknown>): BoardSearch => ({
     period: parseBinboardPeriod(search["period"]),
     ...(search["board"] === "dating" ? { board: "dating" as const } : {}),
+    ...(search["board"] === "botw" ? { board: "botw" as const } : {}),
+    ...(search["board"] === "botw" && search["view"] === "past" ? { view: "past" as const } : {}),
   }),
   loaderDeps: ({ search }) => ({ period: search.period, board: search.board }),
   loader: async ({ context, deps }) => {
-    if (deps.board !== "dating")
-      await context.queryClient.ensureQueryData(binboardQueryOptions(deps.period));
+    if (!deps.board) await context.queryClient.ensureQueryData(binboardQueryOptions(deps.period));
   },
   head: () =>
     pageHead(
@@ -36,7 +38,7 @@ function BinboardError({ error }: ErrorComponentProps) {
   return <ErrorState message={friendlyError(error)} onRetry={() => void router.invalidate()} />;
 }
 function Binboard() {
-  const { period, board } = Route.useSearch();
+  const { period, board, view } = Route.useSearch();
   const navigate = Route.useNavigate();
 
   return (
@@ -44,6 +46,7 @@ function Binboard() {
       <PageHeading title="The Binboard" subtitle="Good bins. A whole lot of love." />
       <div className="period-tabs" role="group" aria-label="Leaderboard">
         <Button
+          className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
           variant={board ? "outline" : "default"}
           aria-pressed={!board}
           onClick={() => void navigate({ search: { period } })}
@@ -51,26 +54,59 @@ function Binboard() {
           Discover loves
         </Button>
         <Button
-          variant={board ? "default" : "outline"}
-          aria-pressed={!!board}
+          className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
+          variant={board === "dating" ? "default" : "outline"}
+          aria-pressed={board === "dating"}
           onClick={() => void navigate({ search: { period, board: "dating" } })}
         >
           Speed Dating
         </Button>
+        <Button
+          className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
+          variant={board === "botw" ? "default" : "outline"}
+          aria-pressed={board === "botw"}
+          onClick={() => void navigate({ search: { period, board: "botw" } })}
+        >
+          Bin of the Week
+        </Button>
       </div>
-      <div className="period-tabs" role="group" aria-label="Leaderboard period">
-        {binboardPeriods.map((p) => (
-          <Button
-            key={p.value}
-            variant={period === p.value ? "default" : "outline"}
-            aria-pressed={period === p.value}
-            onClick={() => void navigate({ search: { period: p.value, board } })}
-          >
-            {p.label}
-          </Button>
-        ))}
-      </div>
-      {board ? <DateBoard period={period} /> : <DiscoverBoard period={period} />}
+      {board === "botw" ? (
+        <>
+          <div className="period-tabs flex-wrap" role="group" aria-label="Bin of the Week view">
+            <Button
+              variant={view === "past" ? "outline" : "default"}
+              aria-pressed={view !== "past"}
+              onClick={() => void navigate({ search: { period, board: "botw" } })}
+            >
+              Current Binboard
+            </Button>
+            <Button
+              variant={view === "past" ? "default" : "outline"}
+              aria-pressed={view === "past"}
+              onClick={() => void navigate({ search: { period, board: "botw", view: "past" } })}
+            >
+              Past winners
+            </Button>
+          </div>
+          {view === "past" ? <BotwHistory /> : <BotwCurrent />}
+        </>
+      ) : (
+        <>
+          <div className="period-tabs" role="group" aria-label="Leaderboard period">
+            {binboardPeriods.map((p) => (
+              <Button
+                key={p.value}
+                variant={period === p.value ? "default" : "outline"}
+                aria-pressed={period === p.value}
+                onClick={() => void navigate({ search: { period: p.value, board } })}
+              >
+                {p.label}
+              </Button>
+            ))}
+          </div>
+          {board === "dating" ? <DateBoard period={period} /> : <DiscoverBoard period={period} />}
+        </>
+      )}
     </>
   );
 }

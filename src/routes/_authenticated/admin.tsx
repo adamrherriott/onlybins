@@ -6,26 +6,14 @@ import {
   AdminWinnersArchive,
 } from "@/components/admin-details";
 import type { ArchivedWinner } from "@/lib/admin-details";
-import {
-  AdminUserRankings,
-  AdminWeeklyBinfluencer,
-} from "@/components/admin-user-rankings";
+import { BotwCurrent } from "@/components/botw-board";
+import { AdminUserRankings, AdminWeeklyBinfluencer } from "@/components/admin-user-rankings";
 import { parseBinboardPeriod, type BinboardPeriod } from "@/lib/binboard";
-import {
-  parseBinfluencersSort,
-  type BinfluencersSort,
-} from "@/lib/binfluencers";
+import { parseBinfluencersSort, type BinfluencersSort } from "@/lib/binfluencers";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  createFileRoute,
-  Link,
-  type SearchSchemaInput,
-} from "@tanstack/react-router";
-import {
-  AdminApprovals,
-  type ApprovalStatus,
-} from "@/components/admin-approvals";
+import { createFileRoute, Link, type SearchSchemaInput } from "@tanstack/react-router";
+import { AdminApprovals, type ApprovalStatus } from "@/components/admin-approvals";
 import { PushSend } from "@/components/push-send";
 import { moderationTab } from "@/hooks/use-moderation";
 import { AdminBinCatalogue } from "@/components/admin-bin-catalogue";
@@ -53,16 +41,10 @@ type AdminSearch = SearchSchemaInput & {
 
 export const Route = createFileRoute("/_authenticated/admin")({
   validateSearch: (search: AdminSearch) => ({
-    view:
-      adminViews.find((item) => item.id === search["view"])?.id ?? "overview",
+    view: adminViews.find((item) => item.id === search["view"])?.id ?? "overview",
     period:
-      search["period"] === undefined
-        ? ("all" as const)
-        : parseBinboardPeriod(search["period"]),
-    sort:
-      search["sort"] === undefined
-        ? ("bins" as const)
-        : parseBinfluencersSort(search["sort"]),
+      search["period"] === undefined ? ("all" as const) : parseBinboardPeriod(search["period"]),
+    sort: search["sort"] === undefined ? ("bins" as const) : parseBinfluencersSort(search["sort"]),
     status: moderationTab.safeParse(search["status"]).data ?? "pending",
   }),
   head: () => ({
@@ -126,31 +108,19 @@ function Admin() {
     void navigate({ search: { view: "push", status, period, sort } });
   }
   if (!ready || adminLoading) return <Loading />;
-  const changeRankings = (
-    nextPeriod: BinboardPeriod,
-    nextSort: BinfluencersSort,
-  ) =>
+  const changeRankings = (nextPeriod: BinboardPeriod, nextSort: BinfluencersSort) =>
     void navigate({
       search: { view, status, period: nextPeriod, sort: nextSort },
       resetScroll: false,
     });
   if (!user || !isAdmin)
-    return (
-      <ErrorState message="This area is for OnlyBins administrators only." />
-    );
+    return <ErrorState message="This area is for OnlyBins administrators only." />;
   return (
     <div className="space-y-4">
-      <PageHeading
-        title="OnlyBins Admin"
-        subtitle="Community activity, bins and moderation."
-      />
+      <PageHeading title="OnlyBins Admin" subtitle="Community activity, bins and moderation." />
       <nav className="flex flex-wrap gap-2" aria-label="Dashboard view">
         {adminViews.map((item) => (
-          <Button
-            asChild
-            key={item.id}
-            variant={view === item.id ? "default" : "outline"}
-          >
+          <Button asChild key={item.id} variant={view === item.id ? "default" : "outline"}>
             <Link
               to="/admin"
               search={{ view: item.id, status, period, sort }}
@@ -163,12 +133,7 @@ function Admin() {
         ))}
       </nav>
       {view === "overview" && (
-        <OverviewPanel
-          userId={user.id}
-          period={period}
-          sort={sort}
-          onChange={changeRankings}
-        />
+        <OverviewPanel userId={user.id} period={period} sort={sort} onChange={changeRankings} />
       )}
       {view === "users" && (
         <>
@@ -187,20 +152,13 @@ function Admin() {
       {view === "approvals" && (
         <AdminApprovals
           tab={status}
-          setTab={(next) =>
-            void navigate({ search: { view: "approvals", status: next } })
-          }
+          setTab={(next) => void navigate({ search: { view: "approvals", status: next } })}
         />
       )}
       {view === "push" && (
-        <PushSend
-          key={preset ? preset.kind + preset.week : "new"}
-          preset={preset}
-        />
+        <PushSend key={preset ? preset.kind + preset.week : "new"} preset={preset} />
       )}
-      {view === "winners" && (
-        <AdminWinnersArchive userId={user.id} prepare={preparePush} />
-      )}
+      {view === "winners" && <AdminWinnersArchive userId={user.id} prepare={preparePush} />}
     </div>
   );
 }
@@ -230,9 +188,7 @@ function OverviewPanel({
     retry: false,
     gcTime: 0,
     queryFn: async ({ signal }) => {
-      const { data, error } = await supabase
-        .rpc("onlybins_admin_overview")
-        .abortSignal(signal);
+      const { data, error } = await supabase.rpc("onlybins_admin_overview").abortSignal(signal);
       if (error) throw error;
       return data as unknown as Overview;
     },
@@ -240,16 +196,11 @@ function OverviewPanel({
 
   if (query.isPending) return <Loading label="Loading admin statistics…" />;
   if (query.isError && (query.error as { code?: string }).code === "42501") {
-    return (
-      <ErrorState message="This area is for OnlyBins administrators only." />
-    );
+    return <ErrorState message="This area is for OnlyBins administrators only." />;
   }
   if (query.isError)
     return (
-      <ErrorState
-        message="Could not load admin statistics."
-        onRetry={() => void query.refetch()}
-      />
+      <ErrorState message="Could not load admin statistics." onRetry={() => void query.refetch()} />
     );
   const stats = query.data;
   const selected = stats.series.find((day) => day.day === activeDay);
@@ -259,11 +210,7 @@ function OverviewPanel({
         ? `${number.format(day.loves)} Loves · ${number.format(day.passes)} Passes`
         : `${metrics[metric]} ${number.format(day[metric])}`
     }`;
-  const leader = stats.weeklyBins[0];
-  const minutesRemaining = Math.max(
-    0,
-    Math.ceil((Date.parse(stats.weekEnds) - now) / 60_000),
-  );
+  const minutesRemaining = Math.max(0, Math.ceil((Date.parse(stats.weekEnds) - now) / 60_000));
   const timeRemaining =
     minutesRemaining === 0
       ? "Updating standings…"
@@ -272,16 +219,11 @@ function OverviewPanel({
           "d " +
           Math.floor((minutesRemaining % 1440) / 60) +
           "h left"
-        : Math.floor(minutesRemaining / 60) +
-          "h " +
-          (minutesRemaining % 60) +
-          "m left";
+        : Math.floor(minutesRemaining / 60) + "h " + (minutesRemaining % 60) + "m left";
   const last = stats.series.at(-1);
   const ceiling = Math.max(
     1,
-    ...stats.series.map((day) =>
-      metric === "loves" ? day.loves + day.passes : day[metric],
-    ),
+    ...stats.series.map((day) => (metric === "loves" ? day.loves + day.passes : day[metric])),
   );
 
   return (
@@ -296,19 +238,13 @@ function OverviewPanel({
         ].map(({ label, value }) => (
           <div className="rounded-2xl border bg-card p-4" key={label}>
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-2xl font-bold tabular-nums">
-              {number.format(value)}
-            </dd>
+            <dd className="text-2xl font-bold tabular-nums">{number.format(value)}</dd>
           </div>
         ))}
       </dl>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Community activity">
-          <div
-            className="mb-3 flex flex-wrap gap-2"
-            role="group"
-            aria-label="Activity measure"
-          >
+          <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Activity measure">
             {(Object.keys(metrics) as Metric[]).map((key) => (
               <Button
                 key={key}
@@ -367,9 +303,7 @@ function OverviewPanel({
             ))}
           </div>
           <div className="mt-1 flex justify-between text-xs text-muted-foreground">
-            {stats.series[0] && (
-              <span>{date.format(new Date(stats.series[0].day))}</span>
-            )}
+            {stats.series[0] && <span>{date.format(new Date(stats.series[0].day))}</span>}
             {last && <span>{date.format(new Date(last.day))}</span>}
           </div>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -384,21 +318,15 @@ function OverviewPanel({
             <ul>
               {stats.series.map((day) => (
                 <li key={day.day}>
-                  {date.format(new Date(day.day))} ·{" "}
-                  {number.format(day[metric])}
-                  {metric === "loves" &&
-                    " Loves / " + number.format(day.passes) + " Passes"}
+                  {date.format(new Date(day.day))} · {number.format(day[metric])}
+                  {metric === "loves" && " Loves / " + number.format(day.passes) + " Passes"}
                 </li>
               ))}
             </ul>
           </details>
         </Panel>
         <Panel title="Bins of the Week">
-          <div
-            className="mb-3 flex flex-wrap gap-2"
-            role="group"
-            aria-label="Weekly Binboard view"
-          >
+          <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Weekly Binboard view">
             <Button
               size="sm"
               variant={history ? "outline" : "default"}
@@ -432,61 +360,15 @@ function OverviewPanel({
               >
                 {timeRemaining}
               </p>
-              {leader ? (
-                <ol className="space-y-2">
-                  {stats.weeklyBins.map((bin, index) => (
-                    <li key={bin.id}>
-                      <Link
-                        to="/bin/$id"
-                        params={{ id: bin.id }}
-                        className={
-                          index === 0
-                            ? "flex items-center gap-3 rounded-xl bg-primary/10 p-3"
-                            : "flex items-center gap-3 border-b py-2"
-                        }
-                      >
-                        {index === 0 && (
-                          <img
-                            alt=""
-                            width="96"
-                            height="96"
-                            className="h-20 w-20 rounded-lg object-cover"
-                            src={
-                              "/api/public/bin-photo/" +
-                              encodeURIComponent(bin.id) +
-                              "?size=thumbnail"
-                            }
-                          />
-                        )}
-                        <span className="min-w-0 flex-1 break-words">
-                          {bin.rank}. {bin.title}
-                        </span>
-                        <span className="text-right text-sm">
-                          <strong>
-                            {number.format(bin.loves)}{" "}
-                            {bin.loves === 1 ? "Love" : "Loves"}
-                          </strong>
-                          {leader.loves > bin.loves && (
-                            <span className="block text-muted-foreground">
-                              {leader.loves - bin.loves} behind
-                            </span>
-                          )}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p>No Loves recorded on the weekly Binboard yet.</p>
-              )}
+              <BotwCurrent compact />
             </>
           )}
           <Link
             to="/binboard"
-            search={{ period: "weekly" }}
+            search={{ period: "weekly", board: "botw" }}
             className="mt-3 inline-block text-primary underline"
           >
-            Open the weekly Binboard
+            Open the Bin of the Week Binboard
           </Link>
         </Panel>
         <AdminWeeklyBinfluencer userId={userId} />
