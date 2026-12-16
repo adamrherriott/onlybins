@@ -4,24 +4,19 @@ import { Heart, MapPin, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
 import { friendlyError, pageHead } from "@/lib/bins";
-import { binboardPeriods, parseBinboardPeriod } from "@/lib/binboard";
+import { binboardPeriods, parseBinboardSearch } from "@/lib/binboard";
 import { binboardQueryOptions } from "@/lib/binboard-query";
 
 import { DateBoard } from "@/components/date-board";
 import { BotwCurrent, BotwHistory } from "@/components/botw-board";
 import type { BinboardPeriod } from "@/lib/binboard";
-type BoardSearch = { period: BinboardPeriod; board?: "dating" | "botw" | undefined; view?: "past" };
 
 export const Route = createFileRoute("/binboard")({
-  validateSearch: (search: Record<string, unknown>): BoardSearch => ({
-    period: parseBinboardPeriod(search["period"]),
-    ...(search["board"] === "dating" ? { board: "dating" as const } : {}),
-    ...(search["board"] === "botw" ? { board: "botw" as const } : {}),
-    ...(search["board"] === "botw" && search["view"] === "past" ? { view: "past" as const } : {}),
-  }),
+  validateSearch: parseBinboardSearch,
   loaderDeps: ({ search }) => ({ period: search.period, board: search.board }),
   loader: async ({ context, deps }) => {
-    if (!deps.board) await context.queryClient.ensureQueryData(binboardQueryOptions(deps.period));
+    if (deps.board === "discover")
+      await context.queryClient.ensureQueryData(binboardQueryOptions(deps.period));
   },
   head: () =>
     pageHead(
@@ -47,9 +42,17 @@ function Binboard() {
       <div className="period-tabs" role="group" aria-label="Leaderboard">
         <Button
           className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
-          variant={board ? "outline" : "default"}
-          aria-pressed={!board}
-          onClick={() => void navigate({ search: { period } })}
+          variant={board === "botw" ? "default" : "outline"}
+          aria-pressed={board === "botw"}
+          onClick={() => void navigate({ search: { period, board: "botw" } })}
+        >
+          Bin of the Week
+        </Button>
+        <Button
+          className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
+          variant={board === "discover" ? "default" : "outline"}
+          aria-pressed={board === "discover"}
+          onClick={() => void navigate({ search: { period, board: "discover" } })}
         >
           Discover loves
         </Button>
@@ -60,14 +63,6 @@ function Binboard() {
           onClick={() => void navigate({ search: { period, board: "dating" } })}
         >
           Speed Dating
-        </Button>
-        <Button
-          className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
-          variant={board === "botw" ? "default" : "outline"}
-          aria-pressed={board === "botw"}
-          onClick={() => void navigate({ search: { period, board: "botw" } })}
-        >
-          Bin of the Week
         </Button>
       </div>
       {board === "botw" ? (
