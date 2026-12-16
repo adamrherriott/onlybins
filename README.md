@@ -29,7 +29,7 @@ It's not a dating app. It's not a recycling directory. It's a dating-inspired so
 | 💘 Speed Dating | Choose between two competing bins, with up to 20 match-ups per day. |
 | 📸 Upload | Submit photographs, descriptions, categories and locations of your favourite bins. |
 | 🏆 Binboard | Discover the most popular bins across weekly, monthly, yearly and all-time leaderboards. |
-| ⭐ Binfluencers | Celebrate the community's most active and popular contributors. |
+| ⭐ Binfluencers | Bin Lover rewards uploads, Discover and Speed Dating engagement and popularity; Love Shared counts votes cast in both modes. Most Loved and Most Bins retain their original scoring. |
 | 🥇 Achievements | Unlock badges and milestones as you explore, vote and contribute. |
 | 📍 Bin Profiles | View individual bin photographs, descriptions, scores, honours and location maps. |
 | 👑 Bin of the Week | Celebrate the standout bins from the OnlyBins community. |
