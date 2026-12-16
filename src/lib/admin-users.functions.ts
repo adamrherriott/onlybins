@@ -43,13 +43,14 @@ export const getAdminUserRankings = createServerFn({ method: "GET" })
         loveCount,
         votedLoveCount,
         votedPassCount,
+        dateCount,
       }) => ({
         username,
         rank,
         score,
         binCount,
         loveCount,
-        votes: votedLoveCount + votedPassCount,
+        votes: votedLoveCount + votedPassCount + dateCount,
       }),
     );
   });

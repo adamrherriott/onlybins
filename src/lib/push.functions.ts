@@ -53,7 +53,7 @@ export const sendPush = createServerFn({ method: "POST" })
           .object({
             week: z.string().datetime(),
             username: z.string(),
-            score: z.number().int(),
+            score: z.number().finite().multipleOf(0.5),
           })
           .optional(),
         audience: z.enum(["self", "subscribers"]),

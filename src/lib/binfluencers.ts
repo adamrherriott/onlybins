@@ -16,8 +16,11 @@ export type BinfluencerCandidate = {
   passCount: number;
   votedLoveCount: number;
   votedPassCount: number;
+  dateCount: number;
+  score: number;
+  loverActive: boolean;
 };
-export type BinfluencerRow = Omit<BinfluencerCandidate, 'id'> & { rank: number; score: number };
+export type BinfluencerRow = Omit<BinfluencerCandidate, 'id' | 'loverActive'> & { rank: number };
 
 export function parseBinfluencersSort(value: unknown): BinfluencersSort {
   return binfluencersSorts.find(option => option.value === value)?.value ?? 'lover';
@@ -36,13 +39,13 @@ export function rankBinfluencers(candidates: BinfluencerCandidate[], sort: Binfl
   const value = (row: BinfluencerCandidate) => {
     switch (sort) {
       case 'bins': return row.binCount;
-      case 'shared': return row.votedLoveCount + row.votedPassCount;
-      case 'lover': return 2 * row.binCount + row.votedLoveCount + row.votedPassCount + row.loveCount - row.passCount;
+      case 'shared': return row.votedLoveCount + row.votedPassCount + row.dateCount;
+      case 'lover': return row.score;
       default: return row.loveCount;
     }
   };
   const active = (row: BinfluencerCandidate) => sort === 'lover'
-    ? row.binCount + row.votedLoveCount + row.votedPassCount + row.loveCount + row.passCount > 0
+    ? row.loverActive
     : value(row) > 0;
   let rank = 0;
   return candidates.filter(row => includeInactive || active(row))
@@ -58,7 +61,8 @@ export function rankBinfluencers(candidates: BinfluencerCandidate[], sort: Binfl
       passCount: row.passCount,
       votedLoveCount: row.votedLoveCount,
       votedPassCount: row.votedPassCount,
-      score: 2 * row.binCount + row.votedLoveCount + row.votedPassCount + row.loveCount - row.passCount,
+      dateCount: row.dateCount,
+      score: row.score,
       ...(row.avatarPath ? { avatarPath: row.avatarPath } : {}),
       };
     });

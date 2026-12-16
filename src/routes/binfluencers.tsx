@@ -32,8 +32,15 @@ function BinfluencersError({ error }: ErrorComponentProps) {
 const descriptions: Record<BinfluencersSort, string> = {
   loves: 'Ranks users by the Loves their approved bins received during this period. Older bins can still earn new Loves.',
   bins: 'Ranks users by the bins they uploaded during this period that are currently approved.',
-  shared: 'Ranks users by the bins they voted on during this period. Loves and Passes both count.',
-  lover: 'Ranks users by their participation score during this period: 2 points per approved bin uploaded, 1 point per bin voted on, plus 1 for each Love received and minus 1 for each Pass received.',
+  shared: 'Ranks users by votes cast during this period. Discover Loves and Passes each count once, as does every Speed Dating choice.',
+  lover: 'The all-round score: +2 per approved upload, +1 per Discover vote, +2 per Love received, −1 per Pass received, +0.5 per Speed Dating vote and +1 per date won. Votes for your own bins earn no Bin Lover points.',
+};
+
+const scoringSummaries: Record<BinfluencersSort, string> = {
+  lover: 'How we score Bin Lover',
+  shared: 'How we rank Love Shared',
+  loves: 'How we rank Most Loved',
+  bins: 'How we rank Most Bins',
 };
 
 function Binfluencers() {
@@ -62,11 +69,16 @@ function Binfluencers() {
           </Button>
         ))}
       </div>
-      <p className="binfluencers-note">{descriptions[sort]} {period !== 'all' ? 'Periods use UTC calendar dates.' : ''}</p>
+      <details key={sort} className="mb-4">
+        <summary>{scoringSummaries[sort]}</summary>
+        <p className="text-sm text-muted-foreground">
+          {descriptions[sort]} {period !== 'all' ? 'Periods use UTC calendar dates.' : ''}
+        </p>
+      </details>
       {people.length ? (
         <ol className="binfluencers-list" aria-label={binfluencersSorts.find(option => option.value === sort)?.label}>
           {people.map(person => (
-            <li key={person.username} className={`binfluencer-row${sort === 'lover' ? ' binfluencer-row--lover' : ''}`}>
+            <li key={person.username} className={`binfluencer-row${sort === 'lover' || sort === 'shared' ? ' binfluencer-row--lover' : ''}`}>
               <span className="rank-number" aria-label={'Rank ' + person.rank}>{person.rank}</span>
               <div className="binfluencer-user">
                 <ProfileAvatar username={person.username} path={person.avatarPath ?? null} />
@@ -82,11 +94,12 @@ function Binfluencers() {
                 <>
                   <span className="binfluencer-stat"><Heart size={15} aria-hidden="true" /><strong>{person.votedLoveCount.toLocaleString()}</strong><span>Loved</span></span>
                   <span className="binfluencer-stat"><HeartHandshake size={15} aria-hidden="true" /><strong>{person.votedPassCount.toLocaleString()}</strong><span>Passed</span></span>
+                  <span className="binfluencer-stat"><HeartHandshake size={15} aria-hidden="true" /><strong>{person.dateCount.toLocaleString()}</strong><span>Dates</span></span>
                 </>
               ) : sort === 'lover' ? (
                 <>
                   <span className="binfluencer-stat"><Trash2 size={15} aria-hidden="true" /><strong>{person.binCount.toLocaleString()}</strong><span>Bins</span></span>
-                  <span className="binfluencer-stat"><HeartHandshake size={15} aria-hidden="true" /><strong>{(person.votedLoveCount + person.votedPassCount).toLocaleString()}</strong><span>Voted</span></span>
+                  <span className="binfluencer-stat"><HeartHandshake size={15} aria-hidden="true" /><strong>{(person.votedLoveCount + person.votedPassCount + person.dateCount).toLocaleString()}</strong><span>Voted</span></span>
                   <span className="binfluencer-stat"><Trophy size={15} aria-hidden="true" /><strong>{person.score.toLocaleString()}</strong><span>Points</span></span>
                 </>
               ) : (
