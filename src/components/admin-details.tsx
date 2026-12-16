@@ -36,10 +36,7 @@ export function AdminAttention({ userId }: { userId: string }) {
           </li>
           <li>
             {query.data.oldest ? (
-              <>
-                Oldest submission ·{" "}
-                {adminTimestamp.format(new Date(query.data.oldest))}
-              </>
+              <>Oldest submission · {adminTimestamp.format(new Date(query.data.oldest))}</>
             ) : (
               "No submissions awaiting approval"
             )}
@@ -67,15 +64,10 @@ export function AdminUserDirectory({ userId }: { userId: string }) {
   const matches = (query.data ?? []).filter(
     (user) =>
       !search.trim() ||
-      user.username
-        ?.toLowerCase()
-        .includes(search.trim().toLowerCase().replace(/^@/, "")),
+      user.username?.toLowerCase().includes(search.trim().toLowerCase().replace(/^@/, "")),
   );
   const pageSize = 25;
-  const currentPage = Math.min(
-    page,
-    Math.max(0, Math.ceil(matches.length / pageSize) - 1),
-  );
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
   return (
     <section className="space-y-3 rounded-2xl border bg-card p-4 sm:p-5">
       <h2 className="text-lg font-semibold">User directory</h2>
@@ -107,18 +99,13 @@ export function AdminUserDirectory({ userId }: { userId: string }) {
               <table className="w-full min-w-[36rem] text-left text-sm">
                 <thead>
                   <tr className="border-b">
-                    {[
-                      "User",
-                      "Joined",
-                      "Email",
-                      "Profile picture",
-                      "Uploads",
-                      "Votes",
-                    ].map((column) => (
-                      <th scope="col" className="p-2" key={column}>
-                        {column}
-                      </th>
-                    ))}
+                    {["User", "Joined", "Email", "Profile picture", "Uploads", "Votes"].map(
+                      (column) => (
+                        <th scope="col" className="p-2" key={column}>
+                          {column}
+                        </th>
+                      ),
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -127,16 +114,10 @@ export function AdminUserDirectory({ userId }: { userId: string }) {
                     .map((user) => (
                       <tr key={user.id} className="border-b last:border-0">
                         <th scope="row" className="p-2 font-medium">
-                          {user.username
-                            ? "@" + user.username
-                            : "Awaiting profile"}
+                          {user.username ? "@" + user.username : "Awaiting profile"}
                         </th>
-                        <td className="p-2">
-                          {adminDate.format(new Date(user.joined))}
-                        </td>
-                        <td className="p-2">
-                          {user.verified ? "Verified" : "Unverified"}
-                        </td>
+                        <td className="p-2">{adminDate.format(new Date(user.joined))}</td>
+                        <td className="p-2">{user.verified ? "Verified" : "Unverified"}</td>
                         <td className="p-2">{user.avatar ? "Yes" : "No"}</td>
                         <td className="p-2 tabular-nums">{user.uploads}</td>
                         <td className="p-2 tabular-nums">{user.votes}</td>
@@ -149,10 +130,7 @@ export function AdminUserDirectory({ userId }: { userId: string }) {
             <p>No users match that search.</p>
           )}
           {matches.length > pageSize && (
-            <nav
-              className="flex items-center gap-3"
-              aria-label="User directory pages"
-            >
+            <nav className="flex items-center gap-3" aria-label="User directory pages">
               <Button
                 variant="outline"
                 disabled={currentPage === 0}
@@ -182,8 +160,7 @@ export function AdminSignupFunnel({ userId }: { userId: string }) {
     <section className="rounded-2xl border bg-card p-4 sm:p-5">
       <h2 className="mb-2 text-lg font-semibold">New-user funnel</h2>
       <p className="mb-3 text-sm text-muted-foreground">
-        Accounts created in the last 30 days. Activity uses votes and uploads
-        still on record.
+        Accounts created in the last 30 days. Activity uses votes and uploads still on record.
       </p>
       {query.isPending && <Loading label="Loading sign-up funnel…" />}
       {query.isError && (
@@ -210,10 +187,7 @@ export function AdminSignupFunnel({ userId }: { userId: string }) {
                     {value} ({percent}%)
                   </strong>
                 </div>
-                <div
-                  aria-hidden="true"
-                  className="mt-1 h-2 rounded-full bg-muted"
-                >
+                <div aria-hidden="true" className="mt-1 h-2 rounded-full bg-muted">
                   <div
                     className="h-full rounded-full bg-primary"
                     style={{ width: percent + "%" }}
@@ -240,19 +214,13 @@ export function AdminWinnersArchive({
     <section className="space-y-3 rounded-2xl border bg-card p-4 sm:p-5">
       <h2 className="text-lg font-semibold">Weekly winners archive</h2>
       <p className="text-sm text-muted-foreground">
-        Weeks close Monday at 00:00 UTC. Earlier results were reconstructed from
-        retained records.
+        Weeks close Monday at 00:00 UTC. Earlier results were reconstructed from retained records.
       </p>
       {query.isPending && <Loading label="Loading past winners…" />}
       {query.isError && (
-        <ErrorState
-          message="Could not load the archive."
-          onRetry={() => void query.refetch()}
-        />
+        <ErrorState message="Could not load the archive." onRetry={() => void query.refetch()} />
       )}
-      {query.data?.length === 0 && (
-        <p>No completed weeks with eligible activity yet.</p>
-      )}
+      {query.data?.length === 0 && <p>No completed weeks with eligible activity yet.</p>}
       {query.data && (
         <ul className="divide-y">
           {query.data.map((winner) => (
@@ -262,13 +230,13 @@ export function AdminWinnersArchive({
             >
               <div>
                 <p className="text-sm text-muted-foreground">
-                  Week of {adminDate.format(new Date(winner.week))} ·{" "}
-                  {winnerLabels[winner.kind]}
+                  Week of {adminDate.format(new Date(winner.week))} · {winnerLabels[winner.kind]}
+                  {(winner.jointCount ?? 1) > 1 ? " · joint winners" : ""}
                 </p>
                 <p className="font-medium">
                   {winner.kind === "binfluencer" ? "@" : ""}
                   {winner.name} · {winner.score}{" "}
-                  {winner.kind === "bin"
+                  {winner.kind === "bin" && winner.scoring !== "combined"
                     ? winner.score === 1
                       ? "Love"
                       : "Loves"
@@ -281,8 +249,7 @@ export function AdminWinnersArchive({
                     ? "Last accepted by a push service · " +
                       adminTimestamp.format(new Date(winner.lastAccepted))
                     : winner.lastQueued
-                      ? "Last queued · " +
-                        adminTimestamp.format(new Date(winner.lastQueued))
+                      ? "Last queued · " + adminTimestamp.format(new Date(winner.lastQueued))
                       : "No subscriber announcement recorded"}
                 </p>
               </div>

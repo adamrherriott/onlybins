@@ -19,7 +19,17 @@ async function pushAuthHeaders() {
 
 function draftFor(winner: ArchivedWinner) {
   if (winner.kind === "bin") {
-    return `The votes are in. ${winner.name} won your hearts with ${winner.score} ${winner.score === 1 ? "Love" : "Loves"}. Tap to meet the winner.`;
+    const unit =
+      winner.scoring === "combined"
+        ? winner.score === 1
+          ? "point"
+          : "points"
+        : winner.score === 1
+          ? "Love"
+          : "Loves";
+    if ((winner.jointCount ?? 1) > 1)
+      return `It's a perfect match! ${winner.name} share the Bin of the Week crown with ${winner.score} ${unit} each. Tap to meet them.`;
+    return `The votes are in. ${winner.name} won your hearts with ${winner.score} ${unit}. Tap to meet the winner.`;
   }
   return `@${winner.name} won Binfluencer of the Week with ${winner.score} Bin Lover ${winner.score === 1 ? "point" : "points"}. Tap to see the Binfluencers board.`;
 }
@@ -29,24 +39,20 @@ export function PushSend({ preset }: { preset?: ArchivedWinner | null }) {
   const userId = user?.id ?? "";
   const client = useQueryClient();
   const [open, setOpen] = useState(true);
-  const [type, setType] = useState<"standard" | ArchivedWinner["kind"]>(
-    preset?.kind ?? "standard",
-  );
+  const [type, setType] = useState<"standard" | ArchivedWinner["kind"]>(preset?.kind ?? "standard");
   const [week, setWeek] = useState(preset?.week ?? "");
-  const [title, setTitle] = useState(
-    preset ? winnerLabels[preset.kind] + " 🏆" : "",
-  );
+  const [title, setTitle] = useState(preset ? winnerLabels[preset.kind] + " 🏆" : "");
   const [body, setBody] = useState(preset ? draftFor(preset) : "");
-const [path, setPath] = useState<
-  "/" |
-  "/map" |
-  "/speed-dating" |
-  "/upload" |
-  "/binboard" |
-  "/binfluencers" |
-  "/my-onlybins" |
-  "/my-onlybins?section=achievements"
->("/");
+  const [path, setPath] = useState<
+    | "/"
+    | "/map"
+    | "/speed-dating"
+    | "/upload"
+    | "/binboard"
+    | "/binfluencers"
+    | "/my-onlybins"
+    | "/my-onlybins?section=achievements"
+  >("/");
   const [audience, setAudience] = useState<"self" | "subscribers">("self");
   const [review, setReview] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -65,9 +71,7 @@ const [path, setPath] = useState<
     ...adminDetailsQuery("winners", userId),
     enabled: open && !!user && type !== "standard",
   });
-  const choices = archive.data?.filter(
-    (entry) => entry.kind === type && entry.canSend,
-  );
+  const choices = archive.data?.filter((entry) => entry.kind === type && entry.canSend);
   const winner = choices?.find((entry) => entry.week === week);
   const count = audienceCounts.data?.[audience];
   const countText =
@@ -81,9 +85,7 @@ const [path, setPath] = useState<
           body,
           path,
           audience,
-          ...(winner
-            ? { winner: { week: winner.week, kind: winner.kind } }
-            : {}),
+          ...(winner ? { winner: { week: winner.week, kind: winner.kind } } : {}),
         },
         headers: await pushAuthHeaders(),
       }),
@@ -103,8 +105,7 @@ const [path, setPath] = useState<
       send.reset();
       const latest = await audienceCounts.refetch();
       setReviewing(false);
-      if (latest.isSuccess && latest.data[audience].devices > 0)
-        setReview(true);
+      if (latest.isSuccess && latest.data[audience].devices > 0) setReview(true);
       return;
     }
     if (!count?.devices || audienceCounts.isError) return;
@@ -118,14 +119,9 @@ const [path, setPath] = useState<
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="cursor-pointer font-semibold">
-        Send a push notification
-      </summary>
+      <summary className="cursor-pointer font-semibold">Send a push notification</summary>
       <form onSubmit={submit} className="mt-3 space-y-3">
-        <fieldset
-          disabled={review || reviewing || send.isPending}
-          className="space-y-3"
-        >
+        <fieldset disabled={review || reviewing || send.isPending} className="space-y-3">
           <label className="field">
             Notification type
             <select
@@ -148,9 +144,7 @@ const [path, setPath] = useState<
                   value={week}
                   required
                   onChange={(event) => {
-                    const selected = choices?.find(
-                      (entry) => entry.week === event.target.value,
-                    );
+                    const selected = choices?.find((entry) => entry.week === event.target.value);
                     setWeek(event.target.value);
                     if (selected) {
                       setTitle(winnerLabels[selected.kind] + " 🏆");
@@ -168,11 +162,7 @@ const [path, setPath] = useState<
               </label>
               {archive.isPending && <p role="status">Loading past winners…</p>}
               {archive.isError && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void archive.refetch()}
-                >
+                <Button type="button" variant="outline" onClick={() => void archive.refetch()}>
                   Retry loading winners
                 </Button>
               )}
@@ -185,8 +175,7 @@ const [path, setPath] = useState<
                     src={`/api/public/bin-photo/${encodeURIComponent(winner.binId)}?size=thumbnail`}
                   />
                   <figcaption className="text-sm text-muted-foreground">
-                    Opens the winning bin’s profile. Photo display varies by
-                    device.
+                    Opens the winning bin’s profile. Photo display varies by device.
                   </figcaption>
                 </figure>
               )}
@@ -213,18 +202,15 @@ const [path, setPath] = useState<
           {type === "standard" && (
             <label className="field">
               Open
-              <select
-                value={path}
-                onChange={(event) => setPath(event.target.value as typeof path)}
-              >
+              <select value={path} onChange={(event) => setPath(event.target.value as typeof path)}>
                 <option value="/">Discover</option>
-<option value="/map">Map</option>
-<option value="/speed-dating">Speed Dating</option>
-<option value="/upload">Upload</option>
-<option value="/binboard">Binboard</option>
-<option value="/binfluencers">Binfluencers</option>
-<option value="/my-onlybins">My OnlyBins</option>
-<option value="/my-onlybins?section=achievements">My Achievements</option>
+                <option value="/map">Map</option>
+                <option value="/speed-dating">Speed Dating</option>
+                <option value="/upload">Upload</option>
+                <option value="/binboard">Binboard</option>
+                <option value="/binfluencers">Binfluencers</option>
+                <option value="/my-onlybins">My OnlyBins</option>
+                <option value="/my-onlybins?section=achievements">My Achievements</option>
               </select>
             </label>
           )}
@@ -232,9 +218,7 @@ const [path, setPath] = useState<
             Audience
             <select
               value={audience}
-              onChange={(event) =>
-                setAudience(event.target.value as typeof audience)
-              }
+              onChange={(event) => setAudience(event.target.value as typeof audience)}
             >
               <option value="self">My subscribed devices</option>
               <option value="subscribers">All subscribed devices</option>
@@ -242,24 +226,18 @@ const [path, setPath] = useState<
           </label>
           <p role="status" className="text-sm">
             {countText ??
-              (audienceCounts.isPending
-                ? "Checking audience…"
-                : "Audience count unavailable")}
+              (audienceCounts.isPending ? "Checking audience…" : "Audience count unavailable")}
           </p>
         </fieldset>
         {audienceCounts.isError && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void audienceCounts.refetch()}
-          >
+          <Button type="button" variant="outline" onClick={() => void audienceCounts.refetch()}>
             Retry audience count
           </Button>
         )}
         {review && (
           <p role="status" className="text-sm font-medium">
-            Confirm send to {countText ?? "this audience"}. Subscriptions may
-            change before dispatch.
+            Confirm send to {countText ?? "this audience"}. Subscriptions may change before
+            dispatch.
           </p>
         )}
         <div className="flex gap-2">
@@ -276,22 +254,16 @@ const [path, setPath] = useState<
             {review ? "Send notification" : "Review send"}
           </Button>
           {review && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setReview(false)}
-            >
+            <Button type="button" variant="outline" onClick={() => setReview(false)}>
               Edit
             </Button>
           )}
         </div>
-        {send.data && !campaign.data && (
-          <p role="status">Notification queued.</p>
-        )}
+        {send.data && !campaign.data && <p role="status">Notification queued.</p>}
         {campaign.data && (
           <p role="status" className="text-sm">
-            Latest send · Pending {campaign.data.pending} · Accepted by push
-            services {campaign.data.accepted}
+            Latest send · Pending {campaign.data.pending} · Accepted by push services{" "}
+            {campaign.data.accepted}
             {" · Expired "}
             {campaign.data.expired} · Failed {campaign.data.failed}
             {" · Skipped "}

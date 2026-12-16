@@ -7,6 +7,8 @@ export type ArchivedWinner = {
   name: string;
   binId: string | null;
   score: number;
+  scoring?: "discover" | "combined" | "points";
+  jointCount?: number;
   canSend: boolean;
   lastQueued: string | null;
   lastAccepted: string | null;
@@ -43,10 +45,7 @@ export const winnerLabels = {
   binfluencer: "Binfluencer of the Week",
 } as const;
 
-export function adminDetailsQuery<T extends keyof AdminDetails>(
-  section: T,
-  userId: string,
-) {
+export function adminDetailsQuery<T extends keyof AdminDetails>(section: T, userId: string) {
   return queryOptions({
     queryKey: ["admin-details", userId, section],
     queryFn: async ({ signal }) => {
