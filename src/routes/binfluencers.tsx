@@ -36,6 +36,13 @@ const descriptions: Record<BinfluencersSort, string> = {
   lover: 'The all-round score: +2 per approved upload, +1 per Discover vote, +2 per Love received, −1 per Pass received, +0.5 per Speed Dating vote and +1 per date won. Votes for your own bins earn no Bin Lover points.',
 };
 
+const scoringSummaries: Record<BinfluencersSort, string> = {
+  lover: 'How we score Bin Lover',
+  shared: 'How we rank Love Shared',
+  loves: 'How we rank Most Loved',
+  bins: 'How we rank Most Bins',
+};
+
 function Binfluencers() {
   const { period, sort } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -62,7 +69,12 @@ function Binfluencers() {
           </Button>
         ))}
       </div>
-      <p className="binfluencers-note">{descriptions[sort]} {period !== 'all' ? 'Periods use UTC calendar dates.' : ''}</p>
+      <details key={sort} className="mb-4">
+        <summary>{scoringSummaries[sort]}</summary>
+        <p className="text-sm text-muted-foreground">
+          {descriptions[sort]} {period !== 'all' ? 'Periods use UTC calendar dates.' : ''}
+        </p>
+      </details>
       {people.length ? (
         <ol className="binfluencers-list" aria-label={binfluencersSorts.find(option => option.value === sort)?.label}>
           {people.map(person => (
