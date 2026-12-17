@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiscoverVoting } from "@/components/discover-voting";
 
-const fixture = vi.hoisted(() => ({ queue: vi.fn(), vote: vi.fn() }));
+const fixture = vi.hoisted(() => ({ queue: vi.fn(), vote: vi.fn(), haptic: vi.fn() }));
+vi.mock("@/lib/haptics", () => ({ triggerHaptic: fixture.haptic }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) => <a href="/bin/test">{children}</a>,
   useNavigate: () => vi.fn(),
@@ -41,6 +42,7 @@ function mount() {
 beforeEach(() => {
   fixture.queue.mockReset();
   fixture.vote.mockReset();
+  fixture.haptic.mockReset();
   fixture.queue.mockResolvedValue([bin]);
   // jsdom has no Web Animations API. The real swipe hook still saves the vote.
   HTMLElement.prototype.animate = vi.fn(() => ({
@@ -69,6 +71,8 @@ describe("Discover Love feedback", () => {
       fireEvent.click(button);
       await screen.findByText(message);
       expect(!!container.querySelector(".liquid-heart")).toBe(heart);
+      expect(fixture.haptic).toHaveBeenCalledTimes(status === "saved" ? 1 : 0);
+      if (status === "saved") expect(fixture.haptic).toHaveBeenCalledWith(label.toLowerCase());
       expect(fixture.vote).toHaveBeenCalledWith({
         data: { binId: bin.id, decision: label.toLowerCase() },
       });
@@ -82,5 +86,6 @@ describe("Discover Love feedback", () => {
     await screen.findByRole("alert");
     expect(container.querySelector(".liquid-heart")).toBeNull();
     expect(screen.getByText(bin.title)).toBeVisible();
+    expect(fixture.haptic).not.toHaveBeenCalled();
   });
 });

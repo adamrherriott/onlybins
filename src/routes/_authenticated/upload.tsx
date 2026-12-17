@@ -13,6 +13,7 @@ import { uploadBin } from "@/lib/bin-media.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { categories, friendlyError, pageHead, validateBin, validatePhoto } from "@/lib/bins";
 import { reencodeImage } from "@/lib/media";
+import { triggerHaptic } from "@/lib/haptics";
 
 const LocationEditor = lazy(() => import("@/components/location-editor"));
 const UploadMap = lazy(() => import("@/components/upload-map"));
@@ -113,6 +114,7 @@ function Upload() {
       if (pin) data.set("pin", JSON.stringify(pin));
       if (crop) data.set("cropped", "1");
       await uploadBin({ data });
+      triggerHaptic("upload");
       void qc.invalidateQueries({ queryKey: ["own-bins"] });
       setDone(true);
     } catch (x) {

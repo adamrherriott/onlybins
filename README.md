@@ -34,6 +34,7 @@ It's not a dating app. It's not a recycling directory. It's a dating-inspired so
 | 📍 Bin Profiles | View individual bin photographs, descriptions, scores, honours and location maps. |
 | 👑 Bin of the Week | Celebrate the standout bins from the OnlyBins community. |
 | 🔔 Notifications | Receive optional push notifications about achievements, activity and community updates. |
+| Haptic feedback | Optional, subtle vibration for confirmed votes, uploads and achievement unlocks on supported devices; switch off in My OnlyBins → Notifications. |
 | 👤 My OnlyBins | Manage your account, profile picture, submissions, achievements and notification preferences. |
 | 📱 Installable App | Install OnlyBins on compatible mobile and desktop devices as a Progressive Web App. |
 | 💌 Sharing | Share bin profiles, downloadable bin cards, achievements and personalised passport cards. |

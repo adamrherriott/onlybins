@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState, Loading } from "@/components/onlybins";
 import { categoryLabel, friendlyError } from "@/lib/bins";
 import { keyDecision } from "@/lib/voting";
+import { triggerHaptic } from "@/lib/haptics";
 import { useSwipeCard } from "@/hooks/use-swipe-card";
 import { getVotingQueue, submitVote } from "@/lib/voting.functions";
 
@@ -43,6 +44,7 @@ export function DiscoverVoting({ userId }: { userId: string }) {
   const mutation = useMutation({
     mutationFn: (vote: { binId: string; decision: "love" | "pass" }) => saveVote({ data: vote }),
     onSuccess: (result, vote) => {
+      if (result.status === "saved") triggerHaptic(vote.decision);
       setNotice(
         result.status === "already-voted"
           ? "Your earlier vote is already saved."

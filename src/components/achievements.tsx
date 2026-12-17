@@ -28,6 +28,7 @@ import {
   Gem,
 } from "lucide-react";
 import { engagementRpc } from "@/lib/engagement";
+import { triggerAchievementHaptic } from "@/lib/haptics";
 import { useAuth } from "@/hooks/use-auth";
 import { AchievementSharing } from "./achievement-sharing";
 import { toast } from "sonner";
@@ -221,6 +222,7 @@ export function EngagementActivity() {
   useEffect(() => {
     const fresh = q.data?.filter((b) => b.new);
     if (!id || !fresh?.length) return;
+    triggerAchievementHaptic(id, fresh);
     const b = fresh[0]!;
     toast.success(
       fresh.length === 1 ? "Badge unlocked · " + b.name : fresh.length + " new badges!",

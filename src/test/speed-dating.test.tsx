@@ -6,11 +6,13 @@ import { DateInvitation, SpeedDating } from "@/components/speed-dating";
 
 const fixture = vi.hoisted(() => ({
   rpc: vi.fn(),
+  haptic: vi.fn(),
   user: { id: "test-member", email_confirmed_at: "verified" } as {
     id: string;
     email_confirmed_at: string | null;
   } | null,
 }));
+vi.mock("@/lib/haptics", () => ({ triggerHaptic: fixture.haptic }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ ready: true, user: fixture.user }) }));
 vi.mock("@/lib/engagement", () => ({ engagementRpc: fixture.rpc }));
 vi.mock("@/components/account-agreement", () => ({
@@ -56,6 +58,7 @@ function mount(children: ReactNode) {
 }
 beforeEach(() => {
   fixture.rpc.mockReset();
+  fixture.haptic.mockReset();
   fixture.user = { id: "test-member", email_confirmed_at: "verified" };
 });
 afterEach(cleanup);
@@ -79,6 +82,7 @@ describe("Speed Dating", () => {
       p_pick: "a",
     });
     expect(fixture.rpc).toHaveBeenCalledTimes(2);
+    expect(fixture.haptic).toHaveBeenCalledExactlyOnceWith("date");
   });
   it("does not show a Love confirmation for an unaccepted or failed pick", async () => {
     fixture.rpc
@@ -92,6 +96,7 @@ describe("Speed Dating", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pick First bin" }));
     await screen.findByRole("alert");
     expect(container.querySelector(".liquid-heart")).toBeNull();
+    expect(fixture.haptic).not.toHaveBeenCalled();
   });
   it.each(["empty", "full"])("stops offering votes on a %s session", async (state) => {
     fixture.rpc.mockResolvedValue({

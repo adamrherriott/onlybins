@@ -3,6 +3,7 @@ import { LoveBook } from "@/components/love-book";
 import { MyBinType } from "@/components/my-bin-type";
 import { BinPassport } from "@/components/bin-passport";
 import { CommunicationPreferences } from "@/components/communication-preferences";
+import { HapticPreferences } from "@/components/haptic-preferences";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { LegalLinks } from "@/components/legal-links";
 import { requireCurrentAgreement } from "@/lib/account-legal";
@@ -212,7 +213,12 @@ function MineAccount({
       ) : section === "passport" ? (
         profile && <BinPassport username={profile.username} own />
       ) : section === "communications" ? (
-        userId && <CommunicationPreferences userId={userId} />
+        userId && (
+          <div className="space-y-4">
+            <CommunicationPreferences userId={userId} />
+            <HapticPreferences />
+          </div>
+        )
       ) : (
         <div className="space-y-6">
           <section aria-labelledby="support-onlybins-title" className="mb-4">

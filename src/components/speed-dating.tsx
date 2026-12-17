@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, HeartHandshake } from "lucide-react";
 import { engagementRpc } from "@/lib/engagement";
+import { triggerHaptic } from "@/lib/haptics";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "./ui/button";
 import { AccountAgreementGate } from "./account-agreement";
@@ -169,6 +170,7 @@ function DatingRoom({ userId }: { userId: string }) {
       await qc.cancelQueries({ queryKey: ["speed-dating", userId] });
     },
     onSuccess: (data) => {
+      if (data.accepted) triggerHaptic("date");
       qc.setQueryData(["speed-dating", userId], data);
       setFeedback(
         data.accepted

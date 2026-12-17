@@ -26,6 +26,7 @@ import {
 import { BinSharing } from "@/components/bin-sharing";
 import { LiquidHeart } from "@/components/liquid-heart";
 import { submitVote } from "@/lib/voting.functions";
+import { triggerHaptic } from "@/lib/haptics";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { SITE_URL } from '@/lib/seo';
@@ -318,8 +319,10 @@ function BinVote({ binId, userId }: { binId: string; userId: string }) {
     mutationFn: (decision: "love" | "pass") =>
       saveVote({ data: { binId, decision } }),
     onSuccess: (result, decision) => {
-      if (result.status === "saved") client.setQueryData(queryKey, decision);
-      else void client.invalidateQueries({ queryKey });
+      if (result.status === "saved") {
+        client.setQueryData(queryKey, decision);
+        triggerHaptic(decision);
+      } else void client.invalidateQueries({ queryKey });
       void client.invalidateQueries({ queryKey: ["discover-voting", userId] });
       void client.invalidateQueries({ queryKey: ["binboard"] });
       void client.invalidateQueries({ queryKey: ["binfluencers"] });
