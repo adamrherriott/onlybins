@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { keyDecision, rankDiscoverBins, swipeDecision } from "@/lib/voting";
+import {
+  keyDecision,
+  rankDiscoverBins,
+  swipeDecision,
+  swipeExitDuration,
+  swipeReleaseVelocity,
+} from "@/lib/voting";
 
 describe("Discover decisions", () => {
   it("maps a right swipe to Love", () => {
@@ -18,6 +24,16 @@ describe("Discover decisions", () => {
     expect(swipeDecision(20, 0)).toBeNull();
     expect(swipeDecision(90, 110)).toBeNull();
   });
+  it("accepts a short decisive flick in either direction", () => {
+    expect(swipeDecision(40, 8, 0.75)).toBe("love");
+    expect(swipeDecision(-45, 8, -1.2)).toBe("pass");
+  });
+  it("rejects short, slow, reversing, and diagonal flicks", () => {
+    expect(swipeDecision(39, 0, 3)).toBeNull();
+    expect(swipeDecision(70, 0, 0.74)).toBeNull();
+    expect(swipeDecision(60, 0, -1.2)).toBeNull();
+    expect(swipeDecision(50, 60, 2)).toBeNull();
+  });
   it("maps right arrow to Love", () => {
     expect(keyDecision("ArrowRight")).toBe("love");
   });
@@ -26,6 +42,26 @@ describe("Discover decisions", () => {
   });
   it("ignores unrelated keys", () => {
     expect(keyDecision("Tab")).toBeNull();
+  });
+});
+
+describe("Swipe momentum", () => {
+  const sample = (x: number, time: number, y = 0) => ({ x, y, time });
+  it("uses recent motion instead of the entire drag", () => {
+    expect(swipeReleaseVelocity([sample(0, 0), sample(10, 300), sample(70, 340)])).toBe(1.5);
+    expect(swipeReleaseVelocity([sample(0, 0), sample(-60, 40), sample(-60, 50)])).toBe(-1.2);
+  });
+  it("discards stale motion after a pause and vertical or near-zero-time motion", () => {
+    expect(swipeReleaseVelocity([sample(0, 0), sample(70, 40), sample(70, 160)])).toBe(0);
+    expect(swipeReleaseVelocity([sample(0, 0), sample(50, 40, 80)])).toBe(0);
+    expect(swipeReleaseVelocity([sample(0, 0), sample(50, 2)])).toBe(0);
+    expect(swipeReleaseVelocity([])).toBe(0);
+  });
+  it("uses a bounded exit speed and does not accelerate against the release direction", () => {
+    expect(swipeExitDuration(0)).toBe(360);
+    expect(swipeExitDuration(1)).toBe(230);
+    expect(swipeExitDuration(8)).toBe(140);
+    expect(swipeExitDuration(-1)).toBe(360);
   });
 });
 
