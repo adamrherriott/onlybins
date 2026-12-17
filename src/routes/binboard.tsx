@@ -18,8 +18,17 @@ export const Route = createFileRoute("/binboard")({
   loaderDeps: ({ search }) => ({ period: search.period, board: search.board }),
   loader: async ({ context, deps, cause }) => {
     // Keep controls mounted on tab changes; only initial navigation waits for the ranking.
-    if (cause !== "stay" && deps.board === "discover")
-      await context.queryClient.ensureQueryData(binboardQueryOptions(deps.period));
+    if (cause !== "stay" && deps.board === "discover") {
+      const options = binboardQueryOptions(deps.period);
+      const bins = await context.queryClient.ensureQueryData(options);
+      // Seed the browser with the same public results used for the server-rendered page.
+      return {
+        period: deps.period,
+        bins,
+        updatedAt: context.queryClient.getQueryState(options.queryKey)?.dataUpdatedAt,
+      };
+    }
+    return undefined;
   },
   head: () =>
     pageHead(
@@ -122,7 +131,12 @@ function Binboard() {
   );
 }
 function DiscoverBoard({ period }: { period: BinboardPeriod }) {
-  const query = useQuery(binboardQueryOptions(period));
+  const loaded = Route.useLoaderData();
+  const initial = loaded?.period === period ? loaded : undefined;
+  const query = useQuery({
+    ...binboardQueryOptions(period),
+    ...(initial ? { initialData: initial.bins, initialDataUpdatedAt: initial.updatedAt ?? 0 } : {}),
+  });
   if (query.isPending) return <RankingSkeleton />;
   if (!query.data)
     return <ErrorState message={friendlyError(query.error)} onRetry={() => void query.refetch()} />;

@@ -19,7 +19,13 @@ export const Route = createFileRoute('/binfluencers')({
   loaderDeps: ({ search }) => ({ period: search.period, sort: search.sort }),
   loader: async ({ context, deps, cause }) => {
     // Keep controls mounted on tab changes; only initial navigation waits for the ranking.
-    if (cause !== "stay") await context.queryClient.ensureQueryData(binfluencersQueryOptions(deps.period, deps.sort));
+    if (cause !== "stay") {
+      const options = binfluencersQueryOptions(deps.period, deps.sort);
+      const people = await context.queryClient.ensureQueryData(options);
+      // Seed the browser with the same public results used for the server-rendered page.
+      return { ...deps, people, updatedAt: context.queryClient.getQueryState(options.queryKey)?.dataUpdatedAt };
+    }
+    return undefined;
   },
   head: () => pageHead('Binfluencers – the bin spotting community', 'Meet the bin spotters and voters leading OnlyBins. Explore community rankings for uploads, votes and the love their bins receive.', { path: '/binfluencers' }),
   pendingComponent: BinfluencersPending,
@@ -69,7 +75,12 @@ const scoringSummaries: Record<BinfluencersSort, string> = {
 function Binfluencers() {
   const { period, sort } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const query = useQuery(binfluencersQueryOptions(period, sort));
+  const loaded = Route.useLoaderData();
+  const initial = loaded?.period === period && loaded.sort === sort ? loaded : undefined;
+  const query = useQuery({
+    ...binfluencersQueryOptions(period, sort),
+    ...(initial ? { initialData: initial.people, initialDataUpdatedAt: initial.updatedAt ?? 0 } : {}),
+  });
   const people = query.data;
   return (
     <>
