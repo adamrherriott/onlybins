@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Crown, Heart, HeartHandshake, Trash2, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorState, PageHeading } from '@/components/onlybins';
@@ -9,6 +9,7 @@ import { binboardPeriods, parseBinboardPeriod } from '@/lib/binboard';
 import { binfluencersSorts, parseBinfluencersSort, type BinfluencersSort } from '@/lib/binfluencers';
 import { binfluencersQueryOptions } from '@/lib/binfluencers-query';
 import '@/lib/binfluencers-layout.css';
+import { SlidingLeaderboardTabs } from "@/components/sliding-leaderboard-tabs";
 import { BoardTabsSkeleton, RankingSkeleton } from "@/components/page-skeletons";
 
 export const Route = createFileRoute('/binfluencers')({
@@ -16,8 +17,9 @@ export const Route = createFileRoute('/binfluencers')({
     period: parseBinboardPeriod(search['period']), sort: parseBinfluencersSort(search['sort']),
   }),
   loaderDeps: ({ search }) => ({ period: search.period, sort: search.sort }),
-  loader: async ({ context, deps }) => {
-    await context.queryClient.ensureQueryData(binfluencersQueryOptions(deps.period, deps.sort));
+  loader: async ({ context, deps, cause }) => {
+    // Keep controls mounted on tab changes; only initial navigation waits for the ranking.
+    if (cause !== "stay") await context.queryClient.ensureQueryData(binfluencersQueryOptions(deps.period, deps.sort));
   },
   head: () => pageHead('Binfluencers – the bin spotting community', 'Meet the bin spotters and voters leading OnlyBins. Explore community rankings for uploads, votes and the love their bins receive.', { path: '/binfluencers' }),
   pendingComponent: BinfluencersPending,
@@ -67,11 +69,12 @@ const scoringSummaries: Record<BinfluencersSort, string> = {
 function Binfluencers() {
   const { period, sort } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data: people } = useSuspenseQuery(binfluencersQueryOptions(period, sort));
+  const query = useQuery(binfluencersQueryOptions(period, sort));
+  const people = query.data;
   return (
     <>
       <PageHeading title="Binfluencers" subtitle="Good bins. Great taste. Meet the people finding them." />
-      <div className="period-tabs binfluencers-periods" role="group" aria-label="Leaderboard period">
+      <SlidingLeaderboardTabs label="Leaderboard period" selected={period} className="binfluencers-periods">
         {binboardPeriods.map(option => (
           <Button key={option.value} variant={period === option.value ? 'default' : 'outline'}
             aria-pressed={period === option.value}
@@ -79,8 +82,8 @@ function Binfluencers() {
             {option.label}
           </Button>
         ))}
-      </div>
-      <div className="period-tabs" role="group" aria-label="Rank Binfluencers by">
+      </SlidingLeaderboardTabs>
+      <SlidingLeaderboardTabs label="Rank Binfluencers by" selected={sort}>
         {binfluencersSorts.map(option => (
           <Button key={option.value} variant={sort === option.value ? 'default' : 'outline'}
             aria-pressed={sort === option.value}
@@ -89,14 +92,18 @@ function Binfluencers() {
             {option.label}
           </Button>
         ))}
-      </div>
+      </SlidingLeaderboardTabs>
       <details key={sort} className="mb-4">
         <summary>{scoringSummaries[sort]}</summary>
         <p className="text-sm text-muted-foreground">
           {descriptions[sort]} {period !== 'all' ? 'Periods use UTC calendar dates.' : ''}
         </p>
       </details>
-      {people.length ? (
+      {query.isPending ? (
+        <RankingSkeleton people stats={sort === 'lover' || sort === 'shared' ? 3 : 2} label="Finding the Binfluencers…" />
+      ) : !people ? (
+        <ErrorState message={friendlyError(query.error)} onRetry={() => void query.refetch()} />
+      ) : people.length ? (
         <ol className="binfluencers-list ob-content-reveal" aria-label={binfluencersSorts.find(option => option.value === sort)?.label}>
           {people.map(person => (
             <li key={person.username} className={`binfluencer-row${sort === 'lover' || sort === 'shared' ? ' binfluencer-row--lover' : ''}`}>

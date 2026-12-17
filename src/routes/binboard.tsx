@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Heart, MapPin, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, PageHeading } from "@/components/onlybins";
@@ -10,13 +10,15 @@ import { binboardQueryOptions } from "@/lib/binboard-query";
 import { DateBoard } from "@/components/date-board";
 import { BotwCurrent, BotwHistory } from "@/components/botw-board";
 import { BoardTabsSkeleton, RankingSkeleton } from "@/components/page-skeletons";
+import { SlidingLeaderboardTabs } from "@/components/sliding-leaderboard-tabs";
 import type { BinboardPeriod } from "@/lib/binboard";
 
 export const Route = createFileRoute("/binboard")({
   validateSearch: parseBinboardSearch,
   loaderDeps: ({ search }) => ({ period: search.period, board: search.board }),
-  loader: async ({ context, deps }) => {
-    if (deps.board === "discover")
+  loader: async ({ context, deps, cause }) => {
+    // Keep controls mounted on tab changes; only initial navigation waits for the ranking.
+    if (cause !== "stay" && deps.board === "discover")
       await context.queryClient.ensureQueryData(binboardQueryOptions(deps.period));
   },
   head: () =>
@@ -48,7 +50,7 @@ function Binboard() {
   return (
     <>
       <PageHeading title="The Binboard" subtitle="Good bins. A whole lot of love." />
-      <div className="period-tabs" role="group" aria-label="Leaderboard">
+      <SlidingLeaderboardTabs label="Leaderboard" selected={board}>
         <Button
           className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
           variant={board === "botw" ? "default" : "outline"}
@@ -73,10 +75,15 @@ function Binboard() {
         >
           Speed Dating
         </Button>
-      </div>
+      </SlidingLeaderboardTabs>
       {board === "botw" ? (
         <>
-          <div className="period-tabs flex-wrap" role="group" aria-label="Bin of the Week view">
+          <SlidingLeaderboardTabs
+            key="botw-view"
+            label="Bin of the Week view"
+            selected={view ?? "current"}
+            className="flex-wrap"
+          >
             <Button
               variant={view === "past" ? "outline" : "default"}
               aria-pressed={view !== "past"}
@@ -91,12 +98,12 @@ function Binboard() {
             >
               Past winners
             </Button>
-          </div>
+          </SlidingLeaderboardTabs>
           {view === "past" ? <BotwHistory /> : <BotwCurrent />}
         </>
       ) : (
         <>
-          <div className="period-tabs" role="group" aria-label="Leaderboard period">
+          <SlidingLeaderboardTabs key="period" label="Leaderboard period" selected={period}>
             {binboardPeriods.map((p) => (
               <Button
                 key={p.value}
@@ -107,7 +114,7 @@ function Binboard() {
                 {p.label}
               </Button>
             ))}
-          </div>
+          </SlidingLeaderboardTabs>
           {board === "dating" ? <DateBoard period={period} /> : <DiscoverBoard period={period} />}
         </>
       )}
@@ -115,7 +122,11 @@ function Binboard() {
   );
 }
 function DiscoverBoard({ period }: { period: BinboardPeriod }) {
-  const { data: bins } = useSuspenseQuery(binboardQueryOptions(period));
+  const query = useQuery(binboardQueryOptions(period));
+  if (query.isPending) return <RankingSkeleton />;
+  if (!query.data)
+    return <ErrorState message={friendlyError(query.error)} onRetry={() => void query.refetch()} />;
+  const bins = query.data;
   return (
     <>
       {bins.length ? (

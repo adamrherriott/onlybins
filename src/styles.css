@@ -834,3 +834,32 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
     min-height: 48px;
   }
 }
+
+/* Leaderboard selection follows the pressed button, without changing its hit area. */
+.ob-sliding-tabs { position: relative; isolation: isolate; }
+.ob-sliding-tabs > button {
+  position: relative;
+  z-index: 1;
+}
+.ob-sliding-tabs > button[aria-pressed="true"] {
+  border: 1px solid transparent;
+}
+.ob-sliding-tabs[data-indicator-ready] > button {
+  background: transparent;
+  color: var(--foreground);
+}
+.ob-sliding-tabs[data-indicator-ready] > button:not([aria-pressed="true"]):hover {
+  background: color-mix(in oklch, var(--accent) 65%, transparent);
+}
+.ob-tab-indicator {
+  position: absolute;
+  inset: 0 auto auto 0;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  pointer-events: none;
+  transition: transform 240ms cubic-bezier(.2,.8,.2,1),
+    width 240ms cubic-bezier(.2,.8,.2,1), height 240ms cubic-bezier(.2,.8,.2,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-tab-indicator { transition: none; }
+}
