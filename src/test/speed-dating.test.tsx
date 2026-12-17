@@ -68,15 +68,30 @@ describe("Speed Dating", () => {
       token: "offer-2",
       sides: [initial.sides[1], { id: "c", title: "Third bin", city: "Bath", country: "UK" }],
     });
-    mount(<SpeedDating />);
+    const { container } = mount(<SpeedDating />);
+    expect(container.querySelector(".liquid-heart")).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Pick First bin" }));
     await screen.findByRole("button", { name: "Pick Third bin" });
     expect(screen.getByText("19 left today")).toBeVisible();
+    expect(container.querySelector(".liquid-heart")).toHaveAttribute("aria-hidden", "true");
     expect(fixture.rpc).toHaveBeenCalledWith("ob_date_session", {
       p_token: "offer-1",
       p_pick: "a",
     });
     expect(fixture.rpc).toHaveBeenCalledTimes(2);
+  });
+  it("does not show a Love confirmation for an unaccepted or failed pick", async () => {
+    fixture.rpc
+      .mockResolvedValueOnce(initial)
+      .mockResolvedValueOnce({ ...initial, accepted: false, token: "offer-2" })
+      .mockRejectedValueOnce(new Error("Network error"));
+    const { container } = mount(<SpeedDating />);
+    fireEvent.click(await screen.findByRole("button", { name: "Pick First bin" }));
+    await screen.findByText("Your dates have changed. Here’s where you are now.");
+    expect(container.querySelector(".liquid-heart")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pick First bin" }));
+    await screen.findByRole("alert");
+    expect(container.querySelector(".liquid-heart")).toBeNull();
   });
   it.each(["empty", "full"])("stops offering votes on a %s session", async (state) => {
     fixture.rpc.mockResolvedValue({

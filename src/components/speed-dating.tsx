@@ -8,6 +8,7 @@ import { engagementRpc } from "@/lib/engagement";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "./ui/button";
 import { AccountAgreementGate } from "./account-agreement";
+import { LiquidHeart } from "./liquid-heart";
 
 type Side = { id: string; title: string; city: string; country: string };
 type Session = {
@@ -218,7 +219,10 @@ function DatingRoom({ userId }: { userId: string }) {
       </div>
       <div aria-live="polite" aria-atomic="true">
         <p className="date-line">{line}</p>
-        <p className="date-feedback">{feedback}</p>
+        <p className="date-feedback">
+          {vote.isSuccess && vote.data.accepted && <LiquidHeart key={vote.submittedAt} />}
+          {feedback}
+        </p>
       </div>
       {d.state === "ready" && (
         <div className="date-pair" aria-busy={vote.isPending}>

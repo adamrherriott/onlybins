@@ -24,6 +24,7 @@ import {
   isShareableBin,
 } from "@/lib/bin-sharing";
 import { BinSharing } from "@/components/bin-sharing";
+import { LiquidHeart } from "@/components/liquid-heart";
 import { submitVote } from "@/lib/voting.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -348,6 +349,9 @@ function BinVote({ binId, userId }: { binId: string; userId: string }) {
         </div>
       ) : vote.data ? (
         <p className="text-sm text-muted-foreground" role="status">
+          {mutation.isSuccess &&
+            mutation.data.status === "saved" &&
+            mutation.variables === "love" && <LiquidHeart key={mutation.submittedAt} />}
           You’ve already voted on this bin — you{" "}
           {vote.data === "love" ? "loved it" : "passed on it"}.
         </p>

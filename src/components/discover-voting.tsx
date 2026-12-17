@@ -1,4 +1,5 @@
 import { DateInvitation } from "./speed-dating";
+import { LiquidHeart } from "./liquid-heart";
 import { useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -51,6 +52,11 @@ export function DiscoverVoting({ userId }: { userId: string }) {
       );
     },
   });
+  const loved =
+    mutation.isSuccess &&
+    mutation.data.status === "saved" &&
+    mutation.variables.decision === "love";
+  const loveFeedback = loved ? <LiquidHeart key={mutation.submittedAt} /> : null;
   const swipe = useSwipeCard(
     async (decision) => {
       if (!bin) throw new Error("No bin available.");
@@ -78,7 +84,10 @@ export function DiscoverVoting({ userId }: { userId: string }) {
         <div className="mb-4 space-y-2">
           <h2 className="text-xl font-bold">You’ve bin around the block!</h2>
           <p>You’re all caught up. No more approved bins to swipe on right now.</p>
-          <p role="status">{notice}</p>
+          <p role="status">
+            {loveFeedback}
+            {notice}
+          </p>
           <Button
             variant="outline"
             disabled={queue.isFetching}
@@ -174,6 +183,7 @@ export function DiscoverVoting({ userId }: { userId: string }) {
         </Button>
       </div>
       <div className="vote-feedback" role="status" aria-live="polite">
+        {loveFeedback}
         {mutation.isPending ? "Saving your vote…" : notice}
       </div>
       {mutation.isError && (
