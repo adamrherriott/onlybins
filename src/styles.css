@@ -206,6 +206,7 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 370px) { .brand-lockup { width: 104px; } }
 .nav-link { color: var(--muted-foreground); border-radius: 999px; padding: 12px 18px; display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; }
 .nav-link svg { width: 18px; height: 18px; }
+.nav-link { transition: background-color 180ms ease-out, color 180ms ease-out; }
 .nav-link.active { color: var(--foreground); background: var(--accent); }
 .main-content { max-width: 1160px; margin: auto; padding: 38px 0 30px; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }

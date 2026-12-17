@@ -64,7 +64,7 @@ function Binboard() {
           className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
           variant={board === "botw" ? "default" : "outline"}
           aria-pressed={board === "botw"}
-          onClick={() => void navigate({ search: { period, board: "botw" } })}
+          onClick={() => void navigate({ resetScroll: false, search: { period, board: "botw" } })}
         >
           Bin of the Week
         </Button>
@@ -72,7 +72,9 @@ function Binboard() {
           className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
           variant={board === "discover" ? "default" : "outline"}
           aria-pressed={board === "discover"}
-          onClick={() => void navigate({ search: { period, board: "discover" } })}
+          onClick={() =>
+            void navigate({ resetScroll: false, search: { period, board: "discover" } })
+          }
         >
           Discover loves
         </Button>
@@ -80,7 +82,7 @@ function Binboard() {
           className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
           variant={board === "dating" ? "default" : "outline"}
           aria-pressed={board === "dating"}
-          onClick={() => void navigate({ search: { period, board: "dating" } })}
+          onClick={() => void navigate({ resetScroll: false, search: { period, board: "dating" } })}
         >
           Speed Dating
         </Button>
@@ -96,14 +98,21 @@ function Binboard() {
             <Button
               variant={view === "past" ? "outline" : "default"}
               aria-pressed={view !== "past"}
-              onClick={() => void navigate({ search: { period, board: "botw" } })}
+              onClick={() =>
+                void navigate({ resetScroll: false, search: { period, board: "botw" } })
+              }
             >
               Current Binboard
             </Button>
             <Button
               variant={view === "past" ? "default" : "outline"}
               aria-pressed={view === "past"}
-              onClick={() => void navigate({ search: { period, board: "botw", view: "past" } })}
+              onClick={() =>
+                void navigate({
+                  resetScroll: false,
+                  search: { period, board: "botw", view: "past" },
+                })
+              }
             >
               Past winners
             </Button>
@@ -118,7 +127,9 @@ function Binboard() {
                 key={p.value}
                 variant={period === p.value ? "default" : "outline"}
                 aria-pressed={period === p.value}
-                onClick={() => void navigate({ search: { period: p.value, board } })}
+                onClick={() =>
+                  void navigate({ resetScroll: false, search: { period: p.value, board } })
+                }
               >
                 {p.label}
               </Button>

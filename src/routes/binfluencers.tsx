@@ -89,7 +89,7 @@ function Binfluencers() {
         {binboardPeriods.map(option => (
           <Button key={option.value} variant={period === option.value ? 'default' : 'outline'}
             aria-pressed={period === option.value}
-            onClick={() => void navigate({ search: { period: option.value, sort } })}>
+            onClick={() => void navigate({ resetScroll: false, search: { period: option.value, sort } })}>
             {option.label}
           </Button>
         ))}
@@ -98,7 +98,7 @@ function Binfluencers() {
         {binfluencersSorts.map(option => (
           <Button key={option.value} variant={sort === option.value ? 'default' : 'outline'}
             aria-pressed={sort === option.value}
-            onClick={() => void navigate({ search: { period, sort: option.value } })}>
+            onClick={() => void navigate({ resetScroll: false, search: { period, sort: option.value } })}>
             {option.value === 'loves' ? <Heart size={16} /> : option.value === 'bins' ? <Trash2 size={16} /> : option.value === 'shared' ? <HeartHandshake size={16} /> : <Trophy size={16} />}
             {option.label}
           </Button>

@@ -1,7 +1,7 @@
 import { ConfirmationStatus } from "@/components/confirmation-feedback";
 import { PushChoices } from "./push-choices";
 import { useEffect, useState } from "react";
-import { useLocation } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import {
   Dialog,
   DialogContent,
@@ -338,9 +338,13 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
           </p>
         </div>
       </details>
-      <a className="block border-t py-3 text-sm underline" href="/privacy#engagement-privacy">
+      <Link
+        className="block border-t py-3 text-sm underline"
+        to="/privacy"
+        hash="engagement-privacy"
+      >
         Notification privacy
-      </a>
+      </Link>
     </Card>
   );
 }

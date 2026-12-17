@@ -5,8 +5,19 @@ vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({ user: null, ready: true, profile: null, isAdmin: false }),
 }));
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children, ...props }: { to: string; children: ReactNode }) => (
-    <a href={to} {...props}>
+  Link: ({
+    to,
+    children,
+    activeOptions: _activeOptions,
+    activeProps: _activeProps,
+    ...props
+  }: {
+    to: string;
+    children: ReactNode;
+    activeOptions?: unknown;
+    activeProps?: unknown;
+  }) => (
+    <a href={to} {...props} onClick={(event) => event.preventDefault()}>
       {children}
     </a>
   ),
@@ -38,7 +49,7 @@ describe("public legal menu", () => {
       "href",
       "mailto:hello@onlybins.app",
     );
-    fireEvent.click(summary);
+    fireEvent.click(nav.getByRole("link", { name: "Terms of Use" }));
     expect(details).not.toHaveAttribute("open");
   });
 });

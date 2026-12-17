@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { Link } from "@tanstack/react-router";
 import { PageHeading } from "@/components/onlybins";
 import { legalDocuments } from "@/lib/legal-documents";
 import { legalRelease } from "@/lib/legal-release";
@@ -18,9 +19,9 @@ export function LegalDocumentPage({ document }: { document: "terms" | "privacy" 
         </aside>
       )}
       <p className="legal-document-actions">
-        <a href={document === "terms" ? "/privacy" : "/terms"}>
+        <Link to={document === "terms" ? "/privacy" : "/terms"}>
           {document === "terms" ? "Privacy Notice" : "Terms of Use"}
-        </a>
+        </Link>
         <button type="button" onClick={() => window.print()}>
           Print or save a copy
         </button>

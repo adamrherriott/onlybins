@@ -124,6 +124,8 @@ function Admin() {
             <Link
               to="/admin"
               search={{ view: item.id, status, period, sort }}
+              activeOptions={{ exact: true }}
+              resetScroll={false}
               aria-current={view === item.id ? "page" : undefined}
               onClick={item.id === "push" ? () => setPreset(null) : undefined}
             >
@@ -152,7 +154,7 @@ function Admin() {
       {view === "approvals" && (
         <AdminApprovals
           tab={status}
-          setTab={(next) => void navigate({ search: { view: "approvals", status: next } })}
+          setTab={(next) => void navigate({ resetScroll: false, search: { view: "approvals", status: next } })}
         />
       )}
       {view === "push" && (

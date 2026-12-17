@@ -34,6 +34,7 @@ export function AccountSectionTabs({ section }: { section: AccountSection | unde
             to="/my-onlybins"
             search={value ? { section: value } : {}}
             activeOptions={{ exact: true }}
+            resetScroll={false}
             style={{ gridArea: value ?? "account" }}
             aria-current={section === value ? "page" : undefined}
           >

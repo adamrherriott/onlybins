@@ -221,7 +221,7 @@ function About() {
         </p>
         <p>
           For interviews and media enquiries, visit our{" "}
-          <a href="/press" className="underline">press and media page</a>.
+          <Link to="/press" className="underline">press and media page</Link>.
         </p>
         <p>
           Questions or suggestions? Email{" "}

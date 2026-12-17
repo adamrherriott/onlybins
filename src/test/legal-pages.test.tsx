@@ -1,9 +1,13 @@
 import { createHash } from "node:crypto";
+import type { ReactNode } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { legalDocuments, legalDocumentSnapshot } from "@/lib/legal-documents";
 import { legalRelease } from "@/lib/legal-release";
 
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
+}));
 vi.mock("@/components/onlybins", () => ({
   PageHeading: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));

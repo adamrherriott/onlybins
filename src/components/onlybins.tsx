@@ -33,8 +33,7 @@ const mobileLabels: Record<string, string> = {
   "/binboard": "Binboard",
   "/my-onlybins": "Account",
 };
-function Navigation({ mobile = false }: { mobile?: boolean }) {
-  const pathname = useLocation({ select: (location) => location.pathname });
+export function Navigation({ mobile = false }: { mobile?: boolean }) {
   const { isAdmin } = useAuth();
   return (
     <nav
@@ -45,9 +44,10 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
         <Link
           key={to}
           to={to}
-          className={`nav-link ${pathname === to ? "active" : ""}`}
+          className="nav-link"
+          activeOptions={{ exact: true, includeSearch: false }}
+          activeProps={{ className: "active" }}
           aria-label={label}
-          aria-current={pathname === to ? "page" : undefined}
         >
           <Icon />
           <span>
@@ -66,7 +66,12 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
         </Link>
       ))}
       {isAdmin && !mobile && (
-        <Link to="/admin" className={`nav-link ${pathname === "/admin" ? "active" : ""}`}>
+        <Link
+          to="/admin"
+          className="nav-link"
+          activeOptions={{ exact: true, includeSearch: false }}
+          activeProps={{ className: "active" }}
+        >
           <ShieldCheck />
           <span>Admin</span>
         </Link>
@@ -259,9 +264,13 @@ function Account() {
           variant="ghost"
           size="icon"
           className="mobile-moderation-link rounded-full"
-          aria-label="Moderation"
+          aria-label="Admin"
         >
-          <Link to="/admin">
+          <Link
+            to="/admin"
+            activeOptions={{ exact: true, includeSearch: false }}
+            activeProps={{ className: "bg-accent" }}
+          >
             <ShieldCheck />
           </Link>
         </Button>
