@@ -567,7 +567,6 @@ details:not(.notification-group)[open] > summary::before { transform: rotate(45d
 .notification-panel { display: grid; gap: .65rem; min-width: 0; padding: .2rem 0 1rem; }
 .notification-choice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; padding: .55rem 0; font-size: .875rem; cursor: pointer; }
 .notification-choice small { display: block; font-size: .8rem; }
-.notification-choice input { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
 
 .date-invite,.dating-room { max-width: 54rem; margin: 0 auto 1.5rem; }
 .date-invite { display: grid; justify-items: start; gap: .65rem; padding: 1.25rem; border: 1px solid var(--primary); border-radius: 1rem; background: var(--card); }

@@ -45,7 +45,7 @@ describe("combined push consent", () => {
     const connect = vi.fn().mockResolvedValue(undefined);
     renderChoices(connect);
     fireEvent.click(await screen.findByText("Alert types"));
-    const battles = await screen.findByRole("checkbox", { name: /Battles/ });
+    const battles = await screen.findByRole("switch", { name: /Battles/ });
     expect(battles).not.toBeChecked();
     fireEvent.click(
       screen.getByRole("button", { name: "Enable this device and accept all 2 alert types" }),
@@ -71,10 +71,19 @@ describe("combined push consent", () => {
     const categories = await screen.findByText("Alert types");
     expect(categories.closest("details")).not.toHaveAttribute("open");
     fireEvent.click(categories);
-    fireEvent.click(screen.getByRole("checkbox", { name: /Battles/ }));
+    const battles = screen.getByRole("switch", { name: /Battles/ });
+    fireEvent.click(battles);
+    expect(battles).toBeChecked();
+    expect(rpc.mock.calls.every(([name]) => name === "ob_preferences")).toBe(true);
     fireEvent.click(categories);
     fireEvent.click(screen.getByText("Digests & quiet hours"));
     fireEvent.change(screen.getByLabelText("Summary frequency"), { target: { value: "daily" } });
+    const quiet = screen.getByRole("switch", { name: /Quiet hours/ });
+    expect(quiet).not.toBeChecked();
+    fireEvent.click(quiet);
+    expect(quiet).toBeChecked();
+    expect(screen.getByLabelText("From")).toHaveValue("22:00");
+    expect(screen.getByLabelText("Until")).toHaveValue("08:00");
     fireEvent.click(screen.getByRole("button", { name: "Save my choices" }));
     await waitFor(() =>
       expect(rpc).toHaveBeenCalledWith(
@@ -82,6 +91,8 @@ describe("combined push consent", () => {
         expect.objectContaining({
           p_action: "custom",
           p_frequency: "daily",
+          p_start: "22:00",
+          p_end: "08:00",
           p_categories: ["badges", "battles"],
         }),
       ),
@@ -94,8 +105,8 @@ describe("combined push consent", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Enable this device/ }));
     await screen.findByText("Permission denied");
     expect(document.querySelector(".ob-confirmation-pulse")).toBeNull();
-    expect(screen.getByRole("checkbox", { name: /Battles/ })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: /Badges/ })).toBeChecked();
+    expect(screen.getByRole("switch", { name: /Battles/ })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: /Badges/ })).toBeChecked();
     expect(rpc.mock.calls.every(([name]) => name === "ob_preferences")).toBe(true);
   });
 });
