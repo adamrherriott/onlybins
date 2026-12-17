@@ -1,7 +1,17 @@
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
-import { Camera, CheckCircle2, ImagePlus, MapPin, MapPinned, MapPinOff } from "lucide-react";
+import {
+  Camera,
+  CheckCircle2,
+  ImagePlus,
+  MapPin,
+  MapPinned,
+  MapPinOff,
+  Heart,
+  UploadCloud,
+  Sparkles,
+} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { BinPhotoCrop, type PhotoCrop } from "@/components/bin-photo-crop";
@@ -17,6 +27,87 @@ import { triggerHaptic } from "@/lib/haptics";
 
 const LocationEditor = lazy(() => import("@/components/location-editor"));
 const UploadMap = lazy(() => import("@/components/upload-map"));
+const uploadStages = {
+  preparing: {
+    label: "Preparing your photo",
+    messages: [
+      "Getting your bin date-ready…",
+      "Making sure we get its good side…",
+      "Every bin deserves a glow-up…",
+    ],
+    icon: Heart,
+  },
+  compressing: {
+    label: "Optimising your photo",
+    messages: [
+      "A little makeover never hurt…",
+      "Getting your bin looking wheelie good…",
+      "A little less baggage…",
+    ],
+    icon: Sparkles,
+  },
+  submitting: {
+    label: "Uploading your photo and submitting for approval",
+    messages: [
+      "Sending unsolicited bin pics…",
+      "Playing matchmaker…",
+      "Delivering a wheelie good bin pic…",
+    ],
+    icon: UploadCloud,
+  },
+  complete: {
+    label: "Submitted for moderation",
+    messages: [
+      "Your bin is ready to mingle!",
+      "Another eligible bin on the market!",
+      "Love at first waste?",
+    ],
+    icon: CheckCircle2,
+  },
+} as const;
+type UploadStage = keyof typeof uploadStages;
+type UploadStatus = { stage: UploadStage; message: string };
+const steps = ["preparing", "compressing", "submitting"] as const;
+
+function uploadStatus(stage: UploadStage): UploadStatus {
+  const { messages } = uploadStages[stage];
+  return { stage, message: messages[Math.floor(Math.random() * messages.length)] ?? messages[0] };
+}
+
+function UploadProgress({ status }: { status: UploadStatus }) {
+  const { stage, message } = status;
+  const { label, icon: Icon } = uploadStages[stage];
+  const completed = stage === "complete" ? steps.length : steps.indexOf(stage);
+  return (
+    <div className="w-full rounded-2xl border border-primary/15 bg-primary/5 px-4 py-5 text-center">
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <div className="mx-auto mb-3 grid size-16 place-items-center rounded-full bg-primary/10 text-primary">
+          <Icon
+            aria-hidden="true"
+            size={32}
+            className={
+              stage === "complete"
+                ? "motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-300"
+                : "motion-safe:animate-pulse"
+            }
+          />
+        </div>
+        <p className="text-lg font-semibold text-foreground">{message}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{label}</p>
+      </div>
+      <div className="mt-4 flex gap-1.5" aria-hidden="true">
+        {steps.map((step, index) => (
+          <div key={step} className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-primary/10">
+            <div
+              className={`h-full rounded-full motion-safe:transition-colors motion-safe:duration-300 ${index < completed ? "bg-primary" : index === completed ? "bg-primary/60 motion-safe:animate-pulse" : ""}`}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 type LocationChoice = BinLocation & { fromPhoto?: boolean; needsPlace?: boolean };
 
 export const Route = createFileRoute("/_authenticated/upload")({
@@ -91,10 +182,11 @@ function Upload() {
   const f = { ...fields, city, country };
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [status, setStatus] = useState<UploadStatus | null>(null);
+  const submitting = useRef(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy || editing) return;
+    if (submitting.current || editing || choosing || status?.stage === "complete") return;
     setErr("");
     if (!file) {
       setErr("Choose a photograph first.");
@@ -105,29 +197,37 @@ function Upload() {
       setErr(issue ?? "Please sign in again.");
       return;
     }
+    submitting.current = true;
     setBusy(true);
+    setStatus(uploadStatus("preparing"));
     try {
-      const blob = await reencodeImage(file, undefined, crop?.area);
+      const blob = await reencodeImage(file, undefined, crop?.area, () =>
+        setStatus(uploadStatus("compressing")),
+      );
       const data = new FormData();
       data.set("photo", blob, "bin.webp");
       for (const [key, value] of Object.entries(f)) data.set(key, value);
       if (pin) data.set("pin", JSON.stringify(pin));
       if (crop) data.set("cropped", "1");
+      setStatus(uploadStatus("submitting"));
       await uploadBin({ data });
       triggerHaptic("upload");
       void qc.invalidateQueries({ queryKey: ["own-bins"] });
-      setDone(true);
+      setStatus(uploadStatus("complete"));
     } catch (x) {
-      setErr(friendlyError(x));
+      setStatus(null);
+      setErr(`Well, that was rubbish. ${friendlyError(x)}`);
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
-  if (done)
+  if (status?.stage === "complete")
     return (
       <div className="empty-state">
-        <CheckCircle2 size={45} className="text-primary" />
-        <h2>You’ve got excellent bin taste.</h2>
+        <div className="w-full max-w-md">
+          <UploadProgress status={status} />
+        </div>
         <p>
           Your bin is awaiting approval and will appear in Discover once a moderator approves it.
         </p>
@@ -141,6 +241,7 @@ function Upload() {
       {label}
       <input
         required
+        disabled={busy}
         maxLength={80}
         value={f[k]}
         onChange={(e) => {
@@ -224,7 +325,12 @@ function Upload() {
             <div>
               <ImagePlus size={28} />
               <p className="sample-note my-3">JPEG, PNG or WebP · Up to 10 MB</p>
-              <Button type="button" variant="outline" onClick={() => input.current?.click()}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => input.current?.click()}
+              >
                 <Camera /> Choose photograph
               </Button>
               {precisePinsEnabled && (
@@ -238,6 +344,7 @@ function Upload() {
           <input
             ref={input}
             type="file"
+            disabled={busy}
             className="hidden"
             accept="image/jpeg,image/png,image/webp"
             aria-label="Bin photograph"
@@ -340,6 +447,7 @@ function Upload() {
           <label className="field full">
             Category
             <select
+              disabled={busy}
               value={f.category}
               onChange={(e) => setFields({ ...fields, category: e.target.value })}
             >
@@ -353,6 +461,7 @@ function Upload() {
           <label className="field full">
             Caption (optional · {f.caption.length}/300)
             <textarea
+              disabled={busy}
               rows={3}
               maxLength={300}
               value={f.caption}
@@ -360,6 +469,11 @@ function Upload() {
             />
           </label>
         </div>
+        {status && (
+          <div className="mt-6">
+            <UploadProgress status={status} />
+          </div>
+        )}
         <p role="alert" className="text-destructive text-sm mt-4">
           {err}
         </p>
