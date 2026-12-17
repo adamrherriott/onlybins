@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/use-auth", () => ({
@@ -22,6 +22,11 @@ describe("public legal menu", () => {
         <p>Page content</p>
       </AppShell>,
     );
+    const summary = screen.getByLabelText("Information and policies");
+    const details = summary.closest("details");
+    expect(details).not.toHaveAttribute("open");
+    fireEvent.click(summary);
+    expect(details).toHaveAttribute("open");
     const nav = within(screen.getByRole("navigation", { name: "Public information" }));
     expect(nav.getByRole("link", { name: "Terms of Use" })).toHaveAttribute("href", "/terms");
     expect(nav.getByRole("link", { name: "Privacy Notice" })).toHaveAttribute("href", "/privacy");
@@ -33,6 +38,8 @@ describe("public legal menu", () => {
       "href",
       "mailto:hello@onlybins.app",
     );
+    fireEvent.click(summary);
+    expect(details).not.toHaveAttribute("open");
   });
 });
 
