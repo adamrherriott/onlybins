@@ -10,35 +10,28 @@ vi.mock("@tanstack/react-router", () => ({
       {children}
     </a>
   ),
-  useLocation: ({
-    select,
-  }: {
-    select: (location: { pathname: string }) => string;
-  }) => select({ pathname: "/auth" }),
+  useLocation: ({ select }: { select: (location: { pathname: string }) => string }) =>
+    select({ pathname: "/auth" }),
 }));
 import { AppShell } from "@/components/onlybins";
 afterEach(cleanup);
 describe("public legal menu", () => {
-  it("provides public terms, privacy and support links in the signed-out menu", () => {
+  it("provides public terms, privacy, support and contact links in the signed-out menu", () => {
     render(
       <AppShell>
         <p>Page content</p>
       </AppShell>,
     );
-    const nav = within(
-      screen.getByRole("navigation", { name: "Public information" }),
-    );
-    expect(nav.getByRole("link", { name: "Terms of Use" })).toHaveAttribute(
+    const nav = within(screen.getByRole("navigation", { name: "Public information" }));
+    expect(nav.getByRole("link", { name: "Terms of Use" })).toHaveAttribute("href", "/terms");
+    expect(nav.getByRole("link", { name: "Privacy Notice" })).toHaveAttribute("href", "/privacy");
+    expect(nav.getByRole("link", { name: "Support" })).toHaveAttribute(
       "href",
-      "/terms",
-    );
-    expect(nav.getByRole("link", { name: "Privacy Notice" })).toHaveAttribute(
-      "href",
-      "/privacy",
+      "mailto:support@onlybins.app",
     );
     expect(nav.getByRole("link", { name: "Contact" })).toHaveAttribute(
       "href",
-      "mailto:support@onlybins.app",
+      "mailto:hello@onlybins.app",
     );
   });
 });

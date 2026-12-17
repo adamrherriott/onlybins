@@ -58,37 +58,103 @@ describe("public rankings", () => {
     ]);
   });
 
-  it("aggregates only activity on approved bins without revealing account or vote IDs", async () => {
+  it("requests approved-only Binfluencer aggregates and exposes only public ranking fields", async () => {
     vi.stubEnv("VITE_ONLYBINS_ISOLATED_TEST", "false");
-    const data = {
-      bins: [{ id: "approved", owner_id: "owner", created_at: "2026-01-01T00:00:00Z" }],
-      votes: [
-        { id: "v1", voter_id: "voter", bin_id: "approved", decision: "love" },
-        { id: "v2", voter_id: "voter", bin_id: "hidden", decision: "love" },
+    // The scoring SQL now calculates the totals (including Speed Dating) in the
+    // database. The Worker must request public-scope results and project/rank
+    // those authoritative totals, not read individual bins, profiles or votes.
+    admin.rpc.mockResolvedValue({
+      data: [
+        {
+          id: "private-voter-id",
+          username: "Fan",
+          avatar: null,
+          binCount: 0,
+          loveCount: 0,
+          passCount: 0,
+          votedLoveCount: 1,
+          votedPassCount: 0,
+          dateCount: 1,
+          score: 1.5,
+          loverActive: true,
+        },
+        {
+          id: "private-owner-id",
+          username: "BinMaster",
+          avatar: null,
+          binCount: 1,
+          loveCount: 1,
+          passCount: 0,
+          votedLoveCount: 0,
+          votedPassCount: 0,
+          dateCount: 0,
+          score: 5,
+          loverActive: true,
+        },
+        {
+          id: "private-self-only-id",
+          username: "SelfOnly",
+          avatar: null,
+          binCount: 0,
+          loveCount: 0,
+          passCount: 0,
+          votedLoveCount: 0,
+          votedPassCount: 0,
+          dateCount: 1,
+          score: 0,
+          loverActive: false,
+        },
       ],
-      profiles: [
-        { id: "owner", username: "BinMaster" },
-        { id: "voter", username: "Fan" },
-      ],
-    };
-    const eq = vi.fn().mockReturnThis();
-    admin.from.mockImplementation((table: keyof typeof data) => ({
-      select: vi.fn().mockReturnThis(),
-      eq,
-      order: vi.fn().mockReturnThis(),
-      limit: vi.fn().mockReturnThis(),
-      lte: vi.fn().mockReturnThis(),
-      in: vi.fn().mockReturnThis(),
-      gt: () => ({ data: [] }),
-      data: data[table],
-    }));
-    const rows = await publicRankings().binfluencers("all", "lover");
-    expect(eq).toHaveBeenCalledWith("moderation_status", "approved");
-    expect(rows.map(({ username, score }) => [username, score])).toEqual([
-      ["BinMaster", 3],
-      ["Fan", 1],
+    });
+    const board = publicRankings();
+    const rows = await board.binfluencers("all", "lover");
+    expect(admin.rpc).toHaveBeenCalledExactlyOnceWith("ob_binfluencer_totals", {
+      p_start: null,
+      p_end: expect.any(String),
+      p_all_votes: false,
+      p_all_accounts: false,
+    });
+    expect(rows).toStrictEqual([
+      {
+        rank: 1,
+        username: "BinMaster",
+        binCount: 1,
+        loveCount: 1,
+        passCount: 0,
+        votedLoveCount: 0,
+        votedPassCount: 0,
+        dateCount: 0,
+        score: 5,
+      },
+      {
+        rank: 2,
+        username: "Fan",
+        binCount: 0,
+        loveCount: 0,
+        passCount: 0,
+        votedLoveCount: 1,
+        votedPassCount: 0,
+        dateCount: 1,
+        score: 1.5,
+      },
     ]);
-    expect(JSON.stringify(rows)).not.toMatch(/"id"|owner_id|voter_id|bin_id|hidden/);
+    expect(JSON.stringify(rows)).not.toMatch(/"id"|private-|owner_id|voter_id|bin_id|loverActive/);
+    expect(
+      (await board.binfluencers("all", "shared")).map(({ username, rank }) => [username, rank]),
+    ).toStrictEqual([
+      ["Fan", 1],
+      ["SelfOnly", 2],
+    ]);
+    expect(admin.from).not.toHaveBeenCalled();
+  });
+
+  it("never publishes a partial Binfluencer board when the service aggregate fails", async () => {
+    vi.stubEnv("VITE_ONLYBINS_ISOLATED_TEST", "false");
+    admin.rpc.mockResolvedValue({ data: null, error: new Error("unavailable") });
+    await expect(publicRankings().binfluencers("weekly", "lover")).rejects.toThrow(
+      "Could not load Binfluencers",
+    );
+    expect(admin.from).not.toHaveBeenCalled();
   });
 
   it("never treats an unavailable aggregate as an empty board", async () => {
