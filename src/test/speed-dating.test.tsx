@@ -90,6 +90,10 @@ describe("Speed Dating", () => {
     fireEvent.click(passed);
     await waitFor(() => expect(chosen).toBeDisabled());
     expect(passed).toBeDisabled();
+    expect(chosen).toHaveAttribute("data-vote-pending", "true");
+    expect(chosen).toHaveAttribute("aria-busy", "true");
+    expect(passed).not.toHaveAttribute("data-vote-pending");
+    expect(screen.getByText("Saving your pick…")).toBeVisible();
     expect(container.querySelector("[data-date-result]")).toBeNull();
     expect(fixture.haptic).not.toHaveBeenCalled();
     await waitFor(() => expect(fixture.rpc).toHaveBeenCalledTimes(2));
@@ -103,6 +107,8 @@ describe("Speed Dating", () => {
     );
     expect(passedCard.querySelector(".date-winner-heart")).toBeNull();
     expect(chosen).toHaveTextContent("Picked!");
+    expect(chosen).not.toHaveAttribute("data-vote-pending");
+    expect(screen.queryByText("Saving your pick…")).toBeNull();
     expect(chosen).toBeDisabled();
     expect(passed).toBeDisabled();
     expect(screen.getByText("You picked " + name + ".")).toBeInTheDocument();
@@ -224,6 +230,8 @@ describe("Speed Dating", () => {
     expect(container.querySelector(".liquid-heart")).toBeNull();
     expect(container.querySelector("[data-date-result]")).toBeNull();
     expect(container.querySelector(".date-saved-heart")).toBeNull();
+    expect(container.querySelector("[data-vote-pending]")).toBeNull();
+    expect(screen.queryByText("Saving your pick…")).toBeNull();
     expect(screen.getByRole("button", { name: "Pick First bin" })).toBeEnabled();
     expect(fixture.haptic).not.toHaveBeenCalled();
   });

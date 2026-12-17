@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "./ui/button";
 import { AccountAgreementGate } from "./account-agreement";
 import { LiquidHeart } from "./liquid-heart";
+import { VoteActionButton } from "./vote-action-button";
 
 type Side = { id: string; title: string; city: string; country: string };
 type Session = {
@@ -254,6 +255,7 @@ function DatingRoom({ userId }: { userId: string }) {
   const left = d.limit - d.used;
   const shown = celebration?.round ?? d;
   const shownLeft = shown.limit - shown.used;
+  const saving = vote.isPending && celebration === null;
   const busy = vote.isPending || celebration !== null;
   const confirmed = vote.isSuccess && vote.data.accepted;
   const entering = !celebration && confirmed && vote.data.token === d.token;
@@ -279,6 +281,7 @@ function DatingRoom({ userId }: { userId: string }) {
   function choose(pick: string) {
     if (busy || pickLocked.current || !d?.token) return;
     pickLocked.current = true;
+    setFeedback("");
     vote.mutate({ token: d.token, pick, round: d });
   }
   return (
@@ -297,7 +300,7 @@ function DatingRoom({ userId }: { userId: string }) {
             <Heart className="date-saved-heart" fill="currentColor" aria-hidden="true" />
           )}
           {chosenName && <span className="sr-only">You picked {chosenName}. </span>}
-          {feedback}
+          {saving ? "Saving your pick…" : feedback}
         </p>
       </div>
       {shown.state === "ready" && (
@@ -308,15 +311,16 @@ function DatingRoom({ userId }: { userId: string }) {
               side={s}
               result={celebration ? (s.id === celebration.pick ? "chosen" : "passed") : undefined}
             >
-              <Button
+              <VoteActionButton
                 type="button"
                 aria-label={"Pick " + s.title}
+                pending={saving && vote.variables?.pick === s.id}
                 disabled={busy || !shown.token}
                 onClick={() => choose(s.id)}
               >
                 {celebration?.pick === s.id ? "Picked!" : "Pick me"}{" "}
                 <Heart aria-hidden="true" size={16} fill="currentColor" />
-              </Button>
+              </VoteActionButton>
             </DateCard>
           ))}
         </div>

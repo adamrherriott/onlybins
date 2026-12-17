@@ -37,11 +37,15 @@ const bin = {
 };
 
 function mount() {
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <DiscoverVoting userId="test-member" />
-    </QueryClientProvider>,
-  );
+  const client = new QueryClient();
+  return {
+    ...render(
+      <QueryClientProvider client={client}>
+        <DiscoverVoting userId="test-member" />
+      </QueryClientProvider>,
+    ),
+    client,
+  };
 }
 
 beforeEach(() => {
@@ -63,6 +67,79 @@ afterEach(() => {
 });
 
 describe("Discover Love feedback", () => {
+  it.each([
+    ["Love", "Pass", "love"],
+    ["Pass", "Love", "pass"],
+  ])(
+    "acknowledges %s before the request, without celebrating until saved",
+    async (label, other, decision) => {
+      let releaseCancellation!: () => void;
+      let confirm!: (result: { status: string }) => void;
+      fixture.vote.mockReturnValue(
+        new Promise((resolve) => {
+          confirm = resolve;
+        }),
+      );
+      const { container, client } = mount();
+      const button = await screen.findByRole("button", { name: label });
+      const alternate = screen.getByRole("button", { name: other });
+      const cancellation = new Promise<void>((resolve) => {
+        releaseCancellation = resolve;
+      });
+      const cancel = vi.spyOn(client, "cancelQueries").mockReturnValueOnce(cancellation);
+      expect(button).toHaveClass("vote-action");
+      expect(button).not.toHaveAttribute("aria-busy");
+      fireEvent.click(button);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(button).toHaveAttribute("data-vote-pending", "true");
+      expect(button).toHaveAttribute("aria-busy", "true");
+      expect(button).toBeDisabled();
+      expect(alternate).toBeDisabled();
+      expect(alternate).not.toHaveAttribute("data-vote-pending");
+      expect(screen.getByText("Saving your vote…")).toBeVisible();
+      expect(fixture.vote).not.toHaveBeenCalled();
+      expect(fixture.haptic).not.toHaveBeenCalled();
+      expect(container.querySelector(".liquid-heart")).toBeNull();
+      await act(async () => releaseCancellation());
+      await waitFor(() =>
+        expect(fixture.vote).toHaveBeenCalledExactlyOnceWith({
+          data: { binId: bin.id, decision },
+        }),
+      );
+      fireEvent.click(alternate);
+      expect(fixture.vote).toHaveBeenCalledTimes(1);
+      await act(async () => confirm({ status: "saved" }));
+      await screen.findByText(label + " saved.");
+      expect(container.querySelector("[data-vote-pending]")).toBeNull();
+      expect(fixture.haptic).toHaveBeenCalledExactlyOnceWith(decision);
+    },
+  );
+
+  it("clears keyboard vote acknowledgement on a failed save and keeps the original card", async () => {
+    let reject!: (error: Error) => void;
+    fixture.vote.mockReturnValue(
+      new Promise((_, fail) => {
+        reject = fail;
+      }),
+    );
+    const { container } = mount();
+    const card = (await screen.findByAltText(bin.title)).closest("article")!;
+    const love = screen.getByRole("button", { name: "Love" });
+    const pass = screen.getByRole("button", { name: "Pass" });
+    fireEvent.keyDown(card, { key: "ArrowLeft" });
+    expect(pass).toHaveAttribute("data-vote-pending", "true");
+    expect(love).not.toHaveAttribute("data-vote-pending");
+    await waitFor(() => expect(fixture.vote).toHaveBeenCalledTimes(1));
+    await act(async () => reject(new Error("Network error")));
+    await screen.findByRole("alert");
+    await waitFor(() => expect(pass).toBeEnabled());
+    expect(love).toBeEnabled();
+    expect(container.querySelector("[data-vote-pending]")).toBeNull();
+    expect(screen.getByText(bin.title)).toBeVisible();
+    expect(container.querySelector(".liquid-heart")).toBeNull();
+    expect(fixture.haptic).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["Love", "saved", "Love saved.", true],
     ["Love", "already-voted", "Your earlier vote is already saved.", false],

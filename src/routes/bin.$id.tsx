@@ -12,6 +12,7 @@ import {
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Heart, MapPin, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { VoteActionButton } from "@/components/vote-action-button";
 import { ErrorState, Loading, StatusPill } from "@/components/onlybins";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -386,20 +387,22 @@ function BinVote({ binId, userId }: { binId: string; userId: string }) {
             What do you think of this bin?
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button
+            <VoteActionButton
               variant="pass"
+              pending={mutation.isPending && mutation.variables === "pass"}
               disabled={mutation.isPending}
               onClick={() => mutation.mutate("pass")}
             >
               <X /> Pass
-            </Button>
-            <Button
+            </VoteActionButton>
+            <VoteActionButton
               variant="love"
+              pending={mutation.isPending && mutation.variables === "love"}
               disabled={mutation.isPending}
               onClick={() => mutation.mutate("love")}
             >
               <Heart /> Love
-            </Button>
+            </VoteActionButton>
           </div>
         </>
       )}

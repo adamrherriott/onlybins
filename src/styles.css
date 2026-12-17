@@ -659,3 +659,34 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .liquid-heart, .liquid-heart-fill { animation: none; }
 }
+
+
+/* Immediate acknowledgement on voting controls only, distinct from saved-vote feedback. */
+.vote-action {
+  transition-property: transform, color, background-color, border-color, box-shadow;
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
+.vote-action svg { transition:transform 100ms ease-out; }
+.vote-action:not(:disabled):active { transform:scale(.96); }
+.vote-action:not(:disabled):active svg { transform:scale(.88); }
+.vote-action[data-vote-pending="true"] {
+  opacity:1;
+  animation:vote-input-acknowledged 160ms ease-out both;
+}
+.vote-action[data-vote-pending="true"] svg {
+  animation:vote-icon-acknowledged 160ms ease-out both;
+}
+@keyframes vote-input-acknowledged {
+  from { transform:scale(.96); }
+  to { transform:none; }
+}
+@keyframes vote-icon-acknowledged {
+  from { transform:scale(.88); }
+  65% { transform:scale(1.08); }
+  to { transform:none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-action:not(:disabled):active,.vote-action:not(:disabled):active svg { transform:none; }
+  .vote-action[data-vote-pending="true"],.vote-action[data-vote-pending="true"] svg { animation:none; }
+}

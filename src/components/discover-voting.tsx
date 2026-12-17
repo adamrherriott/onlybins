@@ -6,9 +6,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, MapPin, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { VoteActionButton } from "@/components/vote-action-button";
 import { ErrorState, Loading } from "@/components/onlybins";
 import { categoryLabel, friendlyError } from "@/lib/bins";
-import { keyDecision, SWIPE_PREVIEW_MIN_OPACITY } from "@/lib/voting";
+import { keyDecision, SWIPE_PREVIEW_MIN_OPACITY, type VoteDecision } from "@/lib/voting";
 import { triggerHaptic } from "@/lib/haptics";
 import {
   binPhotoTransitionName,
@@ -77,6 +78,7 @@ export function DiscoverVoting({ userId }: { userId: string }) {
   });
   const bin = queue.data?.[0];
   const [notice, setNotice] = useState("");
+  const [pendingDecision, setPendingDecision] = useState<VoteDecision | null>(null);
   const mutation = useMutation({
     mutationFn: (vote: { binId: string; decision: "love" | "pass" }) => saveVote({ data: vote }),
     onSuccess: (result, vote) => {
@@ -94,13 +96,20 @@ export function DiscoverVoting({ userId }: { userId: string }) {
     mutation.isSuccess &&
     mutation.data.status === "saved" &&
     mutation.variables.decision === "love";
-  const loveFeedback = loved ? <LiquidHeart key={mutation.submittedAt} /> : null;
+  const loveFeedback =
+    loved && !pendingDecision ? <LiquidHeart key={mutation.submittedAt} /> : null;
   const swipe = useSwipeCard(
     async (decision) => {
       if (!bin) throw new Error("No bin available.");
+      // Acknowledge the input before even waiting for query cancellation.
+      setPendingDecision(decision);
       setNotice("");
-      await client.cancelQueries({ queryKey });
-      await mutation.mutateAsync({ binId: bin.id, decision });
+      try {
+        await client.cancelQueries({ queryKey });
+        await mutation.mutateAsync({ binId: bin.id, decision });
+      } finally {
+        setPendingDecision(null);
+      }
     },
     () => {
       client.setQueryData<NonNullable<typeof queue.data>>(queryKey, (rows) =>
@@ -226,26 +235,28 @@ export function DiscoverVoting({ userId }: { userId: string }) {
         </div>
       </div>
       <div className="decision-bar">
-        <Button
+        <VoteActionButton
           variant="pass"
+          pending={pendingDecision === "pass"}
           disabled={swipe.busy}
           aria-keyshortcuts="ArrowLeft"
           onClick={() => void swipe.decide("pass")}
         >
           <X /> Pass
-        </Button>
-        <Button
+        </VoteActionButton>
+        <VoteActionButton
           variant="love"
+          pending={pendingDecision === "love"}
           disabled={swipe.busy}
           aria-keyshortcuts="ArrowRight"
           onClick={() => void swipe.decide("love")}
         >
           <Heart /> Love
-        </Button>
+        </VoteActionButton>
       </div>
       <div className="vote-feedback" role="status" aria-live="polite">
         {loveFeedback}
-        {mutation.isPending ? "Saving your vote…" : notice}
+        {pendingDecision || mutation.isPending ? "Saving your vote…" : notice}
       </div>
       {mutation.isError && (
         <div className="vote-error" role="alert">
