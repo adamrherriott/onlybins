@@ -34,6 +34,35 @@ export function swipeExitDuration(forwardVelocity: number): number {
   return Math.round(Math.max(140, 360 - Math.max(0, forwardVelocity) * 130));
 }
 
+/** A restrained, distance-dependent rebound, with no oscillation for tiny movements. */
+export function swipeReturnMotion(offset: number): { duration: number; rebound: number } {
+  const distance = Math.abs(offset);
+  return {
+    duration: distance < 0.5 ? 0 : Math.round(Math.min(320, 160 + distance * 1.7)),
+    rebound: distance < 12 ? 0 : -Math.sign(offset) * Math.min(8, distance * 0.1),
+  };
+}
+
+/** Read the horizontal translation of the card's own computed compositor transform. */
+export function swipeTransformOffset(transform: string): number {
+  const matrix = /^(matrix3d|matrix)\(([^)]+)\)$/.exec(transform);
+  if (matrix) {
+    const values = matrix[2]!.split(",").map(Number);
+    const is3d = matrix[1] === "matrix3d";
+    if (values.length === (is3d ? 16 : 6)) {
+      const offset = values[is3d ? 12 : 4];
+      if (Number.isFinite(offset)) return offset!;
+    }
+  }
+  // Inline translate3d is also returned by DOM implementations such as jsdom.
+  const inline = /^translate3d\(\s*([^,]+),/.exec(transform);
+  if (inline) {
+    const offset = Number.parseFloat(inline[1]!);
+    if (Number.isFinite(offset)) return offset;
+  }
+  return 0;
+}
+
 export function keyDecision(key: string): VoteDecision | null {
   return key === "ArrowRight" ? "love" : key === "ArrowLeft" ? "pass" : null;
 }

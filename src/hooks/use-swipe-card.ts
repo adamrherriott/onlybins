@@ -4,6 +4,8 @@ import {
   swipeDecision,
   swipeExitDuration,
   swipeReleaseVelocity,
+  swipeReturnMotion,
+  swipeTransformOffset,
   type SwipeSample,
   type VoteDecision,
 } from "@/lib/voting";
@@ -14,6 +16,7 @@ type Gesture = {
   y: number;
   dx: number;
   dy: number;
+  originOffset: number;
   axis: "pending" | "horizontal" | "vertical";
   samples: SwipeSample[];
 };
@@ -59,20 +62,25 @@ export function useSwipeCard(
     if (cardRef.current) cardRef.current.style.transform = pose(0);
   }, [cardId]);
 
-  async function animateTo(x: number, duration: number) {
-    const card = cardRef.current;
-    if (!card) return;
-    const from = getComputedStyle(card).transform;
+  function stopAnimation() {
     animation.current?.cancel();
+    animation.current = null;
+  }
+
+  async function animatePose(
+    card: HTMLElement,
+    frames: Keyframe[],
+    target: number,
+    duration: number,
+    easing = "cubic-bezier(.2,.75,.25,1)",
+  ) {
+    stopAnimation();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const next = card.animate(
-      [{ transform: from === "none" ? pose(0) : from }, { transform: pose(x) }],
-      {
-        duration: reduced ? 0 : duration,
-        easing: "cubic-bezier(.2,.75,.25,1)",
-        fill: "forwards",
-      },
-    );
+    const next = card.animate(frames, {
+      duration: reduced ? 0 : duration,
+      easing,
+      fill: "forwards",
+    });
     animation.current = next;
     try {
       await next.finished;
@@ -80,10 +88,45 @@ export function useSwipeCard(
       // Unmount or a new drag cancels motion.
     }
     if (animation.current === next) {
-      card.style.transform = pose(x);
+      card.style.transform = pose(target);
       next.cancel();
       animation.current = null;
     }
+  }
+
+  async function animateTo(x: number, duration: number) {
+    const card = cardRef.current;
+    if (!card) return;
+    const from = getComputedStyle(card).transform;
+    await animatePose(
+      card,
+      [{ transform: from === "none" ? pose(0) : from }, { transform: pose(x) }],
+      x,
+      duration,
+    );
+  }
+
+  function returnToCentre() {
+    const card = cardRef.current;
+    if (!card) return;
+    const from = getComputedStyle(card).transform;
+    const offset = swipeTransformOffset(from);
+    const { duration, rebound } = swipeReturnMotion(offset);
+    if (!duration || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      stopAnimation();
+      card.style.transform = pose(0);
+      return;
+    }
+    // One bounded overshoot, then a quiet settle; transform-only keyframes
+    // let the browser run the motion without a JavaScript animation loop.
+    const frames: Keyframe[] = rebound
+      ? [
+          { transform: from, offset: 0, easing: "cubic-bezier(.2,.65,.35,1)" },
+          { transform: pose(rebound), offset: 0.68, easing: "cubic-bezier(.35,0,.3,1)" },
+          { transform: pose(0), offset: 1 },
+        ]
+      : [{ transform: from }, { transform: pose(0) }];
+    void animatePose(card, frames, 0, duration, rebound ? "linear" : "cubic-bezier(.2,.75,.25,1)");
   }
 
   async function decide(decision: VoteDecision, duration = 280) {
@@ -107,16 +150,21 @@ export function useSwipeCard(
 
   function start(event: PointerEvent<HTMLElement>) {
     if (locked.current || gesture.current || !event.isPrimary || event.button !== 0) return;
-    dragged.current = false;
-    animation.current?.cancel();
-    animation.current = null;
-    event.currentTarget.style.transform = pose(0);
+    const card = event.currentTarget;
+    // Freeze the actual in-flight pose before cancelling the spring. A fresh
+    // gesture gets its own distance/velocity so residual movement cannot vote.
+    const from = getComputedStyle(card).transform;
+    const originOffset = swipeTransformOffset(from);
+    stopAnimation();
+    card.style.transform = from === "none" ? pose(0) : from;
+    dragged.current = Math.abs(originOffset) >= 0.5;
     gesture.current = {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       dx: 0,
       dy: 0,
+      originOffset,
       axis: "pending",
       samples: [],
     };
@@ -135,7 +183,7 @@ export function useSwipeCard(
       g.axis = Math.abs(g.dx) > Math.abs(g.dy) * 1.3 ? "horizontal" : "vertical";
     }
     if (g.axis !== "horizontal") return;
-    event.currentTarget.style.transform = pose(g.dx);
+    event.currentTarget.style.transform = pose(g.originOffset + g.dx);
   }
 
   function end(event: PointerEvent<HTMLElement>) {
@@ -150,16 +198,16 @@ export function useSwipeCard(
     rememberSample(g, event);
     const velocity = swipeReleaseVelocity(g.samples);
     const decision = g.axis === "horizontal" ? swipeDecision(dx, dy, velocity) : null;
+    if (g.axis === "horizontal") event.currentTarget.style.transform = pose(g.originOffset + dx);
     if (decision) {
-      event.currentTarget.style.transform = pose(dx);
       void decide(decision, swipeExitDuration(velocity * Math.sign(dx)));
-    } else void animateTo(0, 220);
+    } else returnToCentre();
   }
 
   function cancel(event: PointerEvent<HTMLElement>) {
     if (gesture.current?.id !== event.pointerId) return;
     gesture.current = null;
-    void animateTo(0, 220);
+    returnToCentre();
   }
 
   function clickCapture(event: MouseEvent<HTMLElement>) {

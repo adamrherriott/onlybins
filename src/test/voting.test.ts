@@ -5,6 +5,8 @@ import {
   swipeDecision,
   swipeExitDuration,
   swipeReleaseVelocity,
+  swipeReturnMotion,
+  swipeTransformOffset,
 } from "@/lib/voting";
 
 describe("Discover decisions", () => {
@@ -62,6 +64,24 @@ describe("Swipe momentum", () => {
     expect(swipeExitDuration(1)).toBe(230);
     expect(swipeExitDuration(8)).toBe(140);
     expect(swipeExitDuration(-1)).toBe(360);
+  });
+});
+
+describe("Swipe spring-back", () => {
+  it("has no rebound for tiny movements and a restrained rebound for larger swipes", () => {
+    expect(swipeReturnMotion(0)).toEqual({ duration: 0, rebound: 0 });
+    expect(swipeReturnMotion(8).rebound).toBe(0);
+    expect(swipeReturnMotion(60)).toEqual({ duration: 262, rebound: -6 });
+    expect(swipeReturnMotion(-60)).toEqual({ duration: 262, rebound: 6 });
+    expect(swipeReturnMotion(500)).toEqual({ duration: 320, rebound: -8 });
+  });
+  it("reads the computed translation and inline pose", () => {
+    expect(swipeTransformOffset("matrix(1, 0, 0, 1, -34.5, 0)")).toBe(-34.5);
+    expect(swipeTransformOffset("matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 22, 0, 0, 1)")).toBe(
+      22,
+    );
+    expect(swipeTransformOffset("translate3d(16.5px, 0, 0) rotate(1deg)")).toBe(16.5);
+    expect(swipeTransformOffset("none")).toBe(0);
   });
 });
 

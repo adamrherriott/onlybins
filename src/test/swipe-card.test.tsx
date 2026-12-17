@@ -9,13 +9,14 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSwipeCard } from "@/hooks/use-swipe-card";
-import type { VoteDecision } from "@/lib/voting";
+import { swipeTransformOffset, type VoteDecision } from "@/lib/voting";
 
 type Motion = {
   finished: Promise<void>;
   resolve: () => void;
   cancel: () => void;
   duration: number;
+  frames: Keyframe[];
 };
 const motions: Motion[] = [];
 const setPointerCapture = vi.fn();
@@ -25,18 +26,19 @@ const descriptors = new Map<string, PropertyDescriptor | undefined>();
 
 beforeEach(() => {
   motions.length = 0;
-  const animate = vi.fn((_frames, options: KeyframeAnimationOptions) => {
+  const animate = vi.fn((frames: Keyframe[], options: KeyframeAnimationOptions) => {
     let resolve!: () => void;
     const finished = new Promise<void>((done) => {
       resolve = done;
     });
-    // Model the animation settling or being cancelled; actual compositor behaviour
-    // is separately exercised in a real-browser fixture.
+    // Model animation settlement and cancellation. Computed in-flight
+    // transforms are supplied explicitly in interruption tests.
     const motion = {
       finished,
       resolve,
       cancel: vi.fn(resolve),
       duration: Number(options.duration),
+      frames,
     };
     motions.push(motion);
     return motion;
@@ -180,9 +182,104 @@ describe("Discover swipe interaction", () => {
       Number(vertical),
     );
     expect(save).not.toHaveBeenCalled();
-    expect(motions[0]!.duration).toBe(220);
-    await finishMotion();
+    if (_label === "vertical") {
+      expect(motions).toHaveLength(0);
+    } else {
+      const motion = motions[0]!;
+      expect(motion.duration).toBeGreaterThan(180);
+      expect(motion.duration).toBeLessThanOrEqual(320);
+      expect(swipeTransformOffset(String(motion.frames.at(-1)?.["transform"]))).toBe(0);
+      await finishMotion();
+    }
     expect(saved).not.toHaveBeenCalled();
+  });
+
+  it("uses a small, mirrored rebound and settles precisely at centre", async () => {
+    const { pointer, save, saved, card } = mount();
+    pointer("pointerDown", 100, 0);
+    pointer("pointerMove", 160, 200);
+    pointer("pointerUp", 160, 210);
+    const right = motions[0]!;
+    expect(right.frames).toHaveLength(3);
+    expect(swipeTransformOffset(String(right.frames[1]!["transform"]))).toBe(-6);
+    await finishMotion();
+    expect(swipeTransformOffset(card.style.transform)).toBe(0);
+    pointer("pointerDown", 100, 300);
+    pointer("pointerMove", 40, 500);
+    pointer("pointerUp", 40, 510);
+    expect(swipeTransformOffset(String(motions[1]!.frames[1]!["transform"]))).toBe(6);
+    await finishMotion();
+    expect(save).not.toHaveBeenCalled();
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it("does not overshoot for tiny abandoned swipes", async () => {
+    const { pointer, card, save } = mount();
+    pointer("pointerDown", 100, 0);
+    pointer("pointerMove", 109, 50);
+    pointer("pointerUp", 109, 60);
+    expect(motions[0]!.frames).toHaveLength(2);
+    expect(motions[0]!.duration).toBeLessThan(180);
+    await finishMotion();
+    expect(swipeTransformOffset(card.style.transform)).toBe(0);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("freezes and re-grabs a returning card without residual offset counting towards a vote", async () => {
+    const { pointer, card, save, tapped } = mount();
+    pointer("pointerDown", 100, 0);
+    pointer("pointerMove", 175, 230);
+    pointer("pointerUp", 175, 240);
+    const spring = motions[0]!;
+    // The browser would supply this computed in-flight matrix while the
+    // transform animation is moving. Simulate the pose just before re-grab.
+    card.style.transform = "matrix(1, 0, 0, 1, 60, 0)";
+    pointer("pointerDown", 100, 260);
+    expect(spring.cancel).toHaveBeenCalledTimes(1);
+    expect(swipeTransformOffset(card.style.transform)).toBe(60);
+    pointer("pointerMove", 125, 300);
+    expect(swipeTransformOffset(card.style.transform)).toBe(85);
+    await act(async () => {
+      await spring.finished;
+    });
+    expect(swipeTransformOffset(card.style.transform)).toBe(85);
+    pointer("pointerUp", 125, 310);
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(card);
+    expect(tapped).not.toHaveBeenCalled();
+    await finishMotion();
+    expect(swipeTransformOffset(card.style.transform)).toBe(0);
+  });
+
+  it("can commit a fresh vote in the opposite direction during a return", async () => {
+    const { pointer, card, save, saved } = mount();
+    pointer("pointerDown", 100, 0);
+    pointer("pointerMove", 160, 200);
+    pointer("pointerUp", 160, 210);
+    card.style.transform = "matrix(1, 0, 0, 1, 20, 0)";
+    pointer("pointerDown", 100, 230);
+    pointer("pointerMove", 45, 255);
+    pointer("pointerUp", 40, 260);
+    expect(save).toHaveBeenCalledExactlyOnceWith("pass");
+    expect(motions[1]!.duration).toBeLessThan(280);
+    expect(saved).not.toHaveBeenCalled();
+    await finishMotion();
+    expect(saved).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not animate an abandoned swipe when reduced motion is enabled", () => {
+    const base = window.matchMedia.bind(window);
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...base(query),
+      matches: query.includes("reduced-motion"),
+    }));
+    const { pointer, card, save } = mount();
+    pointer("pointerDown", 100, 0);
+    pointer("pointerMove", 130, 200);
+    pointer("pointerUp", 130, 220);
+    expect(motions).toHaveLength(0);
+    expect(swipeTransformOffset(card.style.transform)).toBe(0);
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("does not vote on pointer cancellation", async () => {
@@ -216,7 +313,7 @@ describe("Discover swipe interaction", () => {
     fireEvent.click(card);
     expect(tapped).toHaveBeenCalledTimes(1);
     expect(save).not.toHaveBeenCalled();
-    await finishMotion();
+    expect(motions).toHaveLength(0);
   });
 
   it("honours reduced motion", async () => {
