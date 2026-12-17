@@ -11,34 +11,34 @@ import {
 
 describe("Discover decisions", () => {
   it("maps a right swipe to Love", () => {
-    expect(swipeDecision(110, 10)).toBe("love");
+    expect(swipeDecision(130, 10)).toBe("love");
   });
   it("maps a left swipe to Pass", () => {
-    expect(swipeDecision(-110, 10)).toBe("pass");
+    expect(swipeDecision(-130, 10)).toBe("pass");
   });
   it("uses the release direction after reversing a drag", () => {
-    expect(swipeDecision(-115, 0)).toBe("pass");
+    expect(swipeDecision(-135, 0)).toBe("pass");
   });
   it("snaps a short release back without a vote", () => {
-    expect(swipeDecision(109, 0)).toBeNull();
-    expect(swipeDecision(-109, 0)).toBeNull();
-    expect(swipeDecision(80, 0)).toBeNull();
+    expect(swipeDecision(129, 0)).toBeNull();
+    expect(swipeDecision(-129, 0)).toBeNull();
+    expect(swipeDecision(110, 0)).toBeNull();
   });
   it("does not vote from taps or vertical scrolling", () => {
     expect(swipeDecision(20, 0)).toBeNull();
-    expect(swipeDecision(120, 130)).toBeNull();
+    expect(swipeDecision(140, 150)).toBeNull();
   });
   it("accepts a short decisive flick in either direction", () => {
-    expect(swipeDecision(60, 8, 0.75)).toBe("love");
-    expect(swipeDecision(-60, 8, -1.2)).toBe("pass");
+    expect(swipeDecision(75, 8, 0.75)).toBe("love");
+    expect(swipeDecision(-75, 8, -1.2)).toBe("pass");
   });
   it("rejects short, slow, reversing, and diagonal flicks", () => {
-    expect(swipeDecision(59, 0, 3)).toBeNull();
-    expect(swipeDecision(-59, 0, -3)).toBeNull();
-    expect(swipeDecision(40, 0, 3)).toBeNull();
-    expect(swipeDecision(70, 0, 0.74)).toBeNull();
-    expect(swipeDecision(60, 0, -1.2)).toBeNull();
-    expect(swipeDecision(70, 80, 2)).toBeNull();
+    expect(swipeDecision(74, 0, 3)).toBeNull();
+    expect(swipeDecision(-74, 0, -3)).toBeNull();
+    expect(swipeDecision(60, 0, 3)).toBeNull();
+    expect(swipeDecision(100, 0, 0.74)).toBeNull();
+    expect(swipeDecision(85, 0, -1.2)).toBeNull();
+    expect(swipeDecision(85, 90, 2)).toBeNull();
   });
   it("maps right arrow to Love", () => {
     expect(keyDecision("ArrowRight")).toBe("love");

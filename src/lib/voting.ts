@@ -22,9 +22,9 @@ export function swipeDecision(dx: number, dy: number, velocity = 0): VoteDecisio
   const distance = Math.abs(dx);
   if (distance <= Math.abs(dy) * 1.3) return null;
   // Require a more deliberate horizontal release to avoid accidental votes.
-  // A fast flick still needs at least 60 px of travel in the release direction.
-  const flick = distance >= 60 && velocity * Math.sign(dx) >= 0.75;
-  if (distance < 110 && !flick) return null;
+  // A fast flick still needs at least 75 px of travel in the release direction.
+  const flick = distance >= 75 && velocity * Math.sign(dx) >= 0.75;
+  if (distance < 130 && !flick) return null;
   return dx > 0 ? "love" : "pass";
 }
 

@@ -120,8 +120,8 @@ describe("Discover swipe interaction", () => {
     const { pointer, save, saved, tapped, card } = mount();
     pointer("pointerDown", 150, 0);
     pointer("pointerMove", 150 + direction * 25, 15);
-    pointer("pointerMove", 150 + direction * 55, 35);
-    pointer("pointerUp", 150 + direction * 60, 40);
+    pointer("pointerMove", 150 + direction * 70, 35);
+    pointer("pointerUp", 150 + direction * 75, 40);
     expect(save).toHaveBeenCalledExactlyOnceWith(decision);
     expect(motions[0]!.duration).toBeLessThan(280);
     expect(saved).not.toHaveBeenCalled();
@@ -138,8 +138,8 @@ describe("Discover swipe interaction", () => {
     });
     const { pointer, save, saved } = mount(vi.fn().mockReturnValue(pending));
     pointer("pointerDown", 100, 0);
-    pointer("pointerMove", 150, 25);
-    pointer("pointerUp", 160, 30);
+    pointer("pointerMove", 170, 25);
+    pointer("pointerUp", 180, 30);
     await finishMotion();
     expect(saved).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Love" })).toBeDisabled();
@@ -155,8 +155,8 @@ describe("Discover swipe interaction", () => {
     const { pointer, save, saved } = mount();
     pointer("pointerDown", 100, 0);
     pointer("pointerMove", 150, 200);
-    pointer("pointerMove", 210, 400);
-    pointer("pointerUp", 210, 540);
+    pointer("pointerMove", 230, 400);
+    pointer("pointerUp", 230, 540);
     expect(save).toHaveBeenCalledExactlyOnceWith("love");
     expect(motions[0]!.duration).toBe(360);
     await finishMotion();
@@ -167,12 +167,12 @@ describe("Discover swipe interaction", () => {
   });
 
   it.each([
-    ["short slow", 100, 200, 0],
-    ["short fast", 59, 20, 0],
-    ["short fast left", -59, 20, 0],
-    ["paused", 60, 20, 0],
+    ["short slow", 120, 200, 0],
+    ["short fast", 74, 20, 0],
+    ["short fast left", -74, 20, 0],
+    ["paused", 80, 20, 0],
     ["tiny fast", 20, 15, 0],
-    ["vertical", 60, 20, 130],
+    ["vertical", 140, 20, 180],
   ])("returns a %s gesture without a vote", async (_label, distance, moveTime, vertical) => {
     const { pointer, save, saved } = mount();
     pointer("pointerDown", 100, 0);
@@ -230,21 +230,21 @@ describe("Discover swipe interaction", () => {
   it("freezes and re-grabs a returning card without residual offset counting towards a vote", async () => {
     const { pointer, card, save, tapped } = mount();
     pointer("pointerDown", 100, 0);
-    pointer("pointerMove", 205, 230);
-    pointer("pointerUp", 205, 240);
+    pointer("pointerMove", 225, 230);
+    pointer("pointerUp", 225, 240);
     const spring = motions[0]!;
     // The browser would supply this computed in-flight matrix while the
     // transform animation is moving. Simulate the pose just before re-grab.
-    card.style.transform = "matrix(1, 0, 0, 1, 90, 0)";
+    card.style.transform = "matrix(1, 0, 0, 1, 110, 0)";
     pointer("pointerDown", 100, 260);
     expect(spring.cancel).toHaveBeenCalledTimes(1);
-    expect(swipeTransformOffset(card.style.transform)).toBe(90);
+    expect(swipeTransformOffset(card.style.transform)).toBe(110);
     pointer("pointerMove", 125, 300);
-    expect(swipeTransformOffset(card.style.transform)).toBe(115);
+    expect(swipeTransformOffset(card.style.transform)).toBe(135);
     await act(async () => {
       await spring.finished;
     });
-    expect(swipeTransformOffset(card.style.transform)).toBe(115);
+    expect(swipeTransformOffset(card.style.transform)).toBe(135);
     pointer("pointerUp", 125, 310);
     expect(save).not.toHaveBeenCalled();
     fireEvent.click(card);
@@ -260,8 +260,8 @@ describe("Discover swipe interaction", () => {
     pointer("pointerUp", 160, 210);
     card.style.transform = "matrix(1, 0, 0, 1, 20, 0)";
     pointer("pointerDown", 100, 230);
-    pointer("pointerMove", 45, 255);
-    pointer("pointerUp", 40, 260);
+    pointer("pointerMove", 30, 255);
+    pointer("pointerUp", 20, 260);
     expect(save).toHaveBeenCalledExactlyOnceWith("pass");
     expect(motions[1]!.duration).toBeLessThan(280);
     expect(saved).not.toHaveBeenCalled();
@@ -297,8 +297,8 @@ describe("Discover swipe interaction", () => {
   it("returns the original card and does not advance on save failure", async () => {
     const { pointer, save, saved, card } = mount(vi.fn().mockRejectedValue(new Error("Network")));
     pointer("pointerDown", 100, 0);
-    pointer("pointerMove", 160, 25);
-    pointer("pointerUp", 160, 30);
+    pointer("pointerMove", 175, 25);
+    pointer("pointerUp", 180, 30);
     await waitFor(() => expect(motions).toHaveLength(2));
     expect(save).toHaveBeenCalledExactlyOnceWith("love");
     expect(motions[1]!.duration).toBe(240);
@@ -331,8 +331,8 @@ describe("Discover swipe interaction", () => {
     }));
     const { pointer } = mount();
     pointer("pointerDown", 100, 0);
-    pointer("pointerMove", 160, 25);
-    pointer("pointerUp", 160, 30);
+    pointer("pointerMove", 175, 25);
+    pointer("pointerUp", 180, 30);
     expect(motions[0]!.duration).toBe(0);
     await finishMotion();
   });
