@@ -103,7 +103,7 @@ export function BinSharing({ bin }: { bin: ShareableBin }) {
 
   return <section className="mt-8 border-t border-border pt-6" aria-labelledby="share-bin-heading">
     <h2 id="share-bin-heading" className="text-2xl">Share this bin</h2>
-    <div className="mt-4 flex flex-wrap gap-2">
+    <div className="bin-share-actions mt-4 flex flex-wrap gap-2">
       <Button disabled={!shareReady} onClick={() => void share()}>
         {shareReady ? <Share2 /> : <Loader2 className="animate-spin" />}
         {shareReady ? 'Share' : 'Preparing card…'}

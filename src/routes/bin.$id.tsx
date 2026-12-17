@@ -396,7 +396,7 @@ function BinVote({ binId, userId }: { binId: string; userId: string }) {
           <p className="text-sm font-medium mb-3">
             What do you think of this bin?
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="profile-vote-actions flex flex-wrap gap-3">
             <VoteActionButton
               variant="pass"
               pending={mutation.isPending && mutation.variables === "pass"}

@@ -35,7 +35,7 @@ function BinfluencersPending() {
         subtitle="Good bins. Great taste. Meet the people finding them."
       />
       <BoardTabsSkeleton />
-      <BoardTabsSkeleton />
+      <BoardTabsSkeleton columns={2} />
       <RankingSkeleton
         people
         stats={sort === "lover" || sort === "shared" ? 3 : 2}

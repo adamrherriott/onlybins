@@ -108,7 +108,7 @@ export function DatingSkeleton({ publicView = false }: { publicView?: boolean })
               <Shimmer className="ob-date-photo-skeleton w-full rounded-[.65rem]" />
               <Shimmer className="h-5 w-4/5" />
               <Shimmer className="h-4 w-3/5" />
-              {!publicView && <Shimmer className="h-11 w-full rounded-xl" />}
+              {!publicView && <Shimmer className="h-11 w-full rounded-xl max-md:h-12" />}
             </div>
           ))}
         </div>
@@ -152,9 +152,19 @@ export function BinProfileSkeleton({
   );
 }
 
-export function BoardTabsSkeleton({ count = 4 }: { count?: number }) {
+export function BoardTabsSkeleton({
+  count = 4,
+  columns = count,
+}: {
+  count?: number;
+  columns?: number;
+}) {
   return (
-    <div className="period-tabs" aria-hidden="true">
+    <div
+      className="period-tabs ob-tab-skeleton"
+      style={{ "--ob-tab-columns": columns } as React.CSSProperties}
+      aria-hidden="true"
+    >
       {Array.from({ length: count }, (_, i) => (
         <Shimmer key={i} className="h-10 min-w-0 flex-1 max-w-36 rounded-xl" />
       ))}

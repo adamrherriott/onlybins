@@ -284,7 +284,7 @@ function Upload() {
           {text("city", "Town or city")}
           {text("country", "Country")}
           <div className="field full items-start">
-            <div className="flex flex-wrap gap-2">
+            <div className="upload-location-actions flex flex-wrap gap-2">
               <Button
                 type="button"
                 variant={suggested ? "default" : "outline"}

@@ -50,7 +50,19 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
           aria-current={pathname === to ? "page" : undefined}
         >
           <Icon />
-          <span>{mobile ? (mobileLabels[to] ?? label) : label}</span>
+          <span>
+            {mobile && to === "/binfluencers" ? (
+              <>
+                Bin
+                <wbr />
+                fluencers
+              </>
+            ) : mobile ? (
+              (mobileLabels[to] ?? label)
+            ) : (
+              label
+            )}
+          </span>
         </Link>
       ))}
       {isAdmin && !mobile && (
@@ -240,7 +252,7 @@ function Account() {
       </div>
     );
   return (
-    <div className="flex items-center gap-2">
+    <div className="account-actions flex items-center gap-2">
       {isAdmin && (
         <Button
           asChild
@@ -277,7 +289,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="app-header">
         <div className="header-inner">
           <Link to="/" className="brand" aria-label="OnlyBins home">
-            <img className="brand-lockup" src={BRAND.logos.pink} width={292} height={89} alt="OnlyBins" />
+            <img
+              className="brand-lockup"
+              src={BRAND.logos.pink}
+              width={292}
+              height={89}
+              alt="OnlyBins"
+            />
           </Link>
           <Navigation />
           <Account />
@@ -297,7 +315,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <p>{BRAND.journey}</p>
           </div>
           <LegalLinks label="Site information" />
-          <SecretTap taps={5} label="OnlyBins copyright" message="You’ve officially hit rock bottom. Welcome to the bottom of the bin." className="rounded px-1 text-inherit focus-visible:outline-2">© OnlyBins</SecretTap>
+          <SecretTap
+            taps={5}
+            label="OnlyBins copyright"
+            message="You’ve officially hit rock bottom. Welcome to the bottom of the bin."
+            className="rounded px-1 text-inherit focus-visible:outline-2"
+          >
+            © OnlyBins
+          </SecretTap>
         </footer>
       </main>
       <Navigation mobile />

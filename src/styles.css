@@ -710,3 +710,127 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .ob-skeleton, .ob-content-reveal { animation: none; }
 }
+
+/* Compact touch controls: preserve desktop sizing and never place a voting
+   button over the photograph or behind the fixed navigation. */
+@media (max-width: 767px) {
+  html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .mobile-nav {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    padding: 6px max(4px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+  }
+  .mobile-nav .nav-link {
+    min-height: 56px;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 6px 1px;
+    text-align: center;
+  }
+  .mobile-nav .nav-link svg { flex-shrink: 0; }
+  .mobile-nav .nav-link span {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.1;
+  }
+  .header-inner .brand { min-height: 44px; }
+  .header-inner .public-account-actions > :is(a, button),
+  .header-inner .account-actions > :is(button, .mobile-moderation-link),
+  .header-inner .legal-menu summary {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .header-inner .legal-menu summary {
+    line-height: 32px;
+    text-align: center;
+  }
+  .header-inner .public-account-actions > a[href="/auth"] {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .voting-feed .decision-bar,
+  .profile-vote-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .voting-feed .decision-bar { margin-top: 16px; }
+  .voting-feed .decision-bar > *,
+  .profile-vote-actions > * {
+    width: 100%;
+    min-width: 0;
+    min-height: 54px;
+    padding-inline: 12px;
+  }
+  .date-card button {
+    min-height: 48px;
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  /* Keep real and placeholder tabs aligned when a new ranking is fetched. */
+  div.period-tabs:is([aria-label="Leaderboard"], [aria-label="Leaderboard period"], [aria-label="Bin of the Week view"], [aria-label="Rank Binfluencers by"]),
+  .period-tabs.ob-tab-skeleton {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: repeat(var(--ob-tab-columns, 4), minmax(0, 1fr));
+  }
+  .period-tabs[aria-label="Leaderboard"] { --ob-tab-columns: 3; }
+  .period-tabs[aria-label="Bin of the Week view"],
+  .period-tabs[aria-label="Rank Binfluencers by"] { --ob-tab-columns: 2; }
+  div.period-tabs[role="group"] > button,
+  .period-tabs.ob-tab-skeleton > * {
+    min-height: 44px;
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    padding-inline: 6px;
+  }
+  div.period-tabs[role="group"] > button {
+    height: auto;
+    gap: 5px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+  nav[aria-label="My OnlyBins"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  nav[aria-label="My OnlyBins"] > a {
+    min-height: 44px;
+    min-width: 0;
+    height: auto;
+    padding-inline: 8px;
+    white-space: normal;
+    text-align: center;
+  }
+  nav[aria-label="My OnlyBins"] > a:last-child { grid-column: 1 / -1; }
+  .bin-share-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .bin-share-actions > button {
+    min-height: 44px;
+    min-width: 0;
+    padding-inline: 8px;
+    white-space: normal;
+    height: auto;
+  }
+  .bin-share-actions > button:last-child { grid-column: 1 / -1; }
+  .upload-zone button,
+  .upload-location-actions button { min-height: 44px; }
+  .upload-location-actions { width: 100%; }
+  .upload-location-actions > button {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+  }
+  .form-actions > :is(button, a) {
+    width: 100%;
+    min-height: 48px;
+  }
+}

@@ -35,3 +35,28 @@ describe("public legal menu", () => {
     );
   });
 });
+
+describe("compact navigation", () => {
+  it("keeps the seven routes in order with full accessible names", () => {
+    render(
+      <AppShell>
+        <p>Page content</p>
+      </AppShell>,
+    );
+    const nav = within(screen.getByRole("navigation", { name: "Mobile navigation" }));
+    const links = nav.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/",
+      "/map",
+      "/speed-dating",
+      "/upload",
+      "/binboard",
+      "/binfluencers",
+      "/my-onlybins",
+    ]);
+    const binfluencers = nav.getByRole("link", { name: "Binfluencers" });
+    expect(binfluencers).toHaveTextContent("Binfluencers");
+    expect(binfluencers.querySelector("wbr")).toBeInTheDocument();
+    expect(nav.getByRole("link", { name: "My OnlyBins" })).toHaveTextContent("Account");
+  });
+});

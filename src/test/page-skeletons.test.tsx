@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   AchievementsSkeleton,
   BinProfileSkeleton,
+  BoardTabsSkeleton,
   DatingSkeleton,
   DiscoverSkeleton,
   PublicDiscoverSkeleton,
@@ -41,5 +42,12 @@ describe("OnlyBins initial loading skeletons", () => {
   it("reserves exactly two aligned cards whilst finding a date", () => {
     const { container } = render(<DatingSkeleton />);
     expect(container.querySelectorAll(".date-pair .date-card")).toHaveLength(2);
+  });
+  it("keeps two-column ranking tabs as four passive placeholders on compact screens", () => {
+    const { container } = render(<BoardTabsSkeleton columns={2} />);
+    const tabs = container.querySelector<HTMLElement>(".ob-tab-skeleton");
+    expect(tabs?.style.getPropertyValue("--ob-tab-columns")).toBe("2");
+    expect(tabs?.querySelectorAll(".ob-skeleton")).toHaveLength(4);
+    expect(tabs).toHaveAttribute("aria-hidden", "true");
   });
 });
