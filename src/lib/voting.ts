@@ -18,14 +18,33 @@ export function swipeReleaseVelocity(samples: readonly SwipeSample[]): number {
   return Math.abs(dx) > Math.abs(dy) * 1.3 ? dx / elapsed : 0;
 }
 
-export function swipeDecision(dx: number, dy: number, velocity = 0): VoteDecision | null {
+export const SWIPE_DRAG_FRACTION = 0.5;
+export const SWIPE_FLICK_FRACTION = 0.3;
+export const SWIPE_PREVIEW_MIN_OPACITY = 0.45;
+const SWIPE_PREVIEW_MAX_OPACITY = 0.9;
+
+export function swipeDecision(
+  dx: number,
+  dy: number,
+  cardWidth: number,
+  velocity = 0,
+): VoteDecision | null {
   const distance = Math.abs(dx);
-  if (distance <= Math.abs(dy) * 1.3) return null;
-  // Require a more deliberate horizontal release to avoid accidental votes.
-  // A fast flick still needs at least 75 px of travel in the release direction.
-  const flick = distance >= 75 && velocity * Math.sign(dx) >= 0.75;
-  if (distance < 130 && !flick) return null;
+  if (!Number.isFinite(cardWidth) || cardWidth <= 0 || distance <= Math.abs(dy) * 1.3) return null;
+  // Scale the deliberate release distance with the visible card, not the screen.
+  const fraction = distance / cardWidth;
+  const flick = fraction >= SWIPE_FLICK_FRACTION && velocity * Math.sign(dx) >= 0.75;
+  if (fraction < SWIPE_DRAG_FRACTION && !flick) return null;
   return dx > 0 ? "love" : "pass";
+}
+
+/** The next photo stays slightly muted until the current vote is accepted. */
+export function swipePreviewOpacity(offset: number, cardWidth: number): number {
+  if (!Number.isFinite(cardWidth) || cardWidth <= 0) return SWIPE_PREVIEW_MIN_OPACITY;
+  const progress = Math.min(1, Math.abs(offset) / (cardWidth * SWIPE_DRAG_FRACTION));
+  return (
+    SWIPE_PREVIEW_MIN_OPACITY + progress * (SWIPE_PREVIEW_MAX_OPACITY - SWIPE_PREVIEW_MIN_OPACITY)
+  );
 }
 
 // Pixels per millisecond in the exit direction. Keep even very fast flicks

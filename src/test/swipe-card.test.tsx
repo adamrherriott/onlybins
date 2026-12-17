@@ -61,6 +61,7 @@ afterEach(() => {
 
 function mount(
   save = vi.fn<(decision: VoteDecision) => Promise<void>>().mockResolvedValue(undefined),
+  width = 300,
 ) {
   const saved = vi.fn();
   const tapped = vi.fn();
@@ -68,6 +69,7 @@ function mount(
     const swipe = useSwipeCard(save, saved, "bin-one");
     return (
       <>
+        <img ref={swipe.previewRef} alt="Next photo" />
         <article ref={swipe.cardRef} {...swipe.handlers} aria-label="Test bin" onClick={tapped} />
         <button disabled={swipe.busy} onClick={() => void swipe.decide("love")}>
           Love
@@ -77,6 +79,8 @@ function mount(
   }
   render(<Fixture />);
   const card = screen.getByRole("article", { name: "Test bin" });
+  Object.defineProperty(card, "offsetWidth", { value: width });
+  const preview = screen.getByAltText("Next photo");
   function pointer(
     type: "pointerDown" | "pointerMove" | "pointerUp" | "pointerCancel",
     x: number,
@@ -103,7 +107,7 @@ function mount(
     }
     fireEvent(card, event);
   }
-  return { card, pointer, save, saved, tapped };
+  return { card, pointer, save, saved, tapped, preview };
 }
 
 async function finishMotion(index = motions.length - 1) {
@@ -120,8 +124,8 @@ describe("Discover swipe interaction", () => {
     const { pointer, save, saved, tapped, card } = mount();
     pointer("pointerDown", 150, 0);
     pointer("pointerMove", 150 + direction * 25, 15);
-    pointer("pointerMove", 150 + direction * 70, 35);
-    pointer("pointerUp", 150 + direction * 75, 40);
+    pointer("pointerMove", 150 + direction * 85, 35);
+    pointer("pointerUp", 150 + direction * 90, 40);
     expect(save).toHaveBeenCalledExactlyOnceWith(decision);
     expect(motions[0]!.duration).toBeLessThan(280);
     expect(saved).not.toHaveBeenCalled();
@@ -131,17 +135,35 @@ describe("Discover swipe interaction", () => {
     expect(saved).toHaveBeenCalledTimes(1);
   });
 
+  it.each([1, -1])(
+    "reveals the next photo progressively and restores its fade (%s)",
+    async (direction) => {
+      const { pointer, preview, save } = mount(undefined, 400);
+      pointer("pointerDown", 200, 0);
+      pointer("pointerMove", 200 + direction * 100, 200);
+      expect(Number(preview.style.opacity)).toBeCloseTo(0.675);
+      pointer("pointerMove", 200 + direction * 180, 400);
+      expect(Number(preview.style.opacity)).toBeCloseTo(0.855);
+      pointer("pointerUp", 200 + direction * 180, 550);
+      expect(save).not.toHaveBeenCalled();
+      expect(Number(preview.style.opacity)).toBe(0.45);
+      expect(preview.style.getPropertyValue("--preview-fade-duration")).toBe("320ms");
+      await finishMotion();
+    },
+  );
+
   it("waits for the save even when the fling has finished", async () => {
     let complete!: () => void;
     const pending = new Promise<void>((resolve) => {
       complete = resolve;
     });
-    const { pointer, save, saved } = mount(vi.fn().mockReturnValue(pending));
+    const { pointer, save, saved, preview } = mount(vi.fn().mockReturnValue(pending));
     pointer("pointerDown", 100, 0);
-    pointer("pointerMove", 170, 25);
-    pointer("pointerUp", 180, 30);
+    pointer("pointerMove", 185, 25);
+    pointer("pointerUp", 190, 30);
     await finishMotion();
     expect(saved).not.toHaveBeenCalled();
+    expect(Number(preview.style.opacity)).toBe(0.9);
     expect(screen.getByRole("button", { name: "Love" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Love" }));
     expect(save).toHaveBeenCalledTimes(1);
@@ -155,8 +177,8 @@ describe("Discover swipe interaction", () => {
     const { pointer, save, saved } = mount();
     pointer("pointerDown", 100, 0);
     pointer("pointerMove", 150, 200);
-    pointer("pointerMove", 230, 400);
-    pointer("pointerUp", 230, 540);
+    pointer("pointerMove", 250, 400);
+    pointer("pointerUp", 250, 540);
     expect(save).toHaveBeenCalledExactlyOnceWith("love");
     expect(motions[0]!.duration).toBe(360);
     await finishMotion();
@@ -167,12 +189,12 @@ describe("Discover swipe interaction", () => {
   });
 
   it.each([
-    ["short slow", 120, 200, 0],
-    ["short fast", 74, 20, 0],
-    ["short fast left", -74, 20, 0],
-    ["paused", 80, 20, 0],
+    ["short slow", 149, 200, 0],
+    ["short fast", 89, 20, 0],
+    ["short fast left", -89, 20, 0],
+    ["paused", 100, 20, 0],
     ["tiny fast", 20, 15, 0],
-    ["vertical", 140, 20, 180],
+    ["vertical", 160, 20, 190],
   ])("returns a %s gesture without a vote", async (_label, distance, moveTime, vertical) => {
     const { pointer, save, saved } = mount();
     pointer("pointerDown", 100, 0);
@@ -230,21 +252,21 @@ describe("Discover swipe interaction", () => {
   it("freezes and re-grabs a returning card without residual offset counting towards a vote", async () => {
     const { pointer, card, save, tapped } = mount();
     pointer("pointerDown", 100, 0);
-    pointer("pointerMove", 225, 230);
-    pointer("pointerUp", 225, 240);
+    pointer("pointerMove", 245, 230);
+    pointer("pointerUp", 245, 240);
     const spring = motions[0]!;
     // The browser would supply this computed in-flight matrix while the
     // transform animation is moving. Simulate the pose just before re-grab.
-    card.style.transform = "matrix(1, 0, 0, 1, 110, 0)";
+    card.style.transform = "matrix(1, 0, 0, 1, 130, 0)";
     pointer("pointerDown", 100, 260);
     expect(spring.cancel).toHaveBeenCalledTimes(1);
-    expect(swipeTransformOffset(card.style.transform)).toBe(110);
+    expect(swipeTransformOffset(card.style.transform)).toBe(130);
     pointer("pointerMove", 125, 300);
-    expect(swipeTransformOffset(card.style.transform)).toBe(135);
+    expect(swipeTransformOffset(card.style.transform)).toBe(155);
     await act(async () => {
       await spring.finished;
     });
-    expect(swipeTransformOffset(card.style.transform)).toBe(135);
+    expect(swipeTransformOffset(card.style.transform)).toBe(155);
     pointer("pointerUp", 125, 310);
     expect(save).not.toHaveBeenCalled();
     fireEvent.click(card);
@@ -260,8 +282,8 @@ describe("Discover swipe interaction", () => {
     pointer("pointerUp", 160, 210);
     card.style.transform = "matrix(1, 0, 0, 1, 20, 0)";
     pointer("pointerDown", 100, 230);
-    pointer("pointerMove", 30, 255);
-    pointer("pointerUp", 20, 260);
+    pointer("pointerMove", 15, 255);
+    pointer("pointerUp", 10, 260);
     expect(save).toHaveBeenCalledExactlyOnceWith("pass");
     expect(motions[1]!.duration).toBeLessThan(280);
     expect(saved).not.toHaveBeenCalled();
@@ -287,21 +309,24 @@ describe("Discover swipe interaction", () => {
   it("does not vote on pointer cancellation", async () => {
     const { pointer, save } = mount();
     pointer("pointerDown", 100, 0);
-    pointer("pointerMove", 230, 20);
-    pointer("pointerCancel", 230, 25);
-    pointer("pointerUp", 230, 30);
+    pointer("pointerMove", 270, 20);
+    pointer("pointerCancel", 270, 25);
+    pointer("pointerUp", 270, 30);
     expect(save).not.toHaveBeenCalled();
     await finishMotion();
   });
 
   it("returns the original card and does not advance on save failure", async () => {
-    const { pointer, save, saved, card } = mount(vi.fn().mockRejectedValue(new Error("Network")));
+    const { pointer, save, saved, card, preview } = mount(
+      vi.fn().mockRejectedValue(new Error("Network")),
+    );
     pointer("pointerDown", 100, 0);
-    pointer("pointerMove", 175, 25);
-    pointer("pointerUp", 180, 30);
+    pointer("pointerMove", 185, 25);
+    pointer("pointerUp", 195, 30);
     await waitFor(() => expect(motions).toHaveLength(2));
     expect(save).toHaveBeenCalledExactlyOnceWith("love");
     expect(motions[1]!.duration).toBe(240);
+    expect(Number(preview.style.opacity)).toBe(0.45);
     await finishMotion();
     expect(saved).not.toHaveBeenCalled();
     expect(card.style.transform).toContain("translate3d(0px");
@@ -331,8 +356,8 @@ describe("Discover swipe interaction", () => {
     }));
     const { pointer } = mount();
     pointer("pointerDown", 100, 0);
-    pointer("pointerMove", 175, 25);
-    pointer("pointerUp", 180, 30);
+    pointer("pointerMove", 185, 25);
+    pointer("pointerUp", 195, 30);
     expect(motions[0]!.duration).toBe(0);
     await finishMotion();
   });

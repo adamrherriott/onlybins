@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiscoverVoting } from "@/components/discover-voting";
@@ -87,5 +87,59 @@ describe("Discover Love feedback", () => {
     expect(container.querySelector(".liquid-heart")).toBeNull();
     expect(screen.getByText(bin.title)).toBeVisible();
     expect(fixture.haptic).not.toHaveBeenCalled();
+  });
+});
+
+describe("Discover next-card preview", () => {
+  const next = { ...bin, id: "next-bin", title: "Next bin", imageUrl: "/next.webp" };
+  const third = { ...bin, id: "third-bin", title: "Third bin", imageUrl: "/third.webp" };
+  const fourth = { ...bin, id: "fourth-bin", title: "Fourth bin", imageUrl: "/fourth.webp" };
+
+  it("only renders the next image, hides preview controls, and promotes the same image after saving", async () => {
+    fixture.queue
+      .mockResolvedValueOnce([bin, next, third, fourth])
+      .mockResolvedValue([next, third, fourth]);
+    let confirm!: (result: { status: string }) => void;
+    fixture.vote.mockReturnValue(
+      new Promise((resolve) => {
+        confirm = resolve;
+      }),
+    );
+    const { container } = mount();
+    const button = await screen.findByRole("button", { name: "Love" });
+    const upcoming = container.querySelector<HTMLImageElement>('img[src="/next.webp"]')!;
+    expect(upcoming).not.toBeNull();
+    expect(upcoming.getAttribute("alt")).toBe("");
+    expect(upcoming.closest("article")).toHaveAttribute("aria-hidden", "true");
+    expect(upcoming.closest("article")).not.toHaveAttribute("tabindex");
+    expect(upcoming.style.opacity).toBe("0.45");
+    expect(container.querySelector('img[src="/third.webp"]')).toBeNull();
+    expect(container.querySelectorAll(".voting-stack-card")).toHaveLength(3);
+    fireEvent.click(button);
+    await waitFor(() => expect(fixture.vote).toHaveBeenCalledTimes(1));
+    expect(screen.getByText(bin.title)).toBeVisible();
+    expect(screen.queryByText(next.title)).toBeNull();
+    await act(async () => confirm({ status: "saved" }));
+    await screen.findByText(next.title);
+    expect(screen.getByAltText(next.title)).toBe(upcoming);
+    expect(upcoming.style.opacity).toBe("");
+    expect(upcoming.closest("article")).not.toHaveAttribute("aria-hidden");
+    expect(container.querySelector('img[src="/third.webp"]')).not.toBeNull();
+    expect(container.querySelector('img[src="/fourth.webp"]')).toBeNull();
+  });
+
+  it("keeps the deck backing when the next photo fails and shows a fallback when it becomes active", async () => {
+    fixture.queue.mockResolvedValueOnce([bin, next]).mockResolvedValue([next]);
+    fixture.vote.mockResolvedValue({ status: "saved" });
+    const { container } = mount();
+    const button = await screen.findByRole("button", { name: "Pass" });
+    const upcoming = container.querySelector<HTMLImageElement>('img[src="/next.webp"]')!;
+    fireEvent.error(upcoming);
+    expect(container.querySelector('img[src="/next.webp"]')).toBeNull();
+    expect(container.querySelector(".voting-stack-card")).not.toBeNull();
+    fireEvent.click(button);
+    await screen.findByText(next.title);
+    expect(screen.getByText("Photo unavailable")).toBeVisible();
+    expect(container.querySelector(".voting-stack-card")).toBeNull();
   });
 });

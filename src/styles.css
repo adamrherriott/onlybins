@@ -303,6 +303,14 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   border-radius: 23px;
   background: color-mix(in oklab, var(--primary) 17%, var(--card));
   pointer-events: none;
+  overflow: hidden;
+}
+.voting-stack-card > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity var(--preview-fade-duration, 0ms) ease-out;
 }
 .voting-card .caption {
   display: -webkit-box;

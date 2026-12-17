@@ -3,6 +3,7 @@ import {
   SWIPE_VELOCITY_WINDOW_MS,
   swipeDecision,
   swipeExitDuration,
+  swipePreviewOpacity,
   swipeReleaseVelocity,
   swipeReturnMotion,
   swipeTransformOffset,
@@ -17,6 +18,7 @@ type Gesture = {
   dx: number;
   dy: number;
   originOffset: number;
+  cardWidth: number;
   axis: "pending" | "horizontal" | "vertical";
   samples: SwipeSample[];
 };
@@ -33,13 +35,14 @@ function rememberSample(g: Gesture, event: PointerEvent<HTMLElement>) {
   }
 }
 
-/** Pointer movement writes only a compositor transform, never React state. */
+/** Pointer movement updates only compositor transform and opacity, never React state. */
 export function useSwipeCard(
   onVote: (decision: VoteDecision) => Promise<void>,
   onSaved: () => void,
   cardId?: string,
 ) {
   const cardRef = useRef<HTMLElement | null>(null);
+  const previewRef = useRef<HTMLImageElement | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const animation = useRef<Animation | null>(null);
   const locked = useRef(false);
@@ -59,8 +62,23 @@ export function useSwipeCard(
     animation.current?.cancel();
     animation.current = null;
     gesture.current = null;
-    if (cardRef.current) cardRef.current.style.transform = pose(0);
+    if (cardRef.current) {
+      cardRef.current.style.transform = pose(0);
+      if (previewRef.current) {
+        previewRef.current.style.opacity = String(
+          swipePreviewOpacity(0, cardRef.current.offsetWidth),
+        );
+        previewRef.current.style.removeProperty("--preview-fade-duration");
+      }
+    }
   }, [cardId]);
+
+  function updatePreview(offset: number, cardWidth: number, duration = 0) {
+    const preview = previewRef.current;
+    if (!preview) return;
+    preview.style.setProperty("--preview-fade-duration", `${duration}ms`);
+    preview.style.opacity = String(swipePreviewOpacity(offset, cardWidth));
+  }
 
   function stopAnimation() {
     animation.current?.cancel();
@@ -76,6 +94,7 @@ export function useSwipeCard(
   ) {
     stopAnimation();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    updatePreview(target, card.offsetWidth, reduced ? 0 : duration);
     const next = card.animate(frames, {
       duration: reduced ? 0 : duration,
       easing,
@@ -115,6 +134,7 @@ export function useSwipeCard(
     if (!duration || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       stopAnimation();
       card.style.transform = pose(0);
+      updatePreview(0, card.offsetWidth);
       return;
     }
     // One bounded overshoot, then a quiet settle; transform-only keyframes
@@ -157,6 +177,8 @@ export function useSwipeCard(
     const originOffset = swipeTransformOffset(from);
     stopAnimation();
     card.style.transform = from === "none" ? pose(0) : from;
+    const cardWidth = card.offsetWidth;
+    updatePreview(originOffset, cardWidth);
     dragged.current = Math.abs(originOffset) >= 0.5;
     gesture.current = {
       id: event.pointerId,
@@ -165,6 +187,7 @@ export function useSwipeCard(
       dx: 0,
       dy: 0,
       originOffset,
+      cardWidth,
       axis: "pending",
       samples: [],
     };
@@ -184,6 +207,7 @@ export function useSwipeCard(
     }
     if (g.axis !== "horizontal") return;
     event.currentTarget.style.transform = pose(g.originOffset + g.dx);
+    updatePreview(g.originOffset + g.dx, g.cardWidth);
   }
 
   function end(event: PointerEvent<HTMLElement>) {
@@ -197,8 +221,11 @@ export function useSwipeCard(
     if (Math.max(Math.abs(dx), Math.abs(dy)) >= 8) dragged.current = true;
     rememberSample(g, event);
     const velocity = swipeReleaseVelocity(g.samples);
-    const decision = g.axis === "horizontal" ? swipeDecision(dx, dy, velocity) : null;
-    if (g.axis === "horizontal") event.currentTarget.style.transform = pose(g.originOffset + dx);
+    const decision = g.axis === "horizontal" ? swipeDecision(dx, dy, g.cardWidth, velocity) : null;
+    if (g.axis === "horizontal") {
+      event.currentTarget.style.transform = pose(g.originOffset + dx);
+      updatePreview(g.originOffset + dx, g.cardWidth);
+    }
     if (decision) {
       void decide(decision, swipeExitDuration(velocity * Math.sign(dx)));
     } else returnToCentre();
@@ -219,6 +246,7 @@ export function useSwipeCard(
 
   return {
     cardRef,
+    previewRef,
     busy,
     decide,
     handlers: {

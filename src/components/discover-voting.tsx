@@ -1,6 +1,6 @@
 import { DateInvitation } from "./speed-dating";
 import { LiquidHeart } from "./liquid-heart";
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type Ref } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +8,7 @@ import { Heart, MapPin, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Loading } from "@/components/onlybins";
 import { categoryLabel, friendlyError } from "@/lib/bins";
-import { keyDecision } from "@/lib/voting";
+import { keyDecision, SWIPE_PREVIEW_MIN_OPACITY } from "@/lib/voting";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSwipeCard } from "@/hooks/use-swipe-card";
 import { getVotingQueue, submitVote } from "@/lib/voting.functions";
@@ -24,6 +24,35 @@ function getDiscoverSeed(userId: string) {
     // The query key retains the order while mounted if storage is unavailable.
   }
   return seed;
+}
+
+/** Keep the same image mounted when the preview becomes the active card. */
+function DiscoverPhoto({
+  bin,
+  preview,
+  previewRef,
+}: {
+  bin: { imageUrl?: string; image_path: string; title: string };
+  preview: boolean;
+  previewRef: Ref<HTMLImageElement>;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (!bin.imageUrl || failed) {
+    return preview ? null : <div className="photo-unavailable">Photo unavailable</div>;
+  }
+  return (
+    <img
+      ref={preview ? previewRef : undefined}
+      src={bin.imageUrl}
+      alt={preview ? "" : bin.title}
+      draggable={false}
+      onError={() => setFailed(true)}
+      style={{
+        objectFit: bin.image_path.endsWith("-crop.webp") ? "contain" : undefined,
+        opacity: preview ? SWIPE_PREVIEW_MIN_OPACITY : undefined,
+      }}
+    />
+  );
 }
 
 export function DiscoverVoting({ userId }: { userId: string }) {
@@ -117,53 +146,69 @@ export function DiscoverVoting({ userId }: { userId: string }) {
     >
       <div className="voting-stage">
         <div className="voting-stack">
-          {queue.data?.slice(1, 5).map((backgroundBin, index) => (
-            <div
-              key={backgroundBin.id}
-              className="voting-stack-card"
-              style={{ "--stack-depth": index + 1 } as CSSProperties}
-              aria-hidden="true"
-            />
-          ))}
-          <article
-            ref={swipe.cardRef}
-            key={bin.id}
-            className="photo-card voting-card"
-            tabIndex={0}
-            aria-label={`${bin.title}, ${bin.city}, ${bin.country}. Tap to view bin.`}
-            {...swipe.handlers}
-            onClick={() => {
-              if (!swipe.busy) void navigate({ to: "/bin/$id", params: { id: bin.id } });
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !swipe.busy) {
-                event.preventDefault();
-                void navigate({ to: "/bin/$id", params: { id: bin.id } });
-              }
-            }}
-          >
-            {bin.imageUrl ? (
-              <img
-                src={bin.imageUrl}
-                alt={bin.title}
-                draggable={false}
-                style={bin.image_path.endsWith("-crop.webp") ? { objectFit: "contain" } : undefined}
-              />
-            ) : (
-              <div className="photo-unavailable">Photo unavailable</div>
-            )}
-            <div className="photo-top">
-              <span className="category-pill">{categoryLabel(bin.category)}</span>
-            </div>
-            <div className="photo-info">
-              <h2>{bin.title}</h2>
-              <p className="flex items-center gap-1">
-                <MapPin size={14} /> {bin.city}, {bin.country}
-              </p>
-              {bin.caption && <p className="caption">{bin.caption}</p>}
-              <p className="submitter">{bin.username ? `@${bin.username}` : "OnlyBins member"}</p>
-            </div>
-          </article>
+          {queue.data?.slice(0, 5).map((entry, index) => {
+            const front = index === 0;
+            return (
+              <article
+                key={entry.id}
+                ref={front ? swipe.cardRef : undefined}
+                className={front ? "photo-card voting-card" : "voting-stack-card"}
+                style={front ? undefined : ({ "--stack-depth": index } as CSSProperties)}
+                tabIndex={front ? 0 : undefined}
+                aria-hidden={front ? undefined : true}
+                aria-label={
+                  front
+                    ? `${entry.title}, ${entry.city}, ${entry.country}. Tap to view bin.`
+                    : undefined
+                }
+                {...(front ? swipe.handlers : {})}
+                onClick={
+                  front
+                    ? () => {
+                        if (!swipe.busy)
+                          void navigate({ to: "/bin/$id", params: { id: entry.id } });
+                      }
+                    : undefined
+                }
+                onKeyDown={
+                  front
+                    ? (event) => {
+                        if (event.key === "Enter" && !swipe.busy) {
+                          event.preventDefault();
+                          void navigate({ to: "/bin/$id", params: { id: entry.id } });
+                        }
+                      }
+                    : undefined
+                }
+              >
+                {index <= 1 && (
+                  <DiscoverPhoto
+                    key={entry.imageUrl}
+                    bin={entry}
+                    preview={!front}
+                    previewRef={swipe.previewRef}
+                  />
+                )}
+                {front && (
+                  <>
+                    <div className="photo-top">
+                      <span className="category-pill">{categoryLabel(entry.category)}</span>
+                    </div>
+                    <div className="photo-info">
+                      <h2>{entry.title}</h2>
+                      <p className="flex items-center gap-1">
+                        <MapPin size={14} /> {entry.city}, {entry.country}
+                      </p>
+                      {entry.caption && <p className="caption">{entry.caption}</p>}
+                      <p className="submitter">
+                        {entry.username ? `@${entry.username}` : "OnlyBins member"}
+                      </p>
+                    </div>
+                  </>
+                )}
+              </article>
+            );
+          })}
         </div>
       </div>
       <div className="decision-bar">
