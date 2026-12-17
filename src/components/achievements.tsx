@@ -27,6 +27,7 @@ import {
   Magnet,
   Gem,
 } from "lucide-react";
+import { newestBadgesFirst } from "@/lib/achievement-order";
 import { engagementRpc } from "@/lib/engagement";
 import { triggerAchievementHaptic } from "@/lib/haptics";
 import { useAuth } from "@/hooks/use-auth";
@@ -115,6 +116,22 @@ export function BadgeIcon({ badge }: { badge: Pick<Badge, "symbol" | "goal" | "r
     </svg>
   );
 }
+function AchievementReveal({ badge }: { badge: Badge }) {
+  return (
+    <span className="ob-achievement-reveal" aria-hidden="true">
+      <span className="ob-achievement-halo" />
+      <span className="ob-achievement-halo ob-achievement-halo-second" />
+      <span className="ob-achievement-mark">
+        <BadgeIcon badge={badge} />
+      </span>
+    </span>
+  );
+}
+
+// The server's seen flag survives visits; this prevents repeat celebrations while
+// acknowledgement is in flight or a query refetch returns the same new award.
+const announcedAwards = new Set<string>();
+
 export function BadgeCollection({
   username,
   publicView = false,
@@ -148,7 +165,7 @@ export function BadgeCollection({
       </h2>
       {!q.data.length && <p>No badges to show yet.</p>}
       <div className="grid gap-3 md:grid-cols-2">
-        {q.data.map((b) => (
+        {(publicView ? q.data : newestBadgesFirst(q.data)).map((b) => (
           <article
             id={"badge-" + b.slug}
             key={b.slug}
@@ -221,22 +238,46 @@ export function EngagementActivity() {
     };
   }, [id]);
   useEffect(() => {
-    const fresh = q.data?.filter((b) => b.new);
+    const fresh = q.data?.filter((b) => b.new && b.earned);
     if (!id || !fresh?.length) return;
-    triggerAchievementHaptic(id, fresh);
-    const b = fresh[0]!;
-    toast.success(
-      fresh.length === 1 ? "Badge unlocked · " + b.name : fresh.length + " new badges!",
-      {
-        id: "badge-" + id + "-" + b.slug,
-        action: {
-          label: "View",
-          onClick: () => {
-            window.location.href = "/my-onlybins?section=achievements#badge-" + b.slug;
+    const unannounced = newestBadgesFirst(fresh).filter((b) => {
+      if (b.historical) return false;
+      const key = JSON.stringify([id, b.slug, b.earned]);
+      if (announcedAwards.has(key)) return false;
+      announcedAwards.add(key);
+      return true;
+    });
+    if (unannounced.length) {
+      triggerAchievementHaptic(id, unannounced);
+      const b = unannounced[0]!;
+      toast.success(
+        unannounced.length === 1
+          ? "Achievement unlocked!"
+          : unannounced.length + " new achievements!",
+        {
+          id: "badge-" + id + "-" + b.slug + "-" + b.earned,
+          className: "ob-achievement-toast",
+          icon: <AchievementReveal badge={b} />,
+          description: (
+            <span className="ob-achievement-copy">
+              <strong>{b.name}</strong>
+              <span>
+                {unannounced.length === 1
+                  ? b.description
+                  : `And ${unannounced.length - 1} more. You've bin busy!`}
+              </span>
+            </span>
+          ),
+          duration: 6000,
+          action: {
+            label: "View",
+            onClick: () => {
+              window.location.href = "/my-onlybins?section=achievements#badge-" + b.slug;
+            },
           },
         },
-      },
-    );
+      );
+    }
     void Promise.all(fresh.map((b) => engagementRpc("ob_seen_badge", { p_slug: b.slug })))
       .then(() => qc.invalidateQueries({ queryKey: ["my-badges", id] }))
       .catch(() => {});
