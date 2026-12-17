@@ -78,6 +78,8 @@ async function open() {
   fireEvent.change(screen.getByLabelText("Bin name"), { target: { value: "Test bin" } });
   fireEvent.change(screen.getByLabelText("Town or city"), { target: { value: "Weybridge" } });
   fireEvent.change(screen.getByLabelText("Country"), { target: { value: "United Kingdom" } });
+  fireEvent.change(screen.getByLabelText(/Caption/), { target: { value: "A very good bin" } });
+  fireEvent.change(screen.getByLabelText("Category"), { target: { value: "bring_banks" } });
   await act(async () => {});
   return container.querySelector("form")!;
 }
@@ -89,8 +91,9 @@ describe("bin upload progress", () => {
     fireEvent.submit(form);
     expect(mocks.prepare).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Getting your bin date-ready…")).toBeInTheDocument();
-    expect(screen.getByLabelText("Bin name")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Uploading…" })).toBeDisabled();
+    expect(screen.queryByLabelText("Bin name")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Submit for approval" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Keep this page open/)).toBeInTheDocument();
     expect(mocks.upload).not.toHaveBeenCalled();
     act(() => compress());
     expect(screen.getByText("A little makeover never hurt…")).toBeInTheDocument();
@@ -105,6 +108,16 @@ describe("bin upload progress", () => {
     expect(screen.getByText("Submitted for moderation")).toBeInTheDocument();
     expect(screen.getByText(/awaiting approval/)).toBeInTheDocument();
     expect(mocks.haptic).toHaveBeenCalledWith("upload");
+    expect(screen.getByRole("link", { name: "See My OnlyBins" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Upload another bin" }));
+    expect(screen.getByLabelText("Bin name")).toHaveValue("");
+    expect(screen.getByLabelText("Town or city")).toHaveValue("");
+    expect(screen.getByLabelText("Country")).toHaveValue("");
+    expect(screen.getByLabelText("Category")).toHaveValue("recycling");
+    expect(screen.getByLabelText(/Caption/)).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Choose photograph" })).toBeInTheDocument();
+    expect(screen.queryByAltText("Selected photograph preview")).not.toBeInTheDocument();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:test");
   });
 
   it("retains the form and permits retry if the upload fails", async () => {
@@ -112,14 +125,18 @@ describe("bin upload progress", () => {
     fireEvent.submit(form);
     await act(async () => finishPrepare(photo));
     await act(async () => rejectUpload(new Error("Could not store your photo. Please try again.")));
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Well, that was rubbish. Could not store your photo.",
-    );
-    expect(screen.getByLabelText("Bin name")).toHaveValue("Test bin");
-    expect(screen.getByRole("button", { name: "Submit for approval" })).toBeEnabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Well, that was rubbish.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not store your photo.");
+    expect(screen.queryByLabelText("Bin name")).not.toBeInTheDocument();
     expect(mocks.haptic).not.toHaveBeenCalled();
-    fireEvent.submit(form);
+    fireEvent.click(screen.getByRole("button", { name: "Retry upload" }));
     expect(mocks.prepare).toHaveBeenCalledTimes(2);
+    await act(async () => finishPrepare(photo));
+    const retried = mocks.upload.mock.calls[1]?.[0].data as FormData;
+    expect(retried.get("title")).toBe("Test bin");
+    expect(retried.get("city")).toBe("Weybridge");
+    await act(async () => finishUpload({ saved: true }));
+    expect(screen.getByText("Submitted for moderation")).toBeInTheDocument();
   });
 
   it("does not start uploading if photo preparation fails", async () => {
@@ -128,6 +145,17 @@ describe("bin upload progress", () => {
     await act(async () => fireEvent.submit(form));
     expect(screen.getByRole("alert")).toHaveTextContent("couldn’t be read as a photograph");
     expect(mocks.upload).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("Bin name")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to upload fields" }));
+    expect(screen.getByLabelText("Bin name")).toHaveValue("Test bin");
+    expect(screen.getByLabelText("Town or city")).toHaveValue("Weybridge");
+    expect(screen.getByLabelText("Country")).toHaveValue("United Kingdom");
+    expect(screen.getByAltText("Selected photograph preview")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Submit for approval" })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Bin name"), { target: { value: "Edited bin" } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit for approval" }));
+    await act(async () => finishPrepare(photo));
+    const corrected = mocks.upload.mock.calls[0]?.[0].data as FormData;
+    expect(corrected.get("title")).toBe("Edited bin");
   });
 });

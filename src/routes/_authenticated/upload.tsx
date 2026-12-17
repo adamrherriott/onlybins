@@ -1,6 +1,6 @@
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Camera,
   CheckCircle2,
@@ -11,6 +11,8 @@ import {
   Heart,
   UploadCloud,
   Sparkles,
+  AlertCircle,
+  RotateCcw,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -79,7 +81,7 @@ function UploadProgress({ status }: { status: UploadStatus }) {
   const { label, icon: Icon } = uploadStages[stage];
   const completed = stage === "complete" ? steps.length : steps.indexOf(stage);
   return (
-    <div className="w-full rounded-2xl border border-primary/15 bg-primary/5 px-4 py-5 text-center">
+    <div className="w-full px-2 py-3 text-center">
       <div role="status" aria-live="polite" aria-atomic="true">
         <div className="mx-auto mb-3 grid size-16 place-items-center rounded-full bg-primary/10 text-primary">
           <Icon
@@ -183,11 +185,39 @@ function Upload() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<UploadStatus | null>(null);
+  const [uploadError, setUploadError] = useState("");
   const submitting = useRef(false);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  const screen =
+    status?.stage === "complete" ? "success" : status ? "progress" : uploadError ? "error" : "form";
+  const screenRef = useRef<HTMLDivElement>(null);
+  const previousScreen = useRef(screen);
+  useEffect(() => {
+    if (previousScreen.current === screen) return;
+    previousScreen.current = screen;
+    screenRef.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [screen]);
+
+  function resetUpload() {
+    setFile(null);
+    setPreview("");
+    setCrop(null);
+    setPhoto(undefined);
+    setReadError(false);
+    setManual(null);
+    setChoosing(null);
+    setEditing(false);
+    setPhotoSize({ width: 0, height: 0 });
+    setFields({ title: "", category: "recycling", caption: "" });
+    setErr("");
+    setUploadError("");
+    setStatus(null);
+  }
+
+  async function submit() {
     if (submitting.current || editing || choosing || status?.stage === "complete") return;
     setErr("");
+    setUploadError("");
     if (!file) {
       setErr("Choose a photograph first.");
       return;
@@ -216,24 +246,77 @@ function Upload() {
       setStatus(uploadStatus("complete"));
     } catch (x) {
       setStatus(null);
-      setErr(`Well, that was rubbish. ${friendlyError(x)}`);
+      setUploadError(friendlyError(x));
     } finally {
       submitting.current = false;
       setBusy(false);
     }
   }
-  if (status?.stage === "complete")
+  if (screen !== "form")
     return (
-      <div className="empty-state">
-        <div className="w-full max-w-md">
-          <UploadProgress status={status} />
-        </div>
-        <p>
-          Your bin is awaiting approval and will appear in Discover once a moderator approves it.
-        </p>
-        <Button asChild>
-          <Link to="/my-onlybins">See My OnlyBins</Link>
-        </Button>
+      <div className="form-layout" ref={screenRef} tabIndex={-1}>
+        <PageHeading
+          title="Some bins deserve to be seen."
+          subtitle="Give your favourite bin its moment."
+        />
+        <section className="flex min-h-[340px] flex-col items-center justify-center gap-5 rounded-2xl border border-primary/15 bg-card px-4 py-10 text-center sm:px-8">
+          {status && (
+            <div className="w-full max-w-md">
+              <UploadProgress status={status} />
+            </div>
+          )}
+          {screen === "progress" && (
+            <p className="max-w-sm text-sm text-muted-foreground">
+              Keep this page open while we upload your bin.
+            </p>
+          )}
+          {screen === "error" && (
+            <>
+              <div role="alert" className="flex max-w-md flex-col items-center gap-3">
+                <div className="grid size-16 place-items-center rounded-full bg-primary/10 text-primary">
+                  <AlertCircle size={32} aria-hidden="true" />
+                </div>
+                <h2 className="text-xl font-semibold">Well, that was rubbish.</h2>
+                <p className="text-sm text-muted-foreground">{uploadError}</p>
+                <p className="text-sm text-muted-foreground">
+                  Your photo and details are still here. If your connection dropped, check My
+                  OnlyBins before retrying in case your bin was saved.
+                </p>
+              </div>
+              <div className="flex w-full max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
+                <Button type="button" onClick={() => void submit()} disabled={busy}>
+                  <RotateCcw aria-hidden="true" /> Retry upload
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setUploadError("");
+                    setErr("");
+                  }}
+                >
+                  Back to upload fields
+                </Button>
+              </div>
+            </>
+          )}
+          {screen === "success" && (
+            <>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                Your bin is awaiting approval and will appear in Discover once a moderator approves
+                it.
+              </p>
+              <div className="flex w-full max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
+                <Button type="button" onClick={resetUpload}>
+                  <ImagePlus aria-hidden="true" /> Upload another bin
+                </Button>
+                <Button asChild variant="outline">
+                  <Link to="/my-onlybins">See My OnlyBins</Link>
+                </Button>
+              </div>
+            </>
+          )}
+        </section>
       </div>
     );
   const text = (k: "title" | "city" | "country", label: string, full = false) => (
@@ -260,12 +343,17 @@ function Upload() {
     </label>
   );
   return (
-    <div className="form-layout">
+    <div className="form-layout" ref={screenRef} tabIndex={-1}>
       <PageHeading
         title="Some bins deserve to be seen."
         subtitle="Give your favourite bin its moment."
       />
-      <form onSubmit={submit}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
         <div className="upload-zone">
           {preview ? (
             <div className="w-full min-w-0">
@@ -469,11 +557,6 @@ function Upload() {
             />
           </label>
         </div>
-        {status && (
-          <div className="mt-6">
-            <UploadProgress status={status} />
-          </div>
-        )}
         <p role="alert" className="text-destructive text-sm mt-4">
           {err}
         </p>
