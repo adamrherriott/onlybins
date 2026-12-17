@@ -94,7 +94,7 @@ function Binfluencers() {
           </Button>
         ))}
       </SlidingTabs>
-      <SlidingTabs label="Rank Binfluencers by" selected={sort}>
+      <SlidingTabs label="Rank Binfluencers by" selected={sort} className="ob-tabs-two-rows">
         {binfluencersSorts.map(option => (
           <Button key={option.value} variant={sort === option.value ? 'default' : 'outline'}
             aria-pressed={sort === option.value}

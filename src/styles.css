@@ -821,18 +821,25 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   }
 }
 
-/* Connected tabs: one quiet track, one moving selection. */
+/* Shared section navigation: light, separate tracks with one moving selection. */
 .period-tabs:is(.ob-sliding-tabs, .ob-tab-skeleton) {
-  padding: 4px;
-  gap: 4px;
+  --ob-tab-track: color-mix(in oklch, var(--muted) 75%, var(--background));
+  --ob-tab-inset: 4px;
+  --ob-tab-row-gap: 16px;
+  position: relative;
+  isolation: isolate;
+  padding: var(--ob-tab-inset);
+  gap: var(--ob-tab-inset);
   border-radius: var(--radius);
-  background: var(--muted);
+  background: var(--ob-tab-track);
   width: fit-content;
   max-width: 100%;
 }
+/* Adjacent selectors use the same visual spacing as separate Account strips. */
+.period-tabs:is(.ob-sliding-tabs, .ob-tab-skeleton):has(+ .period-tabs:is(.ob-sliding-tabs, .ob-tab-skeleton)) {
+  margin-bottom: 8px;
+}
 .period-tabs.ob-sliding-tabs {
-  position: relative;
-  isolation: isolate;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -873,14 +880,14 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
     "account account account bins bins bins loved loved loved bin-type bin-type bin-type"
     "passport passport passport passport communications communications communications communications achievements achievements achievements achievements";
   background: transparent;
-  row-gap: 16px;
-  column-gap: 4px;
+  row-gap: var(--ob-tab-row-gap);
+  column-gap: var(--ob-tab-inset);
 }
 .ob-account-strip {
   grid-column: 1 / -1;
-  margin: -4px;
+  margin: calc(-1 * var(--ob-tab-inset));
   border-radius: var(--radius);
-  background: color-mix(in oklch, var(--muted) 75%, var(--background));
+  background: var(--ob-tab-track);
   pointer-events: none;
 }
 .ob-account-strip[data-row="3"] { display: none; }
@@ -911,13 +918,34 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
     width: 100%;
     max-width: none;
   }
+  /* The four ranking options occupy two independent strips on smaller screens.
+     Absolutely positioned grid backgrounds don't take up any control cells. */
+  .period-tabs.ob-tabs-two-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(44px, auto));
+    row-gap: var(--ob-tab-row-gap);
+    background: transparent;
+  }
+  .period-tabs.ob-tabs-two-rows::before,
+  .period-tabs.ob-tabs-two-rows::after {
+    content: "";
+    position: absolute;
+    grid-column: 1 / -1;
+    inset: calc(-1 * var(--ob-tab-inset));
+    border-radius: var(--radius);
+    background: var(--ob-tab-track);
+    pointer-events: none;
+    z-index: -1;
+  }
+  .period-tabs.ob-tabs-two-rows::before { grid-row: 1 / 2; }
+  .period-tabs.ob-tabs-two-rows::after { grid-row: 2 / 3; }
   .period-tabs.ob-account-tabs {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-areas:
       "account account bins bins loved loved"
       "bin-type bin-type bin-type passport passport passport"
       "communications communications communications achievements achievements achievements";
-    row-gap: 16px;
+    row-gap: var(--ob-tab-row-gap);
   }
   .ob-account-strip[data-row="3"] { display: block; }
   .period-tabs.ob-sliding-tabs > :is(button, a) {

@@ -161,7 +161,10 @@ export function BoardTabsSkeleton({
 }) {
   return (
     <div
-      className="period-tabs ob-tab-skeleton"
+      className={cn(
+        "period-tabs ob-tab-skeleton",
+        count === 4 && columns === 2 && "ob-tabs-two-rows",
+      )}
       style={{ "--ob-tab-columns": columns } as React.CSSProperties}
       aria-hidden="true"
     >

@@ -47,6 +47,7 @@ describe("OnlyBins initial loading skeletons", () => {
     const { container } = render(<BoardTabsSkeleton columns={2} />);
     const tabs = container.querySelector<HTMLElement>(".ob-tab-skeleton");
     expect(tabs?.style.getPropertyValue("--ob-tab-columns")).toBe("2");
+    expect(tabs).toHaveClass("ob-tabs-two-rows");
     expect(tabs?.querySelectorAll(".ob-skeleton")).toHaveLength(4);
     expect(tabs).toHaveAttribute("aria-hidden", "true");
   });
