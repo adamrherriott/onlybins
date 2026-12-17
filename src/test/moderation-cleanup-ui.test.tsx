@@ -159,7 +159,7 @@ describe("moderation deletion feedback", () => {
     );
     open();
     const reject = await screen.findByRole("button", {
-      name: "Reject",
+      name: "Hold to reject",
     });
     await waitFor(() => expect(reject).toBeEnabled());
     fireEvent.click(reject);
@@ -188,7 +188,7 @@ describe("moderation deletion feedback", () => {
     (window.confirm as Mock).mockReturnValue(false);
     open();
     const reject = await screen.findByRole("button", {
-      name: "Reject",
+      name: "Hold to reject",
     });
     await waitFor(() => expect(reject).toBeEnabled());
     fireEvent.click(reject);

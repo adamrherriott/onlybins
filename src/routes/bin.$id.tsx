@@ -12,6 +12,7 @@ import {
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Heart, MapPin, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HoldToConfirm } from "@/components/hold-to-confirm";
 import { VoteActionButton } from "@/components/vote-action-button";
 import { BinProfileSkeleton } from "@/components/page-skeletons";
 import { ErrorState, StatusPill } from "@/components/onlybins";
@@ -284,13 +285,13 @@ function ProfileModeration({
         >
           Approve
         </Button>
-        <Button
+        <HoldToConfirm
           variant="outline"
           disabled={disabled}
-          onClick={() => action.submit({ binId, action: "reject" })}
-        >
-          Reject
-        </Button>
+          label="Hold to reject"
+          confirmation="Reject and permanently delete this photo and upload record?"
+          onConfirm={() => action.submit({ binId, action: "reject" })}
+        />
       </div>
       {action.isPending && (
         <p role="status" className="mt-2 text-sm">

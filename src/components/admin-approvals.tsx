@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { HoldToConfirm } from "@/components/hold-to-confirm";
 import { ErrorState, Loading } from "@/components/onlybins";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -197,16 +198,14 @@ export function AdminApprovals({
                 </Button>
               )}
               {(tab === "pending" || tab === "rejected") && (
-                <Button
+                <HoldToConfirm
                   size="sm"
                   variant="outline"
                   disabled={disabled}
-                  onClick={() =>
-                    act.submit({ binId: bin.id, action: "reject" })
-                  }
-                >
-                  {tab === "rejected" ? "Delete rejected upload" : "Reject"}
-                </Button>
+                  label={tab === "rejected" ? "Hold to delete" : "Hold to reject"}
+                  confirmation="Reject and permanently delete this photo and upload record?"
+                  onConfirm={() => act.submit({ binId: bin.id, action: "reject" })}
+                />
               )}
               {tab === "approved" && (
                 <Button
@@ -218,19 +217,14 @@ export function AdminApprovals({
                   Hide
                 </Button>
               )}
-              <Button
+              <HoldToConfirm
                 size="sm"
                 variant="destructive"
                 disabled={disabled}
-                onClick={() => {
-                  if (
-                    confirm("Permanently delete this photo and upload record?")
-                  )
-                    act.submit({ binId: bin.id, action: "remove" });
-                }}
-              >
-                Remove
-              </Button>
+                label="Hold to remove"
+                confirmation="Permanently delete this photo and upload record?"
+                onConfirm={() => act.submit({ binId: bin.id, action: "remove" })}
+              />
             </div>
           </div>
         ))

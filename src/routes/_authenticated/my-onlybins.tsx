@@ -13,6 +13,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { HoldToConfirm } from "@/components/hold-to-confirm";
 import { Card } from "@/components/ui/card";
 import { ErrorState, Loading, PageHeading, StatusPill } from "@/components/onlybins";
 import { ProfileAvatar } from "@/components/profile-avatar";
@@ -464,13 +465,14 @@ function MyBins({ userId }: { userId: string }) {
                         >
                           Cancel
                         </Button>
-                        <Button
+                        <HoldToConfirm
                           variant="destructive"
                           disabled={remove.isPending}
-                          onClick={() => remove.mutate(bin)}
-                        >
-                          {remove.isPending ? "Deleting…" : "Delete bin"}
-                        </Button>
+                          label="Hold to delete bin"
+                          busyLabel="Deleting…"
+                          confirmation="Delete this bin permanently?"
+                          onConfirm={() => remove.mutate(bin)}
+                        />
                       </div>
                     </div>
                   ) : (
