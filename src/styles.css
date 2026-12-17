@@ -331,6 +331,20 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 .vote-feedback { min-height: 36px; padding-top: 12px; text-align: center; font-size: 13px; color: var(--muted-foreground); }
 .vote-error { text-align: center; color: var(--destructive); margin: 8px 0 16px; font-size: 14px; }
 .vote-error button { margin-top: 10px; }
+/* Native, same-document transitions: keep the photo's movement a little longer
+   than the surrounding details. Only Discover/profile navigation opts in. */
+::view-transition-group(*) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(.2,.75,.25,1);
+}
+::view-transition-group(root) {
+  animation-duration: 180ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation-duration: 0s !important; }
+}
 @keyframes photo-enter { from { opacity: 0.4; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
 @media(min-width: 768px) { .mobile-nav { display: none; } }
 @media(max-width: 1199px) { .main-content { padding-left: 30px; padding-right: 30px; } .discover-layout { grid-template-columns: 1fr 420px 1fr; gap: 26px; } .discover-note h2 { font-size: 32px; } }

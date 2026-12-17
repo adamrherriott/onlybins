@@ -10,6 +10,11 @@ import { ErrorState, Loading } from "@/components/onlybins";
 import { categoryLabel, friendlyError } from "@/lib/bins";
 import { keyDecision, SWIPE_PREVIEW_MIN_OPACITY } from "@/lib/voting";
 import { triggerHaptic } from "@/lib/haptics";
+import {
+  binPhotoTransitionName,
+  canAnimateBinProfile,
+  discoverProfileState,
+} from "@/lib/bin-profile-transition";
 import { useSwipeCard } from "@/hooks/use-swipe-card";
 import { getVotingQueue, submitVote } from "@/lib/voting.functions";
 
@@ -32,7 +37,7 @@ function DiscoverPhoto({
   preview,
   previewRef,
 }: {
-  bin: { imageUrl?: string; image_path: string; title: string };
+  bin: { id: string; imageUrl?: string; image_path: string; title: string };
   preview: boolean;
   previewRef: Ref<HTMLImageElement>;
 }) {
@@ -50,6 +55,7 @@ function DiscoverPhoto({
       style={{
         objectFit: bin.image_path.endsWith("-crop.webp") ? "contain" : undefined,
         opacity: preview ? SWIPE_PREVIEW_MIN_OPACITY : undefined,
+        viewTransitionName: preview ? undefined : binPhotoTransitionName(bin.id),
       }}
     />
   );
@@ -106,6 +112,20 @@ export function DiscoverVoting({ userId }: { userId: string }) {
     },
     bin?.id,
   );
+  // Keep only the dimensions (not the image bytes) in navigation history,
+  // reserving the correct profile photo space even if its request is slow.
+  function profileState(id: string) {
+    return discoverProfileState(id, swipe.cardRef.current?.querySelector("img"));
+  }
+  function openProfile(id: string) {
+    if (swipe.busy) return;
+    void navigate({
+      to: "/bin/$id",
+      params: { id },
+      state: profileState(id),
+      viewTransition: canAnimateBinProfile(),
+    });
+  }
   if (queue.isPending) return <Loading label="Finding your next bin…" />;
   if (queue.isError)
     return <ErrorState message={friendlyError(queue.error)} onRetry={() => void queue.refetch()} />;
@@ -162,20 +182,13 @@ export function DiscoverVoting({ userId }: { userId: string }) {
                     : undefined
                 }
                 {...(front ? swipe.handlers : {})}
-                onClick={
-                  front
-                    ? () => {
-                        if (!swipe.busy)
-                          void navigate({ to: "/bin/$id", params: { id: entry.id } });
-                      }
-                    : undefined
-                }
+                onClick={front ? () => openProfile(entry.id) : undefined}
                 onKeyDown={
                   front
                     ? (event) => {
                         if (event.key === "Enter" && !swipe.busy) {
                           event.preventDefault();
-                          void navigate({ to: "/bin/$id", params: { id: entry.id } });
+                          openProfile(entry.id);
                         }
                       }
                     : undefined
@@ -253,6 +266,8 @@ export function DiscoverVoting({ userId }: { userId: string }) {
           className="text-sm text-muted-foreground underline"
           to="/bin/$id"
           params={{ id: bin.id }}
+          state={() => profileState(bin.id)}
+          viewTransition={canAnimateBinProfile()}
         >
           View bin
         </Link>

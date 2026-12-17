@@ -1,7 +1,7 @@
 import BinProfileMap from "@/components/bin-profile-map";
 import { BinHonours } from "@/components/battles";
 import { AccountAgreementGate } from "@/components/account-agreement";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   useMutation,
   useQuery,
@@ -27,6 +27,13 @@ import { BinSharing } from "@/components/bin-sharing";
 import { LiquidHeart } from "@/components/liquid-heart";
 import { submitVote } from "@/lib/voting.functions";
 import { triggerHaptic } from "@/lib/haptics";
+import { removeVotedBinFromDiscoverCache } from "@/lib/discover-cache";
+import {
+  binPhotoTransitionName,
+  canAnimateBinProfile,
+  discoverOriginForRenderedBin,
+  matchingDiscoverProfile,
+} from "@/lib/bin-profile-transition";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { SITE_URL } from '@/lib/seo';
@@ -75,6 +82,10 @@ export const Route = createFileRoute("/bin/$id")({
 });
 function BinDetail() {
   const { id } = Route.useParams();
+  const discoverOrigin = useRouterState({
+    select: (state) => discoverOriginForRenderedBin(id, state.location, state.resolvedLocation),
+  });
+  const discoverEntry = matchingDiscoverProfile(discoverOrigin, id);
   const { user, ready, isAdmin } = useAuth();
   const { moderation, from } = Route.useSearch();
   const moderationTab = user && isAdmin ? moderation : undefined;
@@ -111,7 +122,7 @@ function BinDetail() {
   const bin = publicBin
     ? {
         ...publicBin,
-        imageUrl: `/api/public/bin-photo/${encodeURIComponent(publicBin.id)}?full=1`,
+        imageUrl: `/api/public/bin-photo/${encodeURIComponent(publicBin.id)}${discoverEntry ? "" : "?full=1"}`,
       }
     : user
       ? q.data
@@ -145,7 +156,7 @@ function BinDetail() {
             <ArrowLeft /> Back to map
           </Link>
         ) : (
-          <Link to="/">
+          <Link to="/" viewTransition={!!discoverEntry && !!publicBin && canAnimateBinProfile()}>
             <ArrowLeft /> Back to Discover
           </Link>
         )}
@@ -157,6 +168,12 @@ function BinDetail() {
               src={bin.imageUrl}
               alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(', ')}`}
               className="w-full rounded-2xl"
+              width={publicBin ? discoverEntry?.width : undefined}
+              height={publicBin ? discoverEntry?.height : undefined}
+              style={{
+                viewTransitionName:
+                  publicBin && discoverEntry ? binPhotoTransitionName(id) : undefined,
+              }}
             />
           )}
           <div className="hidden md:block">
@@ -318,12 +335,13 @@ function BinVote({ binId, userId }: { binId: string; userId: string }) {
   const mutation = useMutation({
     mutationFn: (decision: "love" | "pass") =>
       saveVote({ data: { binId, decision } }),
-    onSuccess: (result, decision) => {
+    onSuccess: async (result, decision) => {
       if (result.status === "saved") {
         client.setQueryData(queryKey, decision);
         triggerHaptic(decision);
       } else void client.invalidateQueries({ queryKey });
-      void client.invalidateQueries({ queryKey: ["discover-voting", userId] });
+      // Returning to Discover must not briefly re-show a bin already voted on.
+      await removeVotedBinFromDiscoverCache(client, userId, binId);
       void client.invalidateQueries({ queryKey: ["binboard"] });
       void client.invalidateQueries({ queryKey: ["binfluencers"] });
       void client.invalidateQueries({ queryKey: ["my-bin-type", userId] });

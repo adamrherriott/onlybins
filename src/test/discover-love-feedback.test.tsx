@@ -4,11 +4,16 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiscoverVoting } from "@/components/discover-voting";
 
-const fixture = vi.hoisted(() => ({ queue: vi.fn(), vote: vi.fn(), haptic: vi.fn() }));
+const fixture = vi.hoisted(() => ({
+  queue: vi.fn(),
+  vote: vi.fn(),
+  haptic: vi.fn(),
+  navigate: vi.fn(),
+}));
 vi.mock("@/lib/haptics", () => ({ triggerHaptic: fixture.haptic }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) => <a href="/bin/test">{children}</a>,
-  useNavigate: () => vi.fn(),
+  useNavigate: () => fixture.navigate,
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/voting.functions", () => ({
@@ -43,6 +48,7 @@ beforeEach(() => {
   fixture.queue.mockReset();
   fixture.vote.mockReset();
   fixture.haptic.mockReset();
+  fixture.navigate.mockReset();
   fixture.queue.mockResolvedValue([bin]);
   // jsdom has no Web Animations API. The real swipe hook still saves the vote.
   HTMLElement.prototype.animate = vi.fn(() => ({
@@ -141,5 +147,33 @@ describe("Discover next-card preview", () => {
     await screen.findByText(next.title);
     expect(screen.getByText("Photo unavailable")).toBeVisible();
     expect(container.querySelector(".voting-stack-card")).toBeNull();
+  });
+});
+
+describe("Opening the bin profile from Discover", () => {
+  it("names only the active photo and passes the bin and intrinsic dimensions to navigation", async () => {
+    const next = { ...bin, id: "next-bin", imageUrl: "/next.webp" };
+    fixture.queue.mockResolvedValue([bin, next]);
+    const { container } = mount();
+    const photo = await screen.findByAltText(bin.title);
+    Object.defineProperties(photo, {
+      naturalWidth: { value: 480 },
+      naturalHeight: { value: 600 },
+    });
+    expect(photo.style.viewTransitionName).toBe("onlybins-photo-test-bin");
+    expect(
+      container.querySelector<HTMLImageElement>('img[src="/next.webp"]')?.style.viewTransitionName,
+    ).toBe("");
+    const card = photo.closest("article")!;
+    fireEvent.click(card);
+    expect(fixture.navigate).toHaveBeenCalledWith({
+      to: "/bin/$id",
+      params: { id: bin.id },
+      state: { onlybinsDiscoverProfile: { binId: bin.id, width: 480, height: 600 } },
+      viewTransition: false,
+    });
+    fireEvent.keyDown(card, { key: "Enter" });
+    expect(fixture.navigate).toHaveBeenCalledTimes(2);
+    expect(fixture.vote).not.toHaveBeenCalled();
   });
 });
