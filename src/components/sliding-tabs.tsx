@@ -3,26 +3,30 @@ import { cn } from "@/lib/utils";
 
 type IndicatorBounds = { x: number; y: number; width: number; height: number };
 
-/** A single highlight that follows the real button geometry, including wrapped mobile rows. */
-export function SlidingLeaderboardTabs({
+/** A single highlight that follows the real control geometry, including wrapped mobile rows. */
+export function SlidingTabs({
   label,
   selected,
   className,
+  as = "div",
   children,
 }: {
   label: string;
   selected: string | undefined;
   className?: string;
+  as?: "div" | "nav";
   children: ReactNode;
 }) {
-  const group = useRef<HTMLDivElement>(null);
+  const group = useRef<HTMLElement>(null);
   const [bounds, setBounds] = useState<IndicatorBounds | null>(null);
 
   useLayoutEffect(() => {
     const element = group.current;
     if (!element) return;
     const measure = () => {
-      const button = element.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+      const button = element.querySelector<HTMLElement>(
+        as === "nav" ? 'a[aria-current="page"]' : 'button[aria-pressed="true"]',
+      );
       const next =
         button && button.offsetWidth > 0 && button.offsetHeight > 0
           ? {
@@ -51,15 +55,20 @@ export function SlidingLeaderboardTabs({
     }
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    element.querySelectorAll("button").forEach((button) => observer.observe(button));
+    element
+      .querySelectorAll(as === "nav" ? "a" : "button")
+      .forEach((button) => observer.observe(button));
     return () => observer.disconnect();
-  }, [selected]);
+  }, [selected, as]);
 
+  const Tag = as;
   return (
-    <div
-      ref={group}
+    <Tag
+      ref={(element) => {
+        group.current = element;
+      }}
       className={cn("period-tabs ob-sliding-tabs", className)}
-      role="group"
+      role={as === "div" ? "group" : undefined}
       aria-label={label}
       data-indicator-ready={bounds ? "" : undefined}
     >
@@ -75,6 +84,6 @@ export function SlidingLeaderboardTabs({
         />
       )}
       {children}
-    </div>
+    </Tag>
   );
 }

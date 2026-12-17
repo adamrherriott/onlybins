@@ -1,3 +1,4 @@
+import { AccountSectionTabs, type AccountSection } from "@/components/account-section-tabs";
 import { BadgeCollection } from "@/components/achievements";
 import { LoveBook } from "@/components/love-book";
 import { MyBinType } from "@/components/my-bin-type";
@@ -27,8 +28,6 @@ import { prepareAvatarImage } from "@/lib/avatars";
 import { changeAvatar } from "@/lib/avatar-media.functions";
 
 const LocationEditor = lazy(() => import("@/components/location-editor"));
-
-type AccountSection = "bins" | "loved" | "bin-type" | "passport" | "communications" | "achievements";
 
 export const Route = createFileRoute("/_authenticated/my-onlybins")({
   head: () => pageHead("My OnlyBins", "Your profile and your submitted bins.", { noindex: true }),
@@ -155,53 +154,7 @@ function MineAccount({
       <AccountAgreementGate allowRead>
         <span />
       </AccountAgreementGate>
-      <nav aria-label="My OnlyBins" className="mb-6 flex flex-wrap gap-2">
-        <Button asChild variant={section ? "outline" : "default"}>
-          <Link to="/my-onlybins" search={{}} aria-current={section ? undefined : "page"}>
-            Account details
-          </Link>
-        </Button>
-        <Button asChild variant={section === "bins" ? "default" : "outline"}>
-          <Link
-            to="/my-onlybins"
-            search={{ section: "bins" }}
-            aria-current={section === "bins" ? "page" : undefined}
-          >
-            My Bins
-          </Link>
-        </Button>
-        <Button asChild variant={section === "loved" ? "default" : "outline"}>
-          <Link
-            to="/my-onlybins"
-            search={{ section: "loved" }}
-            aria-current={section === "loved" ? "page" : undefined}
-          >
-            Loved Bins
-          </Link>
-        </Button>
-        <Button asChild variant={section === "bin-type" ? "default" : "outline"}>
-          <Link to="/my-onlybins" search={{ section: "bin-type" }} aria-current={section === "bin-type" ? "page" : undefined}>
-            My Bin Type
-          </Link>
-        </Button>
-        <Button asChild variant={section === "passport" ? "default" : "outline"}>
-          <Link to="/my-onlybins" search={{ section: "passport" }} aria-current={section === "passport" ? "page" : undefined}>Bin Passport</Link>
-        </Button>
-        <Button asChild variant={section === "communications" ? "default" : "outline"}>
-          <Link
-            to="/my-onlybins"
-            search={{ section: "communications" }}
-            aria-current={section === "communications" ? "page" : undefined}
-          >
-            Notifications
-          </Link>
-        </Button>
-        <Button asChild variant={section === "achievements" ? "default" : "outline"}>
-          <Link to="/my-onlybins" search={{ section: "achievements" }}>
-            Achievements
-          </Link>
-        </Button>
-      </nav>
+      <AccountSectionTabs section={section} />
       {section === "achievements" ? (
         profile && <BadgeCollection username={profile.username} />
       ) : section === "bins" ? (

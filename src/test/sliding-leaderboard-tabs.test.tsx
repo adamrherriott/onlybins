@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { renderToString } from "react-dom/server";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SlidingLeaderboardTabs } from "@/components/sliding-leaderboard-tabs";
+import { SlidingTabs } from "@/components/sliding-tabs";
 import { Button } from "@/components/ui/button";
 
 const choices = ["Bin Lover", "Love Shared", "Most loved", "Most bins"];
@@ -15,7 +15,7 @@ const observe = vi.fn();
 function Group({ selected: initial = choices[0] }: { selected?: string }) {
   const [selected, setSelected] = useState(initial);
   return (
-    <SlidingLeaderboardTabs label="Rank Binfluencers by" selected={selected}>
+    <SlidingTabs label="Rank Binfluencers by" selected={selected}>
       {choices.map((choice) => (
         <Button
           key={choice}
@@ -26,7 +26,7 @@ function Group({ selected: initial = choices[0] }: { selected?: string }) {
           {choice}
         </Button>
       ))}
-    </SlidingLeaderboardTabs>
+    </SlidingTabs>
   );
 }
 

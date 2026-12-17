@@ -9,7 +9,7 @@ import { binboardPeriods, parseBinboardPeriod } from '@/lib/binboard';
 import { binfluencersSorts, parseBinfluencersSort, type BinfluencersSort } from '@/lib/binfluencers';
 import { binfluencersQueryOptions } from '@/lib/binfluencers-query';
 import '@/lib/binfluencers-layout.css';
-import { SlidingLeaderboardTabs } from "@/components/sliding-leaderboard-tabs";
+import { SlidingTabs } from "@/components/sliding-tabs";
 import { BoardTabsSkeleton, RankingSkeleton } from "@/components/page-skeletons";
 
 export const Route = createFileRoute('/binfluencers')({
@@ -85,7 +85,7 @@ function Binfluencers() {
   return (
     <>
       <PageHeading title="Binfluencers" subtitle="Good bins. Great taste. Meet the people finding them." />
-      <SlidingLeaderboardTabs label="Leaderboard period" selected={period} className="binfluencers-periods">
+      <SlidingTabs label="Leaderboard period" selected={period} className="binfluencers-periods">
         {binboardPeriods.map(option => (
           <Button key={option.value} variant={period === option.value ? 'default' : 'outline'}
             aria-pressed={period === option.value}
@@ -93,8 +93,8 @@ function Binfluencers() {
             {option.label}
           </Button>
         ))}
-      </SlidingLeaderboardTabs>
-      <SlidingLeaderboardTabs label="Rank Binfluencers by" selected={sort}>
+      </SlidingTabs>
+      <SlidingTabs label="Rank Binfluencers by" selected={sort}>
         {binfluencersSorts.map(option => (
           <Button key={option.value} variant={sort === option.value ? 'default' : 'outline'}
             aria-pressed={sort === option.value}
@@ -103,7 +103,7 @@ function Binfluencers() {
             {option.label}
           </Button>
         ))}
-      </SlidingLeaderboardTabs>
+      </SlidingTabs>
       <details key={sort} className="mb-4">
         <summary>{scoringSummaries[sort]}</summary>
         <p className="text-sm text-muted-foreground">

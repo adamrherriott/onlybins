@@ -793,20 +793,6 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
     text-align: center;
     line-height: 1.15;
   }
-  nav[aria-label="My OnlyBins"] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  nav[aria-label="My OnlyBins"] > a {
-    min-height: 44px;
-    min-width: 0;
-    height: auto;
-    padding-inline: 8px;
-    white-space: normal;
-    text-align: center;
-  }
-  nav[aria-label="My OnlyBins"] > a:last-child { grid-column: 1 / -1; }
   .bin-share-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -835,7 +821,7 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   }
 }
 
-/* Connected leaderboard tabs: one quiet track, one moving selection. */
+/* Connected tabs: one quiet track, one moving selection. */
 .period-tabs:is(.ob-sliding-tabs, .ob-tab-skeleton) {
   padding: 4px;
   gap: 4px;
@@ -851,7 +837,7 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
 }
-.period-tabs.ob-sliding-tabs > button {
+.period-tabs.ob-sliding-tabs > :is(button, a) {
   position: relative;
   z-index: 1;
   min-width: 0;
@@ -868,16 +854,23 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   line-height: 1.15;
 }
 /* The normal selected fill remains available before hydration or measurement. */
-.period-tabs.ob-sliding-tabs:not([data-indicator-ready]) > button[aria-pressed="true"] {
+.period-tabs.ob-sliding-tabs:not([data-indicator-ready]) > :is(button[aria-pressed="true"], a[aria-current="page"]) {
   background: var(--primary);
 }
-.period-tabs.ob-sliding-tabs > button:not([aria-pressed="true"]):hover {
+.period-tabs.ob-sliding-tabs > :is(button, a):not([aria-pressed="true"], [aria-current="page"]):hover {
   background: color-mix(in oklch, var(--card) 55%, transparent);
 }
-.period-tabs.ob-sliding-tabs > button:focus-visible {
+.period-tabs.ob-sliding-tabs > :is(button, a):focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: -2px;
 }
+.period-tabs.ob-account-tabs {
+  width: 100%;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.period-tabs.ob-account-tabs > a { grid-column: span 3; }
+.period-tabs.ob-account-tabs > a:nth-last-child(-n+3) { grid-column: span 4; }
 .ob-tab-indicator {
   position: absolute;
   inset: 0 auto auto 0;
@@ -898,13 +891,18 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
     grid-auto-flow: row;
     gap: 4px;
   }
-  .period-tabs.ob-sliding-tabs > button,
+  .period-tabs.ob-sliding-tabs > :is(button, a),
   .period-tabs.ob-tab-skeleton > * {
     min-height: 44px;
     width: 100%;
     max-width: none;
   }
-  .period-tabs.ob-sliding-tabs > button {
+  .period-tabs.ob-account-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .period-tabs.ob-account-tabs > a:nth-child(n) { grid-column: span 1; }
+  .period-tabs.ob-account-tabs > a:last-child { grid-column: 1 / -1; }
+  .period-tabs.ob-sliding-tabs > :is(button, a) {
     gap: 5px;
     padding-inline: 4px;
   }

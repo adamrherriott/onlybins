@@ -10,7 +10,7 @@ import { binboardQueryOptions } from "@/lib/binboard-query";
 import { DateBoard } from "@/components/date-board";
 import { BotwCurrent, BotwHistory } from "@/components/botw-board";
 import { BoardTabsSkeleton, RankingSkeleton } from "@/components/page-skeletons";
-import { SlidingLeaderboardTabs } from "@/components/sliding-leaderboard-tabs";
+import { SlidingTabs } from "@/components/sliding-tabs";
 import type { BinboardPeriod } from "@/lib/binboard";
 
 export const Route = createFileRoute("/binboard")({
@@ -59,7 +59,7 @@ function Binboard() {
   return (
     <>
       <PageHeading title="The Binboard" subtitle="Good bins. A whole lot of love." />
-      <SlidingLeaderboardTabs label="Leaderboard" selected={board}>
+      <SlidingTabs label="Leaderboard" selected={board}>
         <Button
           className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
           variant={board === "botw" ? "default" : "outline"}
@@ -84,10 +84,10 @@ function Binboard() {
         >
           Speed Dating
         </Button>
-      </SlidingLeaderboardTabs>
+      </SlidingTabs>
       {board === "botw" ? (
         <>
-          <SlidingLeaderboardTabs
+          <SlidingTabs
             key="botw-view"
             label="Bin of the Week view"
             selected={view ?? "current"}
@@ -107,12 +107,12 @@ function Binboard() {
             >
               Past winners
             </Button>
-          </SlidingLeaderboardTabs>
+          </SlidingTabs>
           {view === "past" ? <BotwHistory /> : <BotwCurrent />}
         </>
       ) : (
         <>
-          <SlidingLeaderboardTabs key="period" label="Leaderboard period" selected={period}>
+          <SlidingTabs key="period" label="Leaderboard period" selected={period}>
             {binboardPeriods.map((p) => (
               <Button
                 key={p.value}
@@ -123,7 +123,7 @@ function Binboard() {
                 {p.label}
               </Button>
             ))}
-          </SlidingLeaderboardTabs>
+          </SlidingTabs>
           {board === "dating" ? <DateBoard period={period} /> : <DiscoverBoard period={period} />}
         </>
       )}
