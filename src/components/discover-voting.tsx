@@ -7,7 +7,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, MapPin, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoteActionButton } from "@/components/vote-action-button";
-import { ErrorState, Loading } from "@/components/onlybins";
+import { ErrorState } from "@/components/onlybins";
+import { DiscoverSkeleton } from "@/components/page-skeletons";
 import { categoryLabel, friendlyError } from "@/lib/bins";
 import { keyDecision, SWIPE_PREVIEW_MIN_OPACITY, type VoteDecision } from "@/lib/voting";
 import { triggerHaptic } from "@/lib/haptics";
@@ -136,7 +137,7 @@ export function DiscoverVoting({ userId }: { userId: string }) {
       viewTransition: canAnimateBinProfile(),
     });
   }
-  if (queue.isPending) return <Loading label="Finding your next bin…" />;
+  if (queue.isPending) return <DiscoverSkeleton />;
   if (queue.isError)
     return <ErrorState message={friendlyError(queue.error)} onRetry={() => void queue.refetch()} />;
   if (!bin)
@@ -162,7 +163,7 @@ export function DiscoverVoting({ userId }: { userId: string }) {
     );
   return (
     <section
-      className="voting-feed"
+      className="voting-feed ob-content-reveal"
       aria-label="Discover voting"
       aria-busy={swipe.busy}
       onKeyDown={(event) => {

@@ -2,13 +2,14 @@ import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tan
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Heart, MapPin, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
+import { ErrorState, PageHeading } from "@/components/onlybins";
 import { friendlyError, pageHead } from "@/lib/bins";
 import { binboardPeriods, parseBinboardSearch } from "@/lib/binboard";
 import { binboardQueryOptions } from "@/lib/binboard-query";
 
 import { DateBoard } from "@/components/date-board";
 import { BotwCurrent, BotwHistory } from "@/components/botw-board";
+import { BoardTabsSkeleton, RankingSkeleton } from "@/components/page-skeletons";
 import type { BinboardPeriod } from "@/lib/binboard";
 
 export const Route = createFileRoute("/binboard")({
@@ -24,7 +25,15 @@ export const Route = createFileRoute("/binboard")({
       "The world’s most-loved bins. Explore weekly, monthly, yearly and all-time OnlyBins rankings and find your next bin crush.",
       { path: "/binboard" },
     ),
-  pendingComponent: () => <Loading label="Finding the most-loved bins…" />,
+  pendingComponent: () => (
+    <>
+      <PageHeading title="The Binboard" subtitle="Good bins. A whole lot of love." />
+      <BoardTabsSkeleton count={3} />
+      <BoardTabsSkeleton />
+      <RankingSkeleton />
+    </>
+  ),
+  pendingMinMs: 0,
   errorComponent: BinboardError,
   component: Binboard,
 });
@@ -110,7 +119,7 @@ function DiscoverBoard({ period }: { period: BinboardPeriod }) {
   return (
     <>
       {bins.length ? (
-        <ol className="binboard-list" aria-label="Most-loved bins">
+        <ol className="binboard-list ob-content-reveal" aria-label="Most-loved bins">
           {bins.map((b) => (
             <li key={b.id}>
               <Link to="/bin/$id" params={{ id: b.id }} className="rank-row binboard-row">

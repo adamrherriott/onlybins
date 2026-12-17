@@ -31,6 +31,7 @@ import { engagementRpc } from "@/lib/engagement";
 import { triggerAchievementHaptic } from "@/lib/haptics";
 import { useAuth } from "@/hooks/use-auth";
 import { AchievementSharing } from "./achievement-sharing";
+import { AchievementsSkeleton } from "./page-skeletons";
 import { toast } from "sonner";
 
 export interface Badge {
@@ -133,7 +134,7 @@ export function BadgeCollection({
           )?.badges ?? [])
         : engagementRpc<Badge[]>("ob_my_badges"),
   });
-  if (q.isPending) return <p>Loading badges…</p>;
+  if (q.isPending) return <AchievementsSkeleton publicView={publicView} />;
   if (q.isError)
     return (
       <p role="alert">
@@ -141,7 +142,7 @@ export function BadgeCollection({
       </p>
     );
   return (
-    <section>
+    <section className="ob-content-reveal">
       <h2 className="mb-3 text-xl font-bold">
         {publicView ? "Earned badges" : "Your badge collection"}
       </h2>

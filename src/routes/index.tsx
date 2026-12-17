@@ -9,22 +9,33 @@ import {
 import { useEffect } from "react";
 import { MapPin, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
+import { ErrorState, PageHeading } from "@/components/onlybins";
 import { getPublicDiscovery } from "@/lib/discovery.functions";
 import { HOME_TITLE, SITE_DESCRIPTION, websiteSchema } from "@/lib/seo";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { useAuth } from "@/hooks/use-auth";
 import { DiscoverVoting } from "@/components/discover-voting";
 import { BRAND } from "@/lib/brand";
+import { DiscoverSkeleton, PublicDiscoverSkeleton } from "@/components/page-skeletons";
 
 export const Route = createFileRoute("/")({
   loader: () => getPublicDiscovery(),
   head: () =>
     pageHead(HOME_TITLE, SITE_DESCRIPTION, { path: "/", fullTitle: true, jsonLd: websiteSchema }),
-  pendingComponent: () => <Loading label="Finding bins…" />,
+  pendingComponent: DiscoverPending,
+  pendingMinMs: 0,
   errorComponent: DiscoverError,
   component: Discover,
 });
+function DiscoverPending() {
+  const { user } = useAuth();
+  return (
+    <>
+      <PageHeading title="Discover" subtitle={BRAND.discoverTagline} />
+      {user ? <DiscoverSkeleton /> : <PublicDiscoverSkeleton />}
+    </>
+  );
+}
 function DiscoverError({ error }: ErrorComponentProps) {
   const router = useRouter();
   return <ErrorState message={friendlyError(error)} onRetry={() => void router.invalidate()} />;

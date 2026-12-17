@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { engagementRpc } from "@/lib/engagement";
 import type { BinboardPeriod } from "@/lib/binboard";
+import { RankingSkeleton } from "./page-skeletons";
 
 import { type DateRank, successRate } from "@/lib/date-ranks";
 export function DateBoard({ period }: { period: BinboardPeriod }) {
@@ -21,7 +22,7 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
         </p>
       </details>
       {q.isPending ? (
-        <p>Finding the favourites…</p>
+        <RankingSkeleton label="Finding the favourites…" />
       ) : q.isError ? (
         <p role="alert">
           Couldn’t load the rankings.{" "}
@@ -30,7 +31,7 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
           </button>
         </p>
       ) : q.data.length ? (
-        <ol className="binboard-list">
+        <ol className="binboard-list ob-content-reveal">
           {q.data.map((b) => (
             <li key={b.id}>
               <Link to="/bin/$id" params={{ id: b.id }} className="rank-row binboard-row">

@@ -11,6 +11,7 @@ import { Button } from "./ui/button";
 import { AccountAgreementGate } from "./account-agreement";
 import { LiquidHeart } from "./liquid-heart";
 import { VoteActionButton } from "./vote-action-button";
+import { DatingSkeleton } from "./page-skeletons";
 
 type Side = { id: string; title: string; city: string; country: string };
 type Session = {
@@ -143,8 +144,9 @@ function PublicDates() {
     },
     staleTime: 60000,
   });
+  if (q.isPending) return <DatingSkeleton publicView />;
   return q.data?.length === 2 ? (
-    <div className="dating-room date-pair" aria-label="Meet the bins">
+    <div className="dating-room date-pair ob-content-reveal" aria-label="Meet the bins">
       {q.data.map((s) => (
         <DateCard key={s.id} side={s} />
       ))}
@@ -153,7 +155,7 @@ function PublicDates() {
 }
 export function SpeedDating() {
   const { user, ready } = useAuth();
-  if (!ready) return <p role="status">Finding your dates…</p>;
+  if (!ready) return <DatingSkeleton />;
   if (!user || !user.email_confirmed_at)
     return (
       <>
@@ -250,7 +252,7 @@ function DatingRoom({ userId }: { userId: string }) {
         </button>
       </p>
     ) : (
-      <p role="status">Finding your dates…</p>
+      <DatingSkeleton />
     );
   const left = d.limit - d.used;
   const shown = celebration?.round ?? d;
@@ -285,7 +287,7 @@ function DatingRoom({ userId }: { userId: string }) {
     vote.mutate({ token: d.token, pick, round: d });
   }
   return (
-    <section className="dating-room" aria-label="Your daily dates">
+    <section className="dating-room ob-content-reveal" aria-label="Your daily dates">
       <div className="date-progress">
         <label htmlFor="dates-today">
           {d.used} of {d.limit} dates completed

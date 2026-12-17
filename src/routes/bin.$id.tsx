@@ -13,7 +13,8 @@ import { useState, type FormEvent } from "react";
 import { ArrowLeft, Heart, MapPin, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoteActionButton } from "@/components/vote-action-button";
-import { ErrorState, Loading, StatusPill } from "@/components/onlybins";
+import { BinProfileSkeleton } from "@/components/page-skeletons";
+import { ErrorState, StatusPill } from "@/components/onlybins";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { getBin } from "@/lib/bins-api";
@@ -79,8 +80,17 @@ export const Route = createFileRoute("/bin/$id")({
       },
     });
   },
+  pendingComponent: BinProfilePending,
+  pendingMinMs: 0,
   component: BinDetail,
 });
+function BinProfilePending() {
+  const { id } = Route.useParams();
+  const entry = useRouterState({
+    select: (state) => matchingDiscoverProfile(state.location.state.onlybinsDiscoverProfile, id),
+  });
+  return <BinProfileSkeleton width={entry?.width} height={entry?.height} />;
+}
 function BinDetail() {
   const { id } = Route.useParams();
   const discoverOrigin = useRouterState({
@@ -111,7 +121,7 @@ function BinDetail() {
     if (!error) setReason("");
   }
   if (!publicQuery.data && (!ready || (user && q.isPending)))
-    return <Loading />;
+    return <BinProfileSkeleton width={discoverEntry?.width} height={discoverEntry?.height} />;
   if (!publicQuery.data && user && q.isError)
     return (
       <ErrorState

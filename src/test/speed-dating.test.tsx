@@ -64,6 +64,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 describe("Speed Dating", () => {
+  it("reserves both date cards until the server returns the first pair", async () => {
+    let resolveDates!: (data: typeof initial) => void;
+    fixture.rpc.mockReturnValue(
+      new Promise((resolve) => {
+        resolveDates = resolve;
+      }),
+    );
+    const { container } = mount(<SpeedDating />);
+    expect(screen.getByRole("status")).toHaveTextContent("Finding your dates…");
+    expect(container.querySelectorAll("[data-loading-skeleton] .date-card")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Pick First bin" })).toBeNull();
+    await waitFor(() => expect(fixture.rpc).toHaveBeenCalled());
+    await act(async () => resolveDates(initial));
+    expect(await screen.findByRole("button", { name: "Pick First bin" })).toBeEnabled();
+    expect(container.querySelector("[data-loading-skeleton]")).toBeNull();
+  });
+
   it.each([
     ["First bin", "a", "Second bin"],
     ["Second bin", "b", "First bin"],

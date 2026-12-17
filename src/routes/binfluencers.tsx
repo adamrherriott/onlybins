@@ -2,13 +2,14 @@ import { createFileRoute, Link, useRouter, type ErrorComponentProps } from '@tan
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Crown, Heart, HeartHandshake, Trash2, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ErrorState, Loading, PageHeading } from '@/components/onlybins';
+import { ErrorState, PageHeading } from '@/components/onlybins';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { friendlyError, pageHead } from '@/lib/bins';
 import { binboardPeriods, parseBinboardPeriod } from '@/lib/binboard';
 import { binfluencersSorts, parseBinfluencersSort, type BinfluencersSort } from '@/lib/binfluencers';
 import { binfluencersQueryOptions } from '@/lib/binfluencers-query';
 import '@/lib/binfluencers-layout.css';
+import { BoardTabsSkeleton, RankingSkeleton } from "@/components/page-skeletons";
 
 export const Route = createFileRoute('/binfluencers')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -19,11 +20,31 @@ export const Route = createFileRoute('/binfluencers')({
     await context.queryClient.ensureQueryData(binfluencersQueryOptions(deps.period, deps.sort));
   },
   head: () => pageHead('Binfluencers – the bin spotting community', 'Meet the bin spotters and voters leading OnlyBins. Explore community rankings for uploads, votes and the love their bins receive.', { path: '/binfluencers' }),
-  pendingComponent: () => <Loading label="Finding the Binfluencers…" />,
+  pendingComponent: BinfluencersPending,
+  pendingMinMs: 0,
   errorComponent: BinfluencersError,
   component: Binfluencers,
 });
 
+function BinfluencersPending() {
+  const { sort } = Route.useSearch();
+  return (
+    <>
+      <PageHeading
+        title="Binfluencers"
+        subtitle="Good bins. Great taste. Meet the people finding them."
+      />
+      <BoardTabsSkeleton />
+      <BoardTabsSkeleton />
+      <RankingSkeleton
+        people
+        stats={sort === "lover" || sort === "shared" ? 3 : 2}
+        preamble
+        label="Finding the Binfluencers…"
+      />
+    </>
+  );
+}
 function BinfluencersError({ error }: ErrorComponentProps) {
   const router = useRouter();
   return <ErrorState message={friendlyError(error)} onRetry={() => void router.invalidate()} />;
@@ -76,7 +97,7 @@ function Binfluencers() {
         </p>
       </details>
       {people.length ? (
-        <ol className="binfluencers-list" aria-label={binfluencersSorts.find(option => option.value === sort)?.label}>
+        <ol className="binfluencers-list ob-content-reveal" aria-label={binfluencersSorts.find(option => option.value === sort)?.label}>
           {people.map(person => (
             <li key={person.username} className={`binfluencer-row${sort === 'lover' || sort === 'shared' ? ' binfluencer-row--lover' : ''}`}>
               <span className="rank-number" aria-label={'Rank ' + person.rank}>{person.rank}</span>

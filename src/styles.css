@@ -690,3 +690,23 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   .vote-action:not(:disabled):active,.vote-action:not(:disabled):active svg { transform:none; }
   .vote-action[data-vote-pending="true"],.vote-action[data-vote-pending="true"] svg { animation:none; }
 }
+
+/* Only initial loading states use placeholders; cached results and in-flight votes stay visible. */
+.ob-skeleton {
+  background: color-mix(in oklab, var(--primary) 13%, var(--card));
+  animation: ob-skeleton-breathe 1.7s ease-in-out infinite;
+}
+.ob-discover-skeleton-card { z-index: 5; }
+.ob-discover-skeleton-card::after { display: none; }
+.ob-discover-skeleton-card .photo-info .ob-skeleton,
+.ob-discover-skeleton-card .photo-top .ob-skeleton {
+  background: color-mix(in oklab, var(--primary) 26%, var(--card));
+}
+.ob-profile-photo-skeleton { aspect-ratio: var(--ob-profile-aspect, 4 / 5); }
+.ob-date-photo-skeleton { height: clamp(10rem, 47vw, 25rem); }
+.ob-content-reveal { animation: ob-content-reveal 160ms ease-out; }
+@keyframes ob-skeleton-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .62; } }
+@keyframes ob-content-reveal { from { opacity: .78; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-skeleton, .ob-content-reveal { animation: none; }
+}

@@ -67,6 +67,23 @@ afterEach(() => {
 });
 
 describe("Discover Love feedback", () => {
+  it("shows a passive skeleton only until the first queue arrives", async () => {
+    let resolveQueue!: (rows: (typeof bin)[]) => void;
+    fixture.queue.mockReturnValue(
+      new Promise((resolve) => {
+        resolveQueue = resolve;
+      }),
+    );
+    const { container } = mount();
+    expect(screen.getByRole("status")).toHaveTextContent("Finding your next bin…");
+    expect(container.querySelector("[data-loading-skeleton]")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Love" })).toBeNull();
+    await waitFor(() => expect(fixture.queue).toHaveBeenCalled());
+    await act(async () => resolveQueue([bin]));
+    expect(await screen.findByRole("button", { name: "Love" })).toBeEnabled();
+    expect(container.querySelector("[data-loading-skeleton]")).toBeNull();
+  });
+
   it.each([
     ["Love", "Pass", "love"],
     ["Pass", "Love", "pass"],

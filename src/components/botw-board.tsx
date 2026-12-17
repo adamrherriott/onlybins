@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MapPin, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { engagementRpc } from "@/lib/engagement";
+import { RankingSkeleton } from "./page-skeletons";
 
 type BinSummary = { id: string | null; title: string; city: string | null; country: string | null };
 type CurrentRow = BinSummary & {
@@ -69,7 +70,8 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
     queryFn: () => engagementRpc<CurrentBoard>("ob_botw_current"),
   });
 
-  if (query.isPending) return <p role="status">Finding this week’s favourites…</p>;
+  if (query.isPending)
+    return <RankingSkeleton label="Finding this week’s favourites…" preamble compact={compact} />;
   if (query.isError)
     return (
       <p role="alert">
@@ -82,7 +84,7 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
   const { week, ends, rows } = query.data;
 
   return (
-    <section aria-label="Current Bin of the Week rankings">
+    <section className="ob-content-reveal" aria-label="Current Bin of the Week rankings">
       <p className="mb-2 font-medium">{weekRange(week, ends)}</p>
       {!compact && (
         <details className="mb-4">
@@ -168,7 +170,7 @@ export function BotwHistory() {
     queryFn: () => engagementRpc<PastWeek[]>("ob_botw_history"),
   });
 
-  if (query.isPending) return <p role="status">Meeting the former flames…</p>;
+  if (query.isPending) return <RankingSkeleton label="Meeting the former flames…" preamble />;
   if (query.isError)
     return (
       <p role="alert">
@@ -180,7 +182,7 @@ export function BotwHistory() {
     );
 
   return (
-    <section aria-label="Past Bin of the Week winners">
+    <section className="ob-content-reveal" aria-label="Past Bin of the Week winners">
       {query.data.length ? (
         <div className="space-y-5">
           {query.data.map((week) => (
