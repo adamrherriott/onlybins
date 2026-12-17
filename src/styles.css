@@ -532,6 +532,36 @@ details:not(.notification-group)[open] > summary::before { transform: rotate(45d
 @media (prefers-reduced-motion: no-preference) {
   details:not(.notification-group) > summary::before,
   .notification-group > summary::after { transition: transform 180ms ease-out; }
+
+  /* Keep native disclosure semantics. Interpolate the actual content height,
+     rather than guessing a max-height or measuring it in JavaScript. */
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    details:not(.legal-menu) { interpolate-size: allow-keywords; }
+    details:not(.legal-menu)::details-content {
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: block-size 220ms ease-out, opacity 180ms ease-out, content-visibility 220ms allow-discrete;
+    }
+    details:not(.legal-menu)[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+
+  /* Older browsers still get a soft reveal. Their native close remains
+     immediate. The absolute-positioned Info menu fades without being clipped. */
+  @supports not ((interpolate-size: allow-keywords) and selector(details::details-content)) {
+    details:not(.legal-menu)[open] > :not(summary) {
+      animation: ob-disclosure-reveal 180ms ease-out both;
+    }
+  }
+  .legal-menu[open] > nav { animation: ob-disclosure-reveal 180ms ease-out both; }
+}
+
+@keyframes ob-disclosure-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .notification-panel { display: grid; gap: .65rem; min-width: 0; padding: .2rem 0 1rem; }
