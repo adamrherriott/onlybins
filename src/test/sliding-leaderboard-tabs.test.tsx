@@ -35,8 +35,8 @@ beforeEach(() => {
     choices.map((choice, i) => [
       choice,
       {
-        offsetLeft: (i % 2) * 166,
-        offsetTop: Math.floor(i / 2) * 50,
+        offsetLeft: 4 + (i % 2) * 164,
+        offsetTop: 4 + Math.floor(i / 2) * 48,
         offsetWidth: 160,
         offsetHeight: 44,
       },
@@ -71,7 +71,7 @@ describe("Sliding leaderboard tabs", () => {
     const group = screen.getByRole("group", { name: "Rank Binfluencers by" });
     const indicator = group.querySelector<HTMLElement>(".ob-tab-indicator")!;
     expect(indicator).toHaveAttribute("aria-hidden", "true");
-    expect(indicator.style.transform).toBe("translate3d(0px, 0px, 0)");
+    expect(indicator.style.transform).toBe("translate3d(4px, 4px, 0)");
     const target = within(group).getByRole("button", { name: "Most bins" });
     target.focus();
     fireEvent.click(target);
@@ -82,16 +82,16 @@ describe("Sliding leaderboard tabs", () => {
       "false",
     );
     expect(group.querySelector(".ob-tab-indicator")).toBe(indicator);
-    expect(indicator.style.transform).toBe("translate3d(166px, 50px, 0)");
+    expect(indicator.style.transform).toBe("translate3d(168px, 52px, 0)");
     expect(indicator.style.height).toBe("44px");
   });
 
   it("re-measures the same selected option when the layout changes from a grid to a wide row", () => {
     const { unmount } = render(<Group selected="Most bins" />);
     const indicator = document.querySelector<HTMLElement>(".ob-tab-indicator")!;
-    geometry["Most bins"] = { offsetLeft: 340, offsetTop: 0, offsetWidth: 107, offsetHeight: 36 };
+    geometry["Most bins"] = { offsetLeft: 344, offsetTop: 4, offsetWidth: 107, offsetHeight: 36 };
     act(() => resize([], {} as ResizeObserver));
-    expect(indicator.style.transform).toBe("translate3d(340px, 0px, 0)");
+    expect(indicator.style.transform).toBe("translate3d(344px, 4px, 0)");
     expect(indicator.style.width).toBe("107px");
     expect(indicator.style.height).toBe("36px");
     expect(observe).toHaveBeenCalledTimes(5);

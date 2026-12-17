@@ -3,20 +3,6 @@
 }
 
 @media (max-width: 767px) {
-  .period-tabs[aria-label='Rank Binfluencers by'] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    width: 100%;
-  }
-
-  .period-tabs[aria-label='Rank Binfluencers by'] > button {
-    width: 100%;
-    min-width: 0;
-    justify-content: center;
-    white-space: nowrap;
-  }
-
   .binfluencer-row--lover {
     grid-template-columns: 22px minmax(0, 1fr) repeat(3, 48px);
     gap: 8px;

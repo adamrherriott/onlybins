@@ -835,21 +835,48 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   }
 }
 
-/* Leaderboard selection follows the pressed button, without changing its hit area. */
-.ob-sliding-tabs { position: relative; isolation: isolate; }
-.ob-sliding-tabs > button {
+/* Connected leaderboard tabs: one quiet track, one moving selection. */
+.period-tabs:is(.ob-sliding-tabs, .ob-tab-skeleton) {
+  padding: 4px;
+  gap: 4px;
+  border-radius: var(--radius);
+  background: var(--muted);
+  width: fit-content;
+  max-width: 100%;
+}
+.period-tabs.ob-sliding-tabs {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.period-tabs.ob-sliding-tabs > button {
   position: relative;
   z-index: 1;
-}
-.ob-sliding-tabs > button[aria-pressed="true"] {
-  border: 1px solid transparent;
-}
-.ob-sliding-tabs[data-indicator-ready] > button {
+  min-width: 0;
+  min-height: 36px;
+  height: auto;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: none;
   background: transparent;
   color: var(--foreground);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.15;
 }
-.ob-sliding-tabs[data-indicator-ready] > button:not([aria-pressed="true"]):hover {
-  background: color-mix(in oklch, var(--accent) 65%, transparent);
+/* The normal selected fill remains available before hydration or measurement. */
+.period-tabs.ob-sliding-tabs:not([data-indicator-ready]) > button[aria-pressed="true"] {
+  background: var(--primary);
+}
+.period-tabs.ob-sliding-tabs > button:not([aria-pressed="true"]):hover {
+  background: color-mix(in oklch, var(--card) 55%, transparent);
+}
+.period-tabs.ob-sliding-tabs > button:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
 }
 .ob-tab-indicator {
   position: absolute;
@@ -857,8 +884,30 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   border-radius: var(--radius-md);
   background: var(--primary);
   pointer-events: none;
-  transition: transform 240ms cubic-bezier(.2,.8,.2,1),
-    width 240ms cubic-bezier(.2,.8,.2,1), height 240ms cubic-bezier(.2,.8,.2,1);
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1),
+    width 220ms cubic-bezier(.2,.8,.2,1), height 220ms cubic-bezier(.2,.8,.2,1);
+}
+.period-tabs.ob-tab-skeleton > * {
+  width: 6.5rem;
+  height: 36px;
+  flex: none;
+}
+@media (max-width: 767px) {
+  .period-tabs:is(.ob-sliding-tabs, .ob-tab-skeleton) {
+    width: 100%;
+    grid-auto-flow: row;
+    gap: 4px;
+  }
+  .period-tabs.ob-sliding-tabs > button,
+  .period-tabs.ob-tab-skeleton > * {
+    min-height: 44px;
+    width: 100%;
+    max-width: none;
+  }
+  .period-tabs.ob-sliding-tabs > button {
+    gap: 5px;
+    padding-inline: 4px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ob-tab-indicator { transition: none; }
