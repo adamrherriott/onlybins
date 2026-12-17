@@ -48,11 +48,12 @@ beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, key, "get").mockImplementation(function (this: HTMLElement) {
       const i = labels.indexOf(this.textContent ?? "");
       if (i === -1) return 0;
-      const last = i === 6;
+      const row = i < 3 ? 0 : i < 5 ? 1 : 2;
+      const col = row === 0 ? i : row === 1 ? i - 3 : i - 5;
       return {
-        offsetLeft: 4 + (i % 2) * 154,
-        offsetTop: 4 + Math.floor(i / 2) * 48,
-        offsetWidth: last ? 304 : 150,
+        offsetLeft: 4 + col * (row === 0 ? 102 : 154),
+        offsetTop: 4 + row * 60,
+        offsetWidth: row === 0 ? 98 : 150,
         offsetHeight: 44,
       }[key];
     });
@@ -72,11 +73,12 @@ describe("Connected Account navigation", () => {
     expect(links.map((l) => l.getAttribute("href"))).toEqual(
       values.map((v) => (v ? `/my-onlybins?section=${v}` : "/my-onlybins")),
     );
+    expect(nav.querySelectorAll(".ob-account-strip[aria-hidden=true]")).toHaveLength(3);
     expect(nav.querySelectorAll('a[aria-current="page"]')).toHaveLength(1);
     expect(links[6]).toHaveAttribute("aria-current", "page");
     const indicator = nav.querySelector<HTMLElement>(".ob-tab-indicator");
-    expect(indicator?.style.transform).toBe("translate3d(4px, 148px, 0)");
-    expect(indicator?.style.width).toBe("304px");
+    expect(indicator?.style.transform).toBe("translate3d(158px, 124px, 0)");
+    expect(indicator?.style.width).toBe("150px");
   });
 
   it("moves the existing highlight between links, including browser Back and Account details", async () => {
@@ -91,7 +93,7 @@ describe("Connected Account navigation", () => {
     expect(target).toHaveFocus();
     expect(nav.querySelectorAll('a[aria-current="page"]')).toHaveLength(1);
     expect(nav.querySelector(".ob-tab-indicator")).toBe(indicator);
-    expect(indicator.style.transform).toBe("translate3d(158px, 100px, 0)");
+    expect(indicator.style.transform).toBe("translate3d(4px, 124px, 0)");
     await act(async () => router.history.back());
     await waitFor(() =>
       expect(within(nav).getByRole("link", { name: "Account details" })).toHaveAttribute(

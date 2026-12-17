@@ -18,12 +18,23 @@ const sections: { value: AccountSection | undefined; label: string }[] = [
 export function AccountSectionTabs({ section }: { section: AccountSection | undefined }) {
   return (
     <SlidingTabs as="nav" label="My OnlyBins" selected={section} className="ob-account-tabs">
+      {/* The separate decorative strips sit behind the links, never in the focus order. */}
+      {[1, 2, 3].map((row) => (
+        <span
+          key={row}
+          aria-hidden="true"
+          className="ob-account-strip"
+          data-row={row}
+          style={{ gridRow: row }}
+        />
+      ))}
       {sections.map(({ value, label }) => (
         <Button key={label} asChild variant={section === value ? "default" : "outline"}>
           <Link
             to="/my-onlybins"
             search={value ? { section: value } : {}}
             activeOptions={{ exact: true }}
+            style={{ gridArea: value ?? "account" }}
             aria-current={section === value ? "page" : undefined}
           >
             {label}

@@ -864,13 +864,27 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   outline: 2px solid var(--foreground);
   outline-offset: -2px;
 }
+/* Seven Account links need breathing room rather than one large solid panel. */
 .period-tabs.ob-account-tabs {
   width: 100%;
   grid-auto-flow: row;
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-areas:
+    "account account account bins bins bins loved loved loved bin-type bin-type bin-type"
+    "passport passport passport passport communications communications communications communications achievements achievements achievements achievements";
+  background: transparent;
+  row-gap: 16px;
+  column-gap: 4px;
 }
-.period-tabs.ob-account-tabs > a { grid-column: span 3; }
-.period-tabs.ob-account-tabs > a:nth-last-child(-n+3) { grid-column: span 4; }
+.ob-account-strip {
+  grid-column: 1 / -1;
+  margin: -4px;
+  border-radius: var(--radius);
+  background: color-mix(in oklch, var(--muted) 75%, var(--background));
+  pointer-events: none;
+}
+.ob-account-strip[data-row="3"] { display: none; }
+.period-tabs.ob-account-tabs > a { padding-block: 4px; }
 .ob-tab-indicator {
   position: absolute;
   inset: 0 auto auto 0;
@@ -898,10 +912,14 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
     max-width: none;
   }
   .period-tabs.ob-account-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-areas:
+      "account account bins bins loved loved"
+      "bin-type bin-type bin-type passport passport passport"
+      "communications communications communications achievements achievements achievements";
+    row-gap: 16px;
   }
-  .period-tabs.ob-account-tabs > a:nth-child(n) { grid-column: span 1; }
-  .period-tabs.ob-account-tabs > a:last-child { grid-column: 1 / -1; }
+  .ob-account-strip[data-row="3"] { display: block; }
   .period-tabs.ob-sliding-tabs > :is(button, a) {
     gap: 5px;
     padding-inline: 4px;
