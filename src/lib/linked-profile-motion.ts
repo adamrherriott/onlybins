@@ -1,28 +1,17 @@
 import type { AnyRouter } from "@tanstack/react-router";
-import { linkedProfilePair, type LinkedProfileEntry } from "./bin-profile-transition";
-import { mobilePhotoMotion } from "./mobile-profile-motion";
+import {
+  linkedProfilePair,
+  linkedSourcePhoto,
+  type LinkedProfileEntry,
+} from "./bin-profile-transition";
 
 type Rect = Pick<DOMRect, "x" | "y" | "width" | "height">;
 type Direction = "open" | "return";
-type Pending = { entry: LinkedProfileEntry; direction: Direction; source?: Rect };
+type Pending = { entry: LinkedProfileEntry; direction: Direction };
+const DURATION = 360;
 
 function enabled() {
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function linkedPhoto(entry: LinkedProfileEntry): HTMLImageElement | undefined {
-  for (const element of document.querySelectorAll<HTMLElement>(
-    "[data-linked-bin][data-linked-source]",
-  )) {
-    if (
-      element.dataset["linkedBin"] !== entry.binId ||
-      element.dataset["linkedSource"] !== entry.source
-    )
-      continue;
-    const image = element.querySelector("img");
-    if (image && image.getBoundingClientRect().width > 0) return image;
-  }
-  return undefined;
 }
 
 function profilePhoto(id: string) {
@@ -31,14 +20,66 @@ function profilePhoto(id: string) {
   ).find((image) => image.dataset["linkedProfilePhoto"] === id);
 }
 
-/** Reuse the Discover motion on actual linked photos, without cloning images or remounting screens. */
+function profileStage(id: string) {
+  return Array.from(document.querySelectorAll<HTMLElement>("[data-linked-profile-stage]")).find(
+    (element) => element.dataset["linkedProfileStage"] === id,
+  );
+}
+
+export function photoFrame(rect: Rect, radius: string): Keyframe {
+  return {
+    left: `${rect.x}px`,
+    top: `${rect.y}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`,
+    borderRadius: radius,
+  };
+}
+
+/** Snapshot an already decoded photo without downloading, persisting or reading back image bytes. */
+function snapshot(source: HTMLImageElement): HTMLCanvasElement | undefined {
+  if (!source.complete || !source.naturalWidth || !source.naturalHeight) return;
+  const rect = source.getBoundingClientRect();
+  if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > window.innerHeight) return;
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 960 / Math.max(source.naturalWidth, source.naturalHeight));
+  canvas.width = Math.max(1, Math.round(source.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(source.naturalHeight * scale));
+  try {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  } catch {
+    return;
+  }
+  const style = getComputedStyle(source);
+  canvas.setAttribute("aria-hidden", "true");
+  canvas.dataset["linkedPhotoSnapshot"] = "";
+  Object.assign(canvas.style, {
+    position: "fixed",
+    pointerEvents: "none",
+    zIndex: "35",
+    margin: "0",
+    maxWidth: "none",
+    maxHeight: "none",
+    objectFit: style.objectFit || "cover",
+    objectPosition: style.objectPosition || "center",
+    ...photoFrame(rect, style.borderRadius || "0px"),
+  });
+  document.body.append(canvas);
+  return canvas;
+}
+
+/** Stage the incoming page before its first paint, then move the original photo into its final box. */
 export function installLinkedProfileMotion(router: Pick<AnyRouter, "subscribe">) {
   if (typeof document === "undefined") return;
   let pending: Pending | undefined;
+  let overlay: HTMLCanvasElement | undefined;
   let frame: number | undefined;
   let observer: MutationObserver | undefined;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let removeLoad: (() => void) | undefined;
+  let hiddenTarget: HTMLImageElement | undefined;
   let animations: Animation[] = [];
 
   function stopWaiting() {
@@ -49,35 +90,69 @@ export function installLinkedProfileMotion(router: Pick<AnyRouter, "subscribe">)
     removeLoad?.();
     removeLoad = undefined;
   }
+
+  function clearVisuals() {
+    document.documentElement.removeAttribute("data-ob-linked-phase");
+    overlay?.remove();
+    overlay = undefined;
+    if (hiddenTarget) hiddenTarget.style.removeProperty("visibility");
+    hiddenTarget = undefined;
+  }
+
   function cancel() {
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
     stopWaiting();
     animations.forEach((animation) => animation.cancel());
     animations = [];
+    clearVisuals();
     pending = undefined;
   }
-  function reveal(photo: HTMLImageElement, motion: Pending) {
-    if (!enabled() || !photo.isConnected || typeof photo.animate !== "function") return;
-    const target = photo.getBoundingClientRect();
-    if (!target.width || !target.height) return;
-    const { x, y, scale: baseScale } = mobilePhotoMotion(motion.direction, target, motion.source);
-    // Thumbnails can be much smaller than the Discover photo. Let them expand
-    // further, but bound the motion so off-screen list rows never fly across the screen.
-    const ratio = motion.source
-      ? Math.min(motion.source.width / target.width, motion.source.height / target.height)
-      : 1;
-    const scale =
-      ratio < 0.86 ? Math.max(0.45, ratio) : ratio > 1.12 ? Math.min(1.35, ratio) : baseScale;
-    animations.push(
-      photo.animate(
-        [
-          { transform: `translate3d(${x}px, ${y}px, 0) scale(${scale})`, opacity: 0.72 },
-          { transform: "none", opacity: 1 },
-        ],
-        { duration: 360, easing: "cubic-bezier(.2,.75,.25,1)" },
-      ),
-    );
+
+  function finish() {
+    stopWaiting();
+    clearVisuals();
+  }
+
+  function reveal(motion: Pending, target?: HTMLImageElement) {
+    stopWaiting();
+    if (!enabled()) {
+      finish();
+      return;
+    }
+    const stage = motion.direction === "open" ? profileStage(motion.entry.binId) : undefined;
+    if (stage && typeof stage.animate === "function") {
+      animations.push(
+        stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" }),
+      );
+    }
+    if (!overlay || !target || typeof overlay.animate !== "function") {
+      // Never perform a delayed expansion when the original photo isn't available.
+      finish();
+      return;
+    }
+    const rect = target.getBoundingClientRect();
+    if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > window.innerHeight) {
+      finish();
+      return;
+    }
+    if (motion.direction === "return") {
+      hiddenTarget = target;
+      target.style.visibility = "hidden";
+    }
+    document.documentElement.dataset["obLinkedPhase"] = "moving";
+    const style = getComputedStyle(target);
+    const start = photoFrame(overlay.getBoundingClientRect(), overlay.style.borderRadius);
+    const end = photoFrame(rect, style.borderRadius || "0px");
+    // Interpolate the photo box rather than stretching pixels (object-fit preserves proportions).
+    const flight = overlay.animate([start, end], {
+      duration: DURATION,
+      easing: "cubic-bezier(.2,.75,.25,1)",
+      fill: "forwards",
+    });
+    animations.push(flight);
+    flight.onfinish = finish;
+    timeout = setTimeout(finish, DURATION + 100);
   }
 
   router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
@@ -86,67 +161,68 @@ export function installLinkedProfileMotion(router: Pick<AnyRouter, "subscribe">)
     const pair = linkedProfilePair(fromLocation, toLocation);
     if (!pair) return;
     const source =
-      pair.direction === "open" ? linkedPhoto(pair.entry) : profilePhoto(pair.entry.binId);
-    const sourceRect =
-      source?.complete && source.naturalWidth > 0 ? source.getBoundingClientRect() : undefined;
-    pending = { ...pair, ...(sourceRect ? { source: sourceRect } : {}) };
+      pair.direction === "open"
+        ? linkedSourcePhoto(pair.entry.binId, pair.entry.source)
+        : profilePhoto(pair.entry.binId);
+    if (source) overlay = snapshot(source);
+    if (pair.direction === "open") document.documentElement.dataset["obLinkedPhase"] = "waiting";
+    pending = pair;
+    // Fail open even if a route fails to resolve or loading is interrupted.
+    timeout = setTimeout(() => {
+      pending = undefined;
+      finish();
+    }, 1800);
   });
 
   router.subscribe("onResolved", ({ toLocation }) => {
     const motion = pending;
     pending = undefined;
-    if (!motion || !enabled()) return;
+    if (!motion || !enabled()) {
+      finish();
+      return;
+    }
     const expected =
       motion.direction === "open"
         ? `/bin/${encodeURIComponent(motion.entry.binId)}`
         : motion.entry.origin;
-    if (toLocation.pathname.replace(/\/$/, "") !== expected.replace(/\/$/, "")) return;
+    if (toLocation.pathname.replace(/\/$/, "") !== expected.replace(/\/$/, "")) {
+      finish();
+      return;
+    }
+    stopWaiting();
     frame = requestAnimationFrame(() => {
       frame = undefined;
-      let detailsAnimated = false;
       const find = () => {
         if (!enabled()) {
-          stopWaiting();
+          finish();
           return;
         }
-        if (motion.direction === "open" && !detailsAnimated) {
-          const details = Array.from(
-            document.querySelectorAll<HTMLElement>("[data-linked-profile-details]"),
-          ).find((element) => element.dataset["linkedProfileDetails"] === motion.entry.binId);
-          if (details && typeof details.animate === "function") {
-            detailsAnimated = true;
-            animations.push(
-              details.animate(
-                [
-                  { opacity: 0.4, transform: "translateY(12px)" },
-                  { opacity: 1, transform: "none" },
-                ],
-                { duration: 280, easing: "ease-out" },
-              ),
-            );
-          }
-        }
-        const photo =
+        const target =
           motion.direction === "open"
             ? profilePhoto(motion.entry.binId)
-            : linkedPhoto(motion.entry);
-        if (!photo) return;
-        if (photo.complete && photo.naturalWidth > 0) {
-          stopWaiting();
-          reveal(photo, motion);
-        } else if (!photo.complete && !removeLoad) {
-          const onLoad = () => {
-            stopWaiting();
-            reveal(photo, motion);
+            : linkedSourcePhoto(motion.entry.binId, motion.entry.source);
+        const stage = motion.direction === "open" ? profileStage(motion.entry.binId) : undefined;
+        if (stage && !overlay) {
+          reveal(motion);
+          return;
+        }
+        if (!target) return;
+        if (target.complete && target.naturalWidth > 0) reveal(motion, target);
+        else if (target.complete) reveal(motion);
+        else if (!removeLoad) {
+          const loaded = () => reveal(motion, target);
+          const failed = () => reveal(motion);
+          target.addEventListener("load", loaded, { once: true });
+          target.addEventListener("error", failed, { once: true });
+          removeLoad = () => {
+            target.removeEventListener("load", loaded);
+            target.removeEventListener("error", failed);
           };
-          photo.addEventListener("load", onLoad, { once: true });
-          removeLoad = () => photo.removeEventListener("load", onLoad);
         }
       };
-      // A return may initially render a skeleton while the map or collection reloads.
       observer = new MutationObserver(find);
       observer.observe(document.body, { childList: true, subtree: true });
-      timeout = setTimeout(stopWaiting, 1800);
+      timeout = setTimeout(() => reveal(motion), 1200);
       find();
     });
   });

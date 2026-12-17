@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { linkedProfilePair, linkedProfileState } from "@/lib/bin-profile-transition";
 import { installLinkedProfileMotion } from "@/lib/linked-profile-motion";
 
@@ -7,7 +7,38 @@ const profile = {
   pathname: "/bin/bin-one",
   state: linkedProfileState("bin-one", "/binboard", "botw-history-2026-11-30"),
 };
-const rect = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
+const rect = (x: number, y: number, width: number, height: number) => ({
+  x,
+  y,
+  width,
+  height,
+  left: x,
+  top: y,
+  right: x + width,
+  bottom: y + height,
+});
+const drawImage = vi.fn();
+const flight = { cancel: vi.fn(), onfinish: null as (() => void) | null };
+const fly = vi.fn(() => flight);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  flight.onfinish = null;
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    drawImage,
+  } as unknown as CanvasRenderingContext2D);
+  Object.defineProperty(HTMLCanvasElement.prototype, "animate", { configurable: true, value: fly });
+  vi.spyOn(HTMLCanvasElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLCanvasElement,
+  ) {
+    return rect(
+      parseFloat(this.style.left),
+      parseFloat(this.style.top),
+      parseFloat(this.style.width),
+      parseFloat(this.style.height),
+    ) as DOMRect;
+  });
+});
 
 function rig() {
   type Location = typeof board | typeof profile;
@@ -48,6 +79,7 @@ function photo(bounds: ReturnType<typeof rect>, source?: string, id = "bin-one")
   Object.defineProperties(image, {
     complete: { value: true },
     naturalWidth: { value: 350 },
+    naturalHeight: { value: 400 },
     getBoundingClientRect: { value: () => bounds },
     animate: { value: animate },
   });
@@ -59,13 +91,19 @@ function photo(bounds: ReturnType<typeof rect>, source?: string, id = "bin-one")
     document.body.append(link);
   } else {
     image.dataset["linkedProfilePhoto"] = id;
-    document.body.append(image);
+    const stage = document.createElement("div");
+    stage.dataset["linkedProfileStage"] = id;
+    Object.defineProperty(stage, "animate", { value: vi.fn(() => ({ cancel: vi.fn() })) });
+    stage.append(image);
+    document.body.append(stage);
   }
-  return animate;
+  return image;
 }
 
 afterEach(() => {
   document.body.replaceChildren();
+  document.documentElement.removeAttribute("data-ob-linked-phase");
+  Reflect.deleteProperty(HTMLCanvasElement.prototype, "animate");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -80,49 +118,71 @@ describe("linked bin profile motion", () => {
     expect(linkedProfilePair(board, { ...profile, pathname: "/bin/bin-two" })).toBeUndefined();
   });
 
-  it("uses the chosen thumbnail even when the same bin appears in multiple lists", () => {
+  it("stages the page before rendering, then moves the chosen thumbnail rather than animating the new photo", () => {
     vi.useFakeTimers();
     const motion = rig();
     photo(rect(0, 0, 350, 400), "botw-current");
-    photo(rect(20, 80, 60, 60), "botw-history-2026-11-30");
+    const chosen = photo(rect(20, 80, 60, 60), "botw-history-2026-11-30");
     motion.fire("onBeforeNavigate");
-    document.body.replaceChildren();
-    const animate = photo(rect(10, 100, 350, 400));
+    expect(document.documentElement.dataset["obLinkedPhase"]).toBe("waiting");
+    expect(drawImage).toHaveBeenCalledWith(chosen, 0, 0, 350, 400);
+    const overlay = document.querySelector("canvas[data-linked-photo-snapshot]")!;
+    document.body.replaceChildren(overlay);
+    const destination = photo(rect(10, 100, 350, 400));
     motion.fire("onResolved");
     motion.paint();
-    expect(animate).toHaveBeenCalledOnce();
-    expect(animate).toHaveBeenCalledWith(
+    expect(document.documentElement.dataset["obLinkedPhase"]).toBe("moving");
+    expect(destination.animate).not.toHaveBeenCalled();
+    expect(fly).toHaveBeenCalledWith(
       [
-        expect.objectContaining({ transform: expect.stringContaining("scale(0.45)") }),
-        { transform: "none", opacity: 1 },
+        expect.objectContaining({ left: "20px", width: "60px" }),
+        expect.objectContaining({ left: "10px", width: "350px" }),
       ],
       expect.objectContaining({ duration: 360 }),
     );
+    flight.onfinish?.();
+    expect(document.documentElement).not.toHaveAttribute("data-ob-linked-phase");
+    expect(overlay.isConnected).toBe(false);
   });
 
-  it("does not animate a different thumbnail on return", () => {
+  it("returns to the matching thumbnail, not another appearance of the same bin", () => {
     vi.useFakeTimers();
     const motion = rig();
     photo(rect(10, 100, 350, 400));
     motion.fire("onBeforeNavigate", profile, { ...board, state: {} });
-    document.body.replaceChildren();
+    const overlay = document.querySelector("canvas[data-linked-photo-snapshot]")!;
+    document.body.replaceChildren(overlay);
     const wrong = photo(rect(20, 80, 60, 60), "botw-current");
     const other = photo(rect(20, 80, 60, 60), "botw-history-2026-11-30", "bin-two");
     const right = photo(rect(20, 80, 60, 60), "botw-history-2026-11-30");
     motion.fire("onResolved", profile, { ...board, state: {} });
     motion.paint();
-    expect(wrong).not.toHaveBeenCalled();
-    expect(other).not.toHaveBeenCalled();
-    expect(right).toHaveBeenCalledOnce();
+    expect(wrong.style.visibility).toBe("");
+    expect(other.style.visibility).toBe("");
+    expect(right.style.visibility).toBe("hidden");
+    flight.onfinish?.();
+    expect(right.style.visibility).toBe("");
+  });
+
+  it("fails open if navigation or the destination image is slow", () => {
+    vi.useFakeTimers();
+    const motion = rig();
+    photo(rect(20, 80, 60, 60), "botw-history-2026-11-30");
+    motion.fire("onBeforeNavigate");
+    expect(document.documentElement.dataset["obLinkedPhase"]).toBe("waiting");
+    vi.advanceTimersByTime(1800);
+    expect(document.documentElement).not.toHaveAttribute("data-ob-linked-phase");
+    expect(document.querySelector("canvas[data-linked-photo-snapshot]")).toBeNull();
   });
 
   it("respects reduced motion", () => {
     vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
     const motion = rig();
     motion.fire("onBeforeNavigate");
-    const animate = photo(rect(10, 100, 350, 400));
+    photo(rect(10, 100, 350, 400));
     motion.fire("onResolved");
     motion.paint();
-    expect(animate).not.toHaveBeenCalled();
+    expect(fly).not.toHaveBeenCalled();
+    expect(document.documentElement).not.toHaveAttribute("data-ob-linked-phase");
   });
 });

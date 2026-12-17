@@ -89,7 +89,8 @@ export const Route = createFileRoute("/bin/$id")({
 function BinProfilePending() {
   const { id } = Route.useParams();
   const entry = useRouterState({
-    select: (state) => matchingDiscoverProfile(state.location.state.onlybinsDiscoverProfile, id),
+    select: (state) => matchingDiscoverProfile(state.location.state.onlybinsDiscoverProfile, id) ??
+      linkedOriginForRenderedBin(id, state.location),
   });
   return <BinProfileSkeleton width={entry?.width} height={entry?.height} />;
 }
@@ -134,7 +135,7 @@ function BinDetail() {
     if (!error) setReason("");
   }
   if (!publicQuery.data && (!ready || (user && q.isPending)))
-    return <BinProfileSkeleton width={discoverEntry?.width} height={discoverEntry?.height} />;
+    return <BinProfileSkeleton width={discoverEntry?.width ?? linkedEntry?.width} height={discoverEntry?.height ?? linkedEntry?.height} />;
   if (!publicQuery.data && user && q.isError)
     return (
       <ErrorState
@@ -169,7 +170,7 @@ function BinDetail() {
       </div>
     );
   return (
-    <div className="form-layout">
+    <div className="form-layout" data-linked-profile-stage={linkedEntry ? id : undefined}>
       {linkedBack ? (
         <Button variant="ghost" className="mb-5" onClick={() => router.history.back()}>
           <ArrowLeft /> {backLabel}
@@ -200,8 +201,8 @@ function BinDetail() {
               className="w-full rounded-2xl"
               data-bin-transition-photo={publicBin && discoverEntry ? id : undefined}
               data-linked-profile-photo={linkedEntry ? id : undefined}
-              width={publicBin ? discoverEntry?.width : undefined}
-              height={publicBin ? discoverEntry?.height : undefined}
+              width={discoverEntry?.width ?? linkedEntry?.width}
+              height={discoverEntry?.height ?? linkedEntry?.height}
               style={{
                 viewTransitionName:
                   publicBin && discoverEntry ? binPhotoTransitionName(id) : undefined,

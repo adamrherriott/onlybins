@@ -126,6 +126,8 @@ export type LinkedProfileEntry = {
   binId: string;
   origin: string;
   source: string;
+  width?: number;
+  height?: number;
 };
 
 declare module "@tanstack/history" {
@@ -134,8 +136,31 @@ declare module "@tanstack/history" {
   }
 }
 
+export function linkedSourcePhoto(binId: string, source: string): HTMLImageElement | undefined {
+  if (typeof document === "undefined") return undefined;
+  for (const element of document.querySelectorAll<HTMLElement>(
+    "[data-linked-bin][data-linked-source]",
+  )) {
+    if (element.dataset["linkedBin"] !== binId || element.dataset["linkedSource"] !== source)
+      continue;
+    const image = element.querySelector("img");
+    if (image && image.getBoundingClientRect().width > 0) return image;
+  }
+  return undefined;
+}
+
 export function linkedProfileState(binId: string, origin: string, source: string): HistoryState {
-  return { onlybinsLinkedProfile: { binId, origin, source } };
+  const photo = linkedSourcePhoto(binId, source);
+  const width = photo?.naturalWidth;
+  const height = photo?.naturalHeight;
+  return {
+    onlybinsLinkedProfile: {
+      binId,
+      origin,
+      source,
+      ...(validDimension(width) && validDimension(height) ? { width, height } : {}),
+    },
+  };
 }
 
 function linkedEntry(location: TransitionLocation): LinkedProfileEntry | undefined {
@@ -150,7 +175,12 @@ function linkedEntry(location: TransitionLocation): LinkedProfileEntry | undefin
     location.pathname.replace(/\/$/, "") !== `/bin/${encodeURIComponent(entry.binId)}`
   )
     return undefined;
-  return entry;
+  if (
+    (entry.width === undefined && entry.height === undefined) ||
+    (validDimension(entry.width) && validDimension(entry.height))
+  )
+    return entry;
+  return { binId: entry.binId, origin: entry.origin, source: entry.source };
 }
 
 export function linkedProfilePair(from: TransitionLocation | undefined, to: TransitionLocation) {
