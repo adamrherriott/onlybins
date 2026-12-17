@@ -1,3 +1,4 @@
+import { ConfirmationStatus } from "@/components/confirmation-feedback";
 import { AccountSectionTabs, type AccountSection } from "@/components/account-section-tabs";
 import { BadgeCollection } from "@/components/achievements";
 import { LoveBook } from "@/components/love-book";
@@ -33,7 +34,12 @@ export const Route = createFileRoute("/_authenticated/my-onlybins")({
   head: () => pageHead("My OnlyBins", "Your profile and your submitted bins.", { noindex: true }),
   validateSearch: (search: Record<string, unknown>): { section?: AccountSection } => {
     const section = search["section"];
-    return section === "bins" || section === "loved" || section === "bin-type" || section === "passport" || section === "communications" || section === "achievements"
+    return section === "bins" ||
+      section === "loved" ||
+      section === "bin-type" ||
+      section === "passport" ||
+      section === "communications" ||
+      section === "achievements"
       ? { section }
       : {};
   },
@@ -248,9 +254,11 @@ function MineAccount({
                   </Button>
                 )}
               </div>
-              <p role="status" aria-live="polite">
-                {photoMsg || (photoBusy ? "Saving your profile picture…" : "")}
-              </p>
+              <ConfirmationStatus
+                message={photoMsg || (photoBusy ? "Saving your profile picture…" : "")}
+                confirmed={photo.isSuccess}
+                confirmationKey={photo.submittedAt}
+              />
             </div>
           </section>
           <div className="form-grid">
@@ -271,9 +279,12 @@ function MineAccount({
               {saveProfile.isPending ? "Saving…" : "Save profile"}
             </Button>
           </div>
-          <p role="status" className="text-sm mt-3">
-            {msg}
-          </p>
+          <ConfirmationStatus
+            message={saveProfile.isPending ? "" : msg}
+            confirmed={saveProfile.isSuccess}
+            confirmationKey={saveProfile.submittedAt}
+            className="text-sm mt-3"
+          />
           <form
             className="space-y-3"
             onSubmit={(event) => {
@@ -436,9 +447,11 @@ function MyBins({ userId }: { userId: string }) {
                       </p>
                     )}
                   {savedId === bin.id && (
-                    <p className="text-sm font-medium" role="status">
-                      Location saved.
-                    </p>
+                    <ConfirmationStatus
+                      className="text-sm font-medium"
+                      message="Location saved."
+                      confirmed
+                    />
                   )}
                   {selected === bin.id ? (
                     <div className="space-y-2">

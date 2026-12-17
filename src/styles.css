@@ -954,3 +954,40 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .ob-tab-indicator { transition: none; }
 }
+
+/* Confirmed save/share feedback. One ring and a small tick settle; no layout animation. */
+.ob-confirmation-pulse {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-inline-end: .4rem;
+  vertical-align: -.28rem;
+  border-radius: 50%;
+  color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  pointer-events: none;
+}
+.ob-confirmation-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid currentColor;
+  border-radius: inherit;
+  opacity: 0;
+  animation: ob-confirmation-ring 560ms ease-out both;
+}
+.ob-confirmation-pulse svg { animation: ob-confirmation-tick 280ms ease-out both; }
+@keyframes ob-confirmation-ring {
+  from { transform: scale(.75); opacity: .85; }
+  to { transform: scale(1.65); opacity: 0; }
+}
+@keyframes ob-confirmation-tick {
+  0% { transform: scale(.65); opacity: .65; }
+  65% { transform: scale(1.12); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-confirmation-pulse::after, .ob-confirmation-pulse svg { animation: none; }
+}

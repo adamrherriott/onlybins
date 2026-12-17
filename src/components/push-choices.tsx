@@ -1,3 +1,4 @@
+import { ConfirmationStatus } from "@/components/confirmation-feedback";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { engagementRpc } from "@/lib/engagement";
@@ -176,9 +177,12 @@ function Choices({
         </div>
       )}
       {(save.isError || (message && !dirty)) && (
-        <p className="py-2 text-sm" role="status">
-          {save.isError ? save.error.message : message}
-        </p>
+        <ConfirmationStatus
+          className="py-2 text-sm"
+          message={save.isError ? save.error.message : message}
+          confirmed={save.isSuccess}
+          confirmationKey={save.submittedAt}
+        />
       )}
     </>
   );

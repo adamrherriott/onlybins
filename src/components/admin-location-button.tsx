@@ -1,3 +1,4 @@
+import { ConfirmationPulse } from "@/components/confirmation-feedback";
 import { lazy, Suspense, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -81,7 +82,9 @@ export function AdminLocationButton({
               await updateAdminBinLocation({
                 data: { ...location, id: editing.id, updatedAt: editing.updated_at },
               });
-              toast.success("Location saved. The bin is awaiting approval.");
+              toast.success("Location saved. The bin is awaiting approval.", {
+                icon: <ConfirmationPulse />,
+              });
               void qc.invalidateQueries();
               void router.invalidate();
             }}

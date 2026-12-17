@@ -1,3 +1,4 @@
+import { ConfirmationStatus } from "@/components/confirmation-feedback";
 import { PushChoices } from "./push-choices";
 import { useEffect, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
@@ -326,6 +327,12 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
               Could not load or save your email preference. Please try again.
             </p>
           )}
+          <ConfirmationStatus
+            className="text-sm text-muted-foreground"
+            message={changeEmail.isSuccess ? "Email preference saved." : ""}
+            confirmed={changeEmail.isSuccess}
+            confirmationKey={changeEmail.submittedAt}
+          />
           <p className="text-sm text-muted-foreground">
             We currently send essential account emails only.
           </p>
