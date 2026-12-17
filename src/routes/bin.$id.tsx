@@ -195,19 +195,21 @@ function BinDetail() {
             <div className="grid md:grid-cols-2 gap-8 items-start">
         <div className="min-w-0">
           {bin.imageUrl && (
-            <img
-              src={bin.imageUrl}
-              alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(', ')}`}
-              className="w-full rounded-2xl"
-              data-bin-transition-photo={publicBin && discoverEntry ? id : undefined}
-              data-linked-profile-photo={linkedEntry ? id : undefined}
-              width={discoverEntry?.width ?? linkedEntry?.width}
-              height={discoverEntry?.height ?? linkedEntry?.height}
-              style={{
-                viewTransitionName:
-                  publicBin && discoverEntry ? binPhotoTransitionName(id) : undefined,
-              }}
-            />
+            <div className="relative" data-linked-photo-host={linkedEntry ? "" : undefined}>
+              <img
+                src={bin.imageUrl}
+                alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(', ')}`}
+                className="w-full rounded-2xl"
+                data-bin-transition-photo={publicBin && discoverEntry ? id : undefined}
+                data-linked-profile-photo={linkedEntry ? id : undefined}
+                width={discoverEntry?.width ?? linkedEntry?.width}
+                height={discoverEntry?.height ?? linkedEntry?.height}
+                style={{
+                  viewTransitionName:
+                    publicBin && discoverEntry ? binPhotoTransitionName(id) : undefined,
+                }}
+              />
+            </div>
           )}
           <div className="hidden md:block">
   {publicBin && <BinProfileMap id={id} />}

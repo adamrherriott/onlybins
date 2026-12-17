@@ -77,7 +77,7 @@ function photo(bounds: ReturnType<typeof rect>, source?: string, id = "bin-one")
   const image = document.createElement("img");
   const animate = vi.fn(() => ({ cancel: vi.fn() }));
   Object.defineProperties(image, {
-    complete: { value: true },
+    complete: { value: true, configurable: true },
     naturalWidth: { value: 350 },
     naturalHeight: { value: 400 },
     getBoundingClientRect: { value: () => bounds },
@@ -118,7 +118,7 @@ describe("linked bin profile motion", () => {
     expect(linkedProfilePair(board, { ...profile, pathname: "/bin/bin-two" })).toBeUndefined();
   });
 
-  it("stages the page before rendering, then moves the chosen thumbnail rather than animating the new photo", () => {
+  it("moves the chosen thumbnail as the visible profile renders, without waiting for the full photo", () => {
     vi.useFakeTimers();
     const motion = rig();
     photo(rect(0, 0, 350, 400), "botw-current");
@@ -126,9 +126,16 @@ describe("linked bin profile motion", () => {
     motion.fire("onBeforeNavigate");
     expect(document.documentElement.dataset["obLinkedPhase"]).toBe("waiting");
     expect(drawImage).toHaveBeenCalledWith(chosen, 0, 0, 350, 400);
-    const overlay = document.querySelector("canvas[data-linked-photo-snapshot]")!;
+    const overlay = document.querySelector<HTMLCanvasElement>(
+      "canvas[data-linked-photo-snapshot]",
+    )!;
     document.body.replaceChildren(overlay);
     const destination = photo(rect(10, 100, 350, 400));
+    Object.defineProperty(destination, "complete", { value: false });
+    const host = document.createElement("div");
+    host.dataset["linkedPhotoHost"] = "";
+    destination.parentElement!.append(host);
+    host.append(destination);
     motion.fire("onResolved");
     motion.paint();
     expect(document.documentElement.dataset["obLinkedPhase"]).toBe("moving");
@@ -138,11 +145,27 @@ describe("linked bin profile motion", () => {
         expect.objectContaining({ left: "20px", width: "60px" }),
         expect.objectContaining({ left: "10px", width: "350px" }),
       ],
-      expect.objectContaining({ duration: 360 }),
+      expect.objectContaining({ duration: 280 }),
     );
     flight.onfinish?.();
+    expect(host.contains(overlay)).toBe(true);
+    expect(overlay.style.position).toBe("absolute");
+    destination.dispatchEvent(new Event("load"));
     expect(document.documentElement).not.toHaveAttribute("data-ob-linked-phase");
     expect(overlay.isConnected).toBe(false);
+  });
+
+  it("never hides the destination when there is no decoded source photo", () => {
+    vi.useFakeTimers();
+    const motion = rig();
+    motion.fire("onBeforeNavigate");
+    expect(document.documentElement).not.toHaveAttribute("data-ob-linked-phase");
+    const destination = photo(rect(10, 100, 350, 400));
+    motion.fire("onResolved");
+    motion.paint();
+    expect(destination.parentElement?.animate).not.toHaveBeenCalled();
+    expect(fly).not.toHaveBeenCalled();
+    expect(document.documentElement).not.toHaveAttribute("data-ob-linked-phase");
   });
 
   it("returns to the matching thumbnail, not another appearance of the same bin", () => {
@@ -150,7 +173,9 @@ describe("linked bin profile motion", () => {
     const motion = rig();
     photo(rect(10, 100, 350, 400));
     motion.fire("onBeforeNavigate", profile, { ...board, state: {} });
-    const overlay = document.querySelector("canvas[data-linked-photo-snapshot]")!;
+    const overlay = document.querySelector<HTMLCanvasElement>(
+      "canvas[data-linked-photo-snapshot]",
+    )!;
     document.body.replaceChildren(overlay);
     const wrong = photo(rect(20, 80, 60, 60), "botw-current");
     const other = photo(rect(20, 80, 60, 60), "botw-history-2026-11-30", "bin-two");

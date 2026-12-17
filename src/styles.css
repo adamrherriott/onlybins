@@ -1045,8 +1045,7 @@ details:not(.notification-group)[open] > summary::before { transform: rotate(45d
   .ob-confirmation-pulse::after, .ob-confirmation-pulse svg { animation: none; }
 }
 
-/* Keep the incoming profile out of view until the photo hand-off starts. */
+/* Only the duplicate photo is hidden during its hand-off; never hide the profile page. */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-ob-linked-phase="waiting"] [data-linked-profile-stage] { opacity: 0; }
   html[data-ob-linked-phase] [data-linked-profile-photo] { visibility: hidden; }
 }

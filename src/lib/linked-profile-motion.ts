@@ -8,7 +8,7 @@ import {
 type Rect = Pick<DOMRect, "x" | "y" | "width" | "height">;
 type Direction = "open" | "return";
 type Pending = { entry: LinkedProfileEntry; direction: Direction };
-const DURATION = 360;
+const DURATION = 280;
 
 function enabled() {
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -70,7 +70,7 @@ function snapshot(source: HTMLImageElement): HTMLCanvasElement | undefined {
   return canvas;
 }
 
-/** Stage the incoming page before its first paint, then move the original photo into its final box. */
+/** Move the original photo alongside the immediately visible destination layout. */
 export function installLinkedProfileMotion(router: Pick<AnyRouter, "subscribe">) {
   if (typeof document === "undefined") return;
   let pending: Pending | undefined;
@@ -121,9 +121,10 @@ export function installLinkedProfileMotion(router: Pick<AnyRouter, "subscribe">)
       return;
     }
     const stage = motion.direction === "open" ? profileStage(motion.entry.binId) : undefined;
-    if (stage && typeof stage.animate === "function") {
+    const details = stage?.querySelector<HTMLElement>("[data-linked-profile-details]");
+    if (details && typeof details.animate === "function") {
       animations.push(
-        stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" }),
+        details.animate([{ opacity: 0.85 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }),
       );
     }
     if (!overlay || !target || typeof overlay.animate !== "function") {
@@ -151,8 +152,39 @@ export function installLinkedProfileMotion(router: Pick<AnyRouter, "subscribe">)
       fill: "forwards",
     });
     animations.push(flight);
-    flight.onfinish = finish;
-    timeout = setTimeout(finish, DURATION + 100);
+    const land = () => {
+      // The full-resolution image may still be downloading. Keep the original
+      // photo in the final layout, not floating on the viewport or delaying the page.
+      const host = target.closest<HTMLElement>("[data-linked-photo-host]");
+      if (motion.direction !== "open" || target.complete || !host || !overlay) {
+        finish();
+        return;
+      }
+      stopWaiting();
+      flight.onfinish = null;
+      flight.cancel();
+      Object.assign(overlay.style, {
+        position: "absolute",
+        left: "0",
+        top: "0",
+        width: "100%",
+        height: "100%",
+        zIndex: "1",
+        borderRadius: style.borderRadius || "0px",
+        objectFit: "contain",
+      });
+      host.append(overlay);
+      const loaded = () => finish();
+      target.addEventListener("load", loaded, { once: true });
+      target.addEventListener("error", loaded, { once: true });
+      removeLoad = () => {
+        target.removeEventListener("load", loaded);
+        target.removeEventListener("error", loaded);
+      };
+      timeout = setTimeout(finish, 4000);
+    };
+    flight.onfinish = land;
+    timeout = setTimeout(land, DURATION + 100);
   }
 
   router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
@@ -165,7 +197,8 @@ export function installLinkedProfileMotion(router: Pick<AnyRouter, "subscribe">)
         ? linkedSourcePhoto(pair.entry.binId, pair.entry.source)
         : profilePhoto(pair.entry.binId);
     if (source) overlay = snapshot(source);
-    if (pair.direction === "open") document.documentElement.dataset["obLinkedPhase"] = "waiting";
+    if (pair.direction === "open" && overlay)
+      document.documentElement.dataset["obLinkedPhase"] = "waiting";
     pending = pair;
     // Fail open even if a route fails to resolve or loading is interrupted.
     timeout = setTimeout(() => {
@@ -207,18 +240,9 @@ export function installLinkedProfileMotion(router: Pick<AnyRouter, "subscribe">)
           return;
         }
         if (!target) return;
-        if (target.complete && target.naturalWidth > 0) reveal(motion, target);
-        else if (target.complete) reveal(motion);
-        else if (!removeLoad) {
-          const loaded = () => reveal(motion, target);
-          const failed = () => reveal(motion);
-          target.addEventListener("load", loaded, { once: true });
-          target.addEventListener("error", failed, { once: true });
-          removeLoad = () => {
-            target.removeEventListener("load", loaded);
-            target.removeEventListener("error", failed);
-          };
-        }
+        // The source snapshot is already decoded. Move as soon as the final
+        // layout exists; the full-size request must not gate the transition.
+        reveal(motion, target);
       };
       observer = new MutationObserver(find);
       observer.observe(document.body, { childList: true, subtree: true });
