@@ -21,10 +21,10 @@ export function swipeReleaseVelocity(samples: readonly SwipeSample[]): number {
 export function swipeDecision(dx: number, dy: number, velocity = 0): VoteDecision | null {
   const distance = Math.abs(dx);
   if (distance <= Math.abs(dy) * 1.3) return null;
-  // Preserve the existing deliberate-drag threshold. A shorter flick must
-  // travel at least 40 px and still be moving in the release direction.
-  const flick = distance >= 40 && velocity * Math.sign(dx) >= 0.75;
-  if (distance < 80 && !flick) return null;
+  // Require a more deliberate horizontal release to avoid accidental votes.
+  // A fast flick still needs at least 60 px of travel in the release direction.
+  const flick = distance >= 60 && velocity * Math.sign(dx) >= 0.75;
+  if (distance < 110 && !flick) return null;
   return dx > 0 ? "love" : "pass";
 }
 

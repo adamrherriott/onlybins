@@ -155,8 +155,8 @@ describe("Discover swipe interaction", () => {
     const { pointer, save, saved } = mount();
     pointer("pointerDown", 100, 0);
     pointer("pointerMove", 150, 200);
-    pointer("pointerMove", 200, 400);
-    pointer("pointerUp", 200, 540);
+    pointer("pointerMove", 210, 400);
+    pointer("pointerUp", 210, 540);
     expect(save).toHaveBeenCalledExactlyOnceWith("love");
     expect(motions[0]!.duration).toBe(360);
     await finishMotion();
@@ -167,7 +167,9 @@ describe("Discover swipe interaction", () => {
   });
 
   it.each([
-    ["short slow", 60, 200, 0],
+    ["short slow", 100, 200, 0],
+    ["short fast", 59, 20, 0],
+    ["short fast left", -59, 20, 0],
     ["paused", 60, 20, 0],
     ["tiny fast", 20, 15, 0],
     ["vertical", 60, 20, 130],
@@ -228,21 +230,21 @@ describe("Discover swipe interaction", () => {
   it("freezes and re-grabs a returning card without residual offset counting towards a vote", async () => {
     const { pointer, card, save, tapped } = mount();
     pointer("pointerDown", 100, 0);
-    pointer("pointerMove", 175, 230);
-    pointer("pointerUp", 175, 240);
+    pointer("pointerMove", 205, 230);
+    pointer("pointerUp", 205, 240);
     const spring = motions[0]!;
     // The browser would supply this computed in-flight matrix while the
     // transform animation is moving. Simulate the pose just before re-grab.
-    card.style.transform = "matrix(1, 0, 0, 1, 60, 0)";
+    card.style.transform = "matrix(1, 0, 0, 1, 90, 0)";
     pointer("pointerDown", 100, 260);
     expect(spring.cancel).toHaveBeenCalledTimes(1);
-    expect(swipeTransformOffset(card.style.transform)).toBe(60);
+    expect(swipeTransformOffset(card.style.transform)).toBe(90);
     pointer("pointerMove", 125, 300);
-    expect(swipeTransformOffset(card.style.transform)).toBe(85);
+    expect(swipeTransformOffset(card.style.transform)).toBe(115);
     await act(async () => {
       await spring.finished;
     });
-    expect(swipeTransformOffset(card.style.transform)).toBe(85);
+    expect(swipeTransformOffset(card.style.transform)).toBe(115);
     pointer("pointerUp", 125, 310);
     expect(save).not.toHaveBeenCalled();
     fireEvent.click(card);
@@ -285,9 +287,9 @@ describe("Discover swipe interaction", () => {
   it("does not vote on pointer cancellation", async () => {
     const { pointer, save } = mount();
     pointer("pointerDown", 100, 0);
-    pointer("pointerMove", 180, 20);
-    pointer("pointerCancel", 180, 25);
-    pointer("pointerUp", 180, 30);
+    pointer("pointerMove", 230, 20);
+    pointer("pointerCancel", 230, 25);
+    pointer("pointerUp", 230, 30);
     expect(save).not.toHaveBeenCalled();
     await finishMotion();
   });
