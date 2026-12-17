@@ -772,7 +772,6 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   div.period-tabs:is([aria-label="Leaderboard"], [aria-label="Leaderboard period"], [aria-label="Bin of the Week view"], [aria-label="Rank Binfluencers by"]),
   .period-tabs.ob-tab-skeleton {
     display: grid;
-    gap: 6px;
     grid-template-columns: repeat(var(--ob-tab-columns, 4), minmax(0, 1fr));
   }
   .period-tabs[aria-label="Leaderboard"] { --ob-tab-columns: 3; }
@@ -784,7 +783,6 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
     min-width: 0;
     max-width: none;
     width: 100%;
-    padding-inline: 6px;
   }
   div.period-tabs[role="group"] > button {
     height: auto;
