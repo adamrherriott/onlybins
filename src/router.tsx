@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { defaultBinProfileTransition } from "./lib/bin-profile-transition";
+import { installLinkedProfileMotion } from "./lib/linked-profile-motion";
 import { installMainNavigationMotion } from "./lib/main-navigation-motion";
 import { installMobileProfileMotion } from "./lib/mobile-profile-motion";
 
@@ -20,5 +21,6 @@ export const getRouter = () => {
 
   installMobileProfileMotion(router);
   installMainNavigationMotion(router);
+  installLinkedProfileMotion(router);
   return router;
 };

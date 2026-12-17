@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Trophy } from "lucide-react";
@@ -101,7 +102,7 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
         <ol className="space-y-2">
           {rows.slice(0, 5).map((bin) => (
             <li key={bin.id}>
-              <Link
+              <BinProfileLink source="botw-compact"
                 to="/bin/$id"
                 params={{ id: bin.id }}
                 className={
@@ -121,7 +122,7 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
                     {bin.loves} loves · {bin.wins} wins
                   </span>
                 </span>
-              </Link>
+              </BinProfileLink>
             </li>
           ))}
         </ol>
@@ -129,7 +130,7 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
         <ol className="binboard-list">
           {rows.map((bin) => (
             <li key={bin.id}>
-              <Link to="/bin/$id" params={{ id: bin.id }} className="rank-row binboard-row">
+              <BinProfileLink source="botw-current" to="/bin/$id" params={{ id: bin.id }} className="rank-row binboard-row">
                 <span className="rank-number" aria-label={`Rank ${bin.rank}`}>
                   {bin.rank}
                 </span>
@@ -146,7 +147,7 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
                   <strong>{bin.score.toLocaleString("en-GB")}</strong>
                   <span>{bin.score === 1 ? "Point" : "Points"}</span>
                 </span>
-              </Link>
+              </BinProfileLink>
             </li>
           ))}
         </ol>
@@ -217,13 +218,13 @@ export function BotwHistory() {
                   return (
                     <li key={bin.id ?? i}>
                       {bin.id ? (
-                        <Link
+                        <BinProfileLink source={`botw-history-${week.week}`}
                           to="/bin/$id"
                           params={{ id: bin.id }}
                           className="rank-row binboard-row"
                         >
                           {contents}
-                        </Link>
+                        </BinProfileLink>
                       ) : (
                         <div className="rank-row binboard-row">{contents}</div>
                       )}

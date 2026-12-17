@@ -121,3 +121,54 @@ export function defaultBinProfileTransition(): ViewTransitionOptions | undefined
         : false,
   };
 }
+
+export type LinkedProfileEntry = {
+  binId: string;
+  origin: string;
+  source: string;
+};
+
+declare module "@tanstack/history" {
+  interface HistoryState {
+    onlybinsLinkedProfile?: LinkedProfileEntry;
+  }
+}
+
+export function linkedProfileState(binId: string, origin: string, source: string): HistoryState {
+  return { onlybinsLinkedProfile: { binId, origin, source } };
+}
+
+function linkedEntry(location: TransitionLocation): LinkedProfileEntry | undefined {
+  const entry = location.state.onlybinsLinkedProfile;
+  if (
+    !entry ||
+    typeof entry.binId !== "string" ||
+    typeof entry.origin !== "string" ||
+    !entry.origin.startsWith("/") ||
+    entry.origin.startsWith("//") ||
+    typeof entry.source !== "string" ||
+    location.pathname.replace(/\/$/, "") !== `/bin/${encodeURIComponent(entry.binId)}`
+  )
+    return undefined;
+  return entry;
+}
+
+export function linkedProfilePair(from: TransitionLocation | undefined, to: TransitionLocation) {
+  if (!from) return undefined;
+  const target = linkedEntry(to);
+  const origin = linkedEntry(from);
+  if (target && target.origin === from.pathname)
+    return { entry: target, direction: "open" as const };
+  if (origin && origin.origin === to.pathname)
+    return { entry: origin, direction: "return" as const };
+  return undefined;
+}
+
+export function linkedOriginForRenderedBin(
+  id: string,
+  current: TransitionLocation,
+  resolved?: TransitionLocation,
+) {
+  const entry = linkedEntry(current) ?? (resolved ? linkedEntry(resolved) : undefined);
+  return entry?.binId === id ? entry : undefined;
+}

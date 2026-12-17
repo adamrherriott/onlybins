@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { engagementRpc } from "@/lib/engagement";
@@ -34,7 +35,7 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
         <ol className="binboard-list ob-content-reveal">
           {q.data.map((b) => (
             <li key={b.id}>
-              <Link to="/bin/$id" params={{ id: b.id }} className="rank-row binboard-row">
+              <BinProfileLink source="date-board" to="/bin/$id" params={{ id: b.id }} className="rank-row binboard-row">
                 <span
                   className="rank-number"
                   aria-label={b.appearances < 3 ? "Provisional" : "Rank " + b.place}
@@ -58,7 +59,7 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
                 <strong aria-label={successRate(b.wins, b.appearances) + " success rate"}>
                   {successRate(b.wins, b.appearances)}
                 </strong>
-              </Link>
+              </BinProfileLink>
             </li>
           ))}
         </ol>

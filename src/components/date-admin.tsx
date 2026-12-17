@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,9 +39,9 @@ type DateReport = {
 };
 function BinLink({ id, title }: { id: string | null; title: string | null }) {
   return id && title ? (
-    <Link className="underline" to="/bin/$id" params={{ id }}>
+    <BinProfileLink source="date-admin" className="underline" to="/bin/$id" params={{ id }}>
       {title}
-    </Link>
+    </BinProfileLink>
   ) : (
     <>Withdrawn bin</>
   );

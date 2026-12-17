@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { ConfirmationStatus } from "@/components/confirmation-feedback";
 import { AccountSectionTabs, type AccountSection } from "@/components/account-section-tabs";
 import { BadgeCollection } from "@/components/achievements";
@@ -423,7 +424,12 @@ function MyBins({ userId }: { userId: string }) {
           {bins.data.map((bin) => (
             <li key={bin.id}>
               <Card className="h-full overflow-hidden">
-                <Link to="/bin/$id" params={{ id: bin.id }} className="block">
+                <BinProfileLink
+                  source="my-bins"
+                  to="/bin/$id"
+                  params={{ id: bin.id }}
+                  className="block"
+                >
                   {bin.imageUrl && (
                     <img
                       src={bin.imageUrl}
@@ -433,7 +439,7 @@ function MyBins({ userId }: { userId: string }) {
                     />
                   )}
                   <h3 className="break-words px-4 pt-4 text-lg font-semibold">{bin.title}</h3>
-                </Link>
+                </BinProfileLink>
                 <div className="space-y-3 px-4 pb-4">
                   <p className="text-sm text-muted-foreground">
                     {bin.city}, {bin.country} · {categoryLabel(bin.category)}

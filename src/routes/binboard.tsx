@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Heart, MapPin, Trophy } from "lucide-react";
@@ -158,7 +159,12 @@ function DiscoverBoard({ period }: { period: BinboardPeriod }) {
         <ol className="binboard-list ob-content-reveal" aria-label="Most-loved bins">
           {bins.map((b) => (
             <li key={b.id}>
-              <Link to="/bin/$id" params={{ id: b.id }} className="rank-row binboard-row">
+              <BinProfileLink
+                source="discover-board"
+                to="/bin/$id"
+                params={{ id: b.id }}
+                className="rank-row binboard-row"
+              >
                 <span className="rank-number" aria-label={`Rank ${b.rank}`}>
                   {b.rank}
                 </span>
@@ -181,7 +187,7 @@ function DiscoverBoard({ period }: { period: BinboardPeriod }) {
                   <strong>{b.loveCount.toLocaleString()}</strong>
                   <span>{b.loveCount === 1 ? "Love" : "Loves"}</span>
                 </span>
-              </Link>
+              </BinProfileLink>
             </li>
           ))}
         </ol>

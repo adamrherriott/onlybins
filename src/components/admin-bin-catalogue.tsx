@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { AdminLocationButton } from "./admin-location-button";
 import { ImageIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -325,7 +326,7 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
                 key={bin.id}
                 className="min-w-0 rounded-2xl border bg-card p-3"
               >
-                <Link
+                <BinProfileLink source="admin-catalogue"
                   to="/bin/$id"
                   params={{ id: bin.id }}
                   className="flex items-center gap-3"
@@ -345,7 +346,7 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
                       {bin.city}, {bin.country}
                     </p>
                   </div>
-                </Link>
+                </BinProfileLink>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {categoryLabel(bin.category)} ·{" "}
                   {statusLabel[bin.moderation_status]} ·{" "}

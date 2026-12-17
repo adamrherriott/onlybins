@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -109,7 +110,7 @@ function DateCard({
 }) {
   return (
     <article className="date-card" data-date-result={result}>
-      <Link
+      <BinProfileLink source="speed-dating"
         to="/bin/$id"
         params={{ id: side.id }}
         aria-label={"View " + side.title}
@@ -121,7 +122,7 @@ function DateCard({
             <LiquidHeart />
           </span>
         )}
-      </Link>
+      </BinProfileLink>
       <h2>{side.title}</h2>
       <p>{[side.city, side.country].filter(Boolean).join(", ")}</p>
       {children}

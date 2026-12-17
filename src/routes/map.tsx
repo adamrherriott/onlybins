@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { lazy, startTransition, Suspense, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -99,6 +100,7 @@ function Explorer({
   const { places, towns } = atlas;
   const mapFocus = useMapFocus();
   const { view, passport } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [{ local, entry }, setMap] = useState<{ local: boolean; entry?: Camera }>({
     local: view === "local" && places.length > 0,
   });
@@ -140,15 +142,27 @@ function Explorer({
   const stats =
     countBins(total) + " · " + countries + (countries === 1 ? " country" : " countries");
 
+  function rememberMapBin(id?: string) {
+    if (sample || live) return;
+    // Replace, rather than add, a history entry so Back returns to the selected bin.
+    void navigate({
+      search: (previous) => {
+        const { bin: _bin, view: _view, ...rest } = previous;
+        return { ...rest, ...(id ? { bin: id } : {}), ...(local ? { view: "local" as const } : {}) };
+      },
+      replace: true,
+      resetScroll: false,
+    });
+  }
+
   function select(next: Place[], id?: string) {
     setMap({ local });
     setKeys(next.map((p) => p.key));
-    setBinId(
-      id ??
-        (search
-          ? next[0]?.bins.find((b) => normalisePlace(b.title).includes(search))?.id
-          : undefined),
-    );
+    const chosen = id ?? (search
+      ? next[0]?.bins.find((b) => normalisePlace(b.title).includes(search))?.id
+      : undefined);
+    setBinId(chosen);
+    rememberMapBin(next.length === 1 ? chosen ?? next[0]?.bins[0]?.id : undefined);
     setQuery(null);
     if (globe.current && window.matchMedia("(max-width: 799px)").matches) {
       if (next.length || globe.current.getBoundingClientRect().top < -8)
@@ -157,6 +171,7 @@ function Explorer({
   }
 
   function browse() {
+    rememberMapBin();
     setKeys([]);
     setQuery("");
     if (window.matchMedia("(max-width: 799px)").matches)
@@ -260,6 +275,7 @@ function Explorer({
                 onChange={(id) => {
                   setMap({ local });
                   setBinId(id);
+                  rememberMapBin(id);
                 }}
                 sample={sample}
                 live={live}
@@ -452,7 +468,7 @@ function BinPhoto({
   );
   return (
     <>
-      <div className="bin-portrait">
+      <div className="bin-portrait" data-linked-bin={bin.id} data-linked-source="map">
         {!unavailable && src && !failed ? (
           <img
             src={sample ? src : src + "?size=thumbnail"}
@@ -498,14 +514,14 @@ function BinPhoto({
           {meet}
         </button>
       ) : (
-        <Link
+        <BinProfileLink source="map"
           className="map-action meet-bin"
           to="/bin/$id"
           params={{ id: bin.id }}
           search={{ from: "map" }}
         >
           {meet}
-        </Link>
+        </BinProfileLink>
       )}
       {open && (
         <Dialog open onOpenChange={setOpen}>

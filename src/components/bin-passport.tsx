@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { useCallback, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -45,7 +46,7 @@ function PassportContents({passport,own}:{passport:Passport;own:boolean}) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {passport.stamps.map(s=><button key={s.code} type="button" aria-pressed={selected===s.code} onClick={()=>setSelected(selected===s.code?null:s.code)} className={"space-y-1 rounded-xl border-2 border-dashed bg-card p-3 text-center "+(selected===s.code?"border-primary":"border-primary/40")}><span className="block text-xs font-bold text-foreground">BIN THERE</span><span className="block text-4xl" aria-hidden="true">{flag(s.code)}</span><strong className="block">{s.name}</strong><span className="block text-xs">{s.total} {s.total===1?"bin":"bins"}{!s.required?" · Bonus stamp":""}</span><span className="block text-xs text-muted-foreground">{passportDate(s)}</span></button>)}
       </div>
-      {selectedStamp && <div className="space-y-3 rounded-xl border p-3"><h3 className="text-lg">Bins in {selectedStamp.name}</h3><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{passport.bins.filter(b=>b.code===selected).map(b=><Link key={b.id} to="/bin/$id" params={{id:b.id}} className="overflow-hidden rounded-xl border bg-card"><img className="aspect-square w-full object-cover" src={"/api/public/bin-photo/"+b.id+"?size=thumbnail"} alt={b.title} loading="lazy" /><span className="block p-2 text-sm">{b.title}<small className="block text-muted-foreground">{b.city}</small></span></Link>)}</div></div>}
+      {selectedStamp && <div className="space-y-3 rounded-xl border p-3"><h3 className="text-lg">Bins in {selectedStamp.name}</h3><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{passport.bins.filter(b=>b.code===selected).map(b=><BinProfileLink source="passport" key={b.id} to="/bin/$id" params={{id:b.id}} className="overflow-hidden rounded-xl border bg-card"><img className="aspect-square w-full object-cover" src={"/api/public/bin-photo/"+b.id+"?size=thumbnail"} alt={b.title} loading="lazy" /><span className="block p-2 text-sm">{b.title}<small className="block text-muted-foreground">{b.city}</small></span></BinProfileLink>)}</div></div>}
     </>}
     {!!passport.unrecognised&&<p className="text-sm text-muted-foreground">{passport.unrecognised} approved {passport.unrecognised===1?"bin has":"bins have"} a country we couldn’t match to the passport. {own?"Check the location in My Bins.":""}</p>}
     <div className="space-y-3 rounded-xl border bg-card p-4">

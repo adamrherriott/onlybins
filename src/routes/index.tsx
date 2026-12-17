@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import {
   createFileRoute,
@@ -104,7 +105,7 @@ function PublicDiscover() {
       ) : (
         <div className="bin-grid">
           {bins.map((b) => (
-            <Link key={b.id} to="/bin/$id" params={{ id: b.id }} className="grid-bin">
+            <BinProfileLink source="public-discover" key={b.id} to="/bin/$id" params={{ id: b.id }} className="grid-bin">
               {b.imageUrl && (
                 <img
                   src={b.imageUrl}
@@ -124,7 +125,7 @@ function PublicDiscover() {
                   {b.username ? ` · @${b.username}` : ""}
                 </p>
               </div>
-            </Link>
+            </BinProfileLink>
           ))}
         </div>
       )}

@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { AdminLocationButton } from "./admin-location-button";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -158,7 +159,7 @@ export function AdminApprovals({
       ) : (
         bins.map((bin) => (
           <div key={bin.id} className="rank-row moderation-row">
-            <Link
+            <BinProfileLink source="admin-approval"
               className="rank-photo-placeholder"
               to="/bin/$id"
               params={{ id: bin.id }}
@@ -166,17 +167,17 @@ export function AdminApprovals({
               aria-label={`Review ${bin.title}`}
             >
               {bin.imageUrl && <img src={bin.imageUrl} alt="" />}
-            </Link>
+            </BinProfileLink>
             <div className="moderation-copy">
               <h3>
-                <Link
+                <BinProfileLink source="admin-approval"
                   to="/bin/$id"
                   params={{ id: bin.id }}
                   search={{ moderation: tab }}
                   className="hover:underline"
                 >
                   {bin.title}
-                </Link>
+                </BinProfileLink>
               </h3>
               <p>
                 {bin.city}, {bin.country} · {categoryLabel(bin.category)} · @

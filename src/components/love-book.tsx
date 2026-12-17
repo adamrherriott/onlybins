@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -95,7 +96,7 @@ export function LoveBook({ userId }: { userId: string }) {
           {visible.length ? (
             <div className="bin-grid">
               {visible.map((bin) => (
-                <Link key={bin.id} to="/bin/$id" params={{ id: bin.id }} className="grid-bin">
+                <BinProfileLink source="love-book" key={bin.id} to="/bin/$id" params={{ id: bin.id }} className="grid-bin">
                   <img src={`/api/public/bin-photo/${encodeURIComponent(bin.id)}?size=thumbnail`} alt={bin.title} loading="lazy" decoding="async" />
                   <div>
                     <strong>{bin.title}</strong>
@@ -103,7 +104,7 @@ export function LoveBook({ userId }: { userId: string }) {
                     <p>{categoryLabel(bin.category)}</p>
                     <p className="flex items-center gap-1 text-primary"><Heart size={13} fill="currentColor" aria-hidden="true" /> Loved</p>
                   </div>
-                </Link>
+                </BinProfileLink>
               ))}
             </div>
           ) : (

@@ -1,7 +1,7 @@
 import BinProfileMap from "@/components/bin-profile-map";
 import { BinHonours } from "@/components/battles";
 import { AccountAgreementGate } from "@/components/account-agreement";
-import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import {
   useMutation,
   useQuery,
@@ -36,6 +36,7 @@ import {
   canAnimateBinProfile,
   discoverOriginForRenderedBin,
   matchingDiscoverProfile,
+  linkedOriginForRenderedBin,
 } from "@/lib/bin-profile-transition";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -98,6 +99,17 @@ function BinDetail() {
     select: (state) => discoverOriginForRenderedBin(id, state.location, state.resolvedLocation),
   });
   const discoverEntry = matchingDiscoverProfile(discoverOrigin, id);
+  const linkedEntry = useRouterState({
+    select: (state) => linkedOriginForRenderedBin(id, state.location, state.resolvedLocation),
+  });
+  const router = useRouter();
+  const linkedBack = linkedEntry && router.history.canGoBack();
+  const backLabel = linkedEntry?.origin === "/map" ? "Back to map" :
+    linkedEntry?.origin === "/binboard" ? "Back to Binboard" :
+    linkedEntry?.origin === "/my-onlybins" ? "Back to My OnlyBins" :
+    linkedEntry?.origin === "/speed-dating" ? "Back to Speed Dating" :
+    linkedEntry?.origin === "/admin" ? "Back to Admin" :
+    linkedEntry?.origin === "/" ? "Back to Discover" : "Back to bins";
   const { user, ready, isAdmin } = useAuth();
   const { moderation, from } = Route.useSearch();
   const moderationTab = user && isAdmin ? moderation : undefined;
@@ -158,6 +170,11 @@ function BinDetail() {
     );
   return (
     <div className="form-layout">
+      {linkedBack ? (
+        <Button variant="ghost" className="mb-5" onClick={() => router.history.back()}>
+          <ArrowLeft /> {backLabel}
+        </Button>
+      ) : (
       <Button variant="ghost" asChild className="mb-5">
         {moderationTab ? (
           <Link to="/moderation" search={{ tab: moderationTab }}>
@@ -173,6 +190,7 @@ function BinDetail() {
           </Link>
         )}
       </Button>
+      )}
             <div className="grid md:grid-cols-2 gap-8 items-start">
         <div className="min-w-0">
           {bin.imageUrl && (
@@ -181,6 +199,7 @@ function BinDetail() {
               alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(', ')}`}
               className="w-full rounded-2xl"
               data-bin-transition-photo={publicBin && discoverEntry ? id : undefined}
+              data-linked-profile-photo={linkedEntry ? id : undefined}
               width={publicBin ? discoverEntry?.width : undefined}
               height={publicBin ? discoverEntry?.height : undefined}
               style={{
@@ -196,6 +215,7 @@ function BinDetail() {
         <div
           className="min-w-0"
           data-bin-transition-details={publicBin && discoverEntry ? id : undefined}
+          data-linked-profile-details={linkedEntry ? id : undefined}
         >
           <StatusPill status={bin.moderation_status} />
           <h1 className="text-4xl mt-5 break-words">{bin.title}</h1>
