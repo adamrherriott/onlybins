@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { defaultBinProfileTransition } from "./lib/bin-profile-transition";
+import { installMobileProfileMotion } from "./lib/mobile-profile-motion";
 
 export const getRouter = () => {
   // One client per request: a module-level QueryClient leaks cached data between SSR requests.
@@ -16,5 +17,6 @@ export const getRouter = () => {
     defaultPreloadStaleTime: 0,
   });
 
+  installMobileProfileMotion(router);
   return router;
 };

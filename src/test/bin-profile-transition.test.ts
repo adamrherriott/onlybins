@@ -81,6 +81,20 @@ describe("Discover profile transitions", () => {
     }
   });
 
+  it("uses dedicated mobile motion even when native view transitions are supported", () => {
+    Object.defineProperty(document, "startViewTransition", { configurable: true, value: vi.fn() });
+    const original = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...original(query),
+      matches: query === "(max-width: 767px)",
+    }));
+    try {
+      expect(canAnimateBinProfile()).toBe(false);
+    } finally {
+      Reflect.deleteProperty(document, "startViewTransition");
+    }
+  });
+
   it("honours reduced motion including when the preference changes while the app is open", () => {
     Object.defineProperty(document, "startViewTransition", { configurable: true, value: vi.fn() });
     try {

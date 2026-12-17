@@ -50,6 +50,7 @@ function DiscoverPhoto({
       ref={preview ? previewRef : undefined}
       src={bin.imageUrl}
       alt={preview ? "" : bin.title}
+      data-bin-transition-photo={preview ? undefined : bin.id}
       draggable={false}
       onError={() => setFailed(true)}
       style={{

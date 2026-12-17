@@ -49,11 +49,17 @@ export function matchingDiscoverProfile(
   };
 }
 
-/** No browser APIs on the server, and no motion when the user has opted out. */
+/** Follow the existing compact OnlyBins layout breakpoint. */
+export function isCompactProfileLayout(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+}
+
+/** Native desktop transitions; compact screens use the explicit photo motion. */
 export function canAnimateBinProfile(): boolean {
   return (
     typeof document !== "undefined" &&
     typeof document.startViewTransition === "function" &&
+    !isCompactProfileLayout() &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 }

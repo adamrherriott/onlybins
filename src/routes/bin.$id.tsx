@@ -168,6 +168,7 @@ function BinDetail() {
               src={bin.imageUrl}
               alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(', ')}`}
               className="w-full rounded-2xl"
+              data-bin-transition-photo={publicBin && discoverEntry ? id : undefined}
               width={publicBin ? discoverEntry?.width : undefined}
               height={publicBin ? discoverEntry?.height : undefined}
               style={{
@@ -180,7 +181,10 @@ function BinDetail() {
   {publicBin && <BinProfileMap id={id} />}
 </div>
         </div>
-        <div className="min-w-0">
+        <div
+          className="min-w-0"
+          data-bin-transition-details={publicBin && discoverEntry ? id : undefined}
+        >
           <StatusPill status={bin.moderation_status} />
           <h1 className="text-4xl mt-5 break-words">{bin.title}</h1>
           {publicBin && <BinHonours id={id} />}
