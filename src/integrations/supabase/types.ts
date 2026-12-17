@@ -371,6 +371,10 @@ export type Database = {
         | "recycling"
         | "multi_stream"
         | "unusual_other"
+        | "bin_stores"
+        | "reverse_vending_machines"
+        | "bin_truck"
+        | "bring_banks"
       moderation_status: "pending" | "approved" | "rejected" | "hidden"
       report_status: "open" | "resolved" | "dismissed"
       vote_decision: "love" | "pass"
@@ -508,6 +512,10 @@ export const Constants = {
         "recycling",
         "multi_stream",
         "unusual_other",
+        "bin_stores",
+        "reverse_vending_machines",
+        "bin_truck",
+        "bring_banks",
       ],
       moderation_status: ["pending", "approved", "rejected", "hidden"],
       report_status: ["open", "resolved", "dismissed"],
