@@ -1,10 +1,11 @@
 const preferenceKey = "onlybins:haptics";
 const patterns = {
-  love: 35,
-  pass: 15,
-  date: [20, 35, 30],
-  achievement: [30, 40, 30, 40, 60],
-  upload: 50,
+  love: 60,
+  pass: 35,
+  date: [50, 60, 65],
+  achievement: [50, 60, 50, 60, 80],
+  upload: 100,
+  test: 250,
 } satisfies Record<string, number | number[]>;
 
 type HapticEvent = keyof typeof patterns;

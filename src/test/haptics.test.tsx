@@ -37,11 +37,12 @@ afterEach(() => {
 
 describe("Haptic feedback", () => {
   it.each([
-    ["love", 35],
-    ["pass", 15],
-    ["date", [20, 35, 30]],
-    ["achievement", [30, 40, 30, 40, 60]],
-    ["upload", 50],
+    ["love", 60],
+    ["pass", 35],
+    ["date", [50, 60, 65]],
+    ["achievement", [50, 60, 50, 60, 80]],
+    ["upload", 100],
+    ["test", 250],
   ] as const)("uses the agreed pattern for %s", (event, pattern) => {
     expect(triggerHaptic(event)).toBe(true);
     expect(vibrate).toHaveBeenCalledExactlyOnceWith(pattern);
@@ -64,6 +65,22 @@ describe("Haptic feedback", () => {
     expect(triggerHaptic("love")).toBe(true);
   });
 
+  it("allows a direct test without a vote and reports the browser response honestly", () => {
+    render(<HapticPreferences />);
+    const button = screen.getByRole("button", { name: "Test vibration" });
+    fireEvent.click(button);
+    expect(vibrate).toHaveBeenCalledExactlyOnceWith(250);
+    expect(screen.getByRole("status")).toHaveTextContent("Vibration requested");
+    vibrate.mockReturnValue(false);
+    fireEvent.click(button);
+    expect(screen.getByRole("status")).toHaveTextContent("Vibration couldn’t start");
+    fireEvent.click(screen.getByRole("switch", { name: "Haptic feedback" }));
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(button);
+    expect(vibrate).toHaveBeenCalledTimes(2);
+  });
+
   it("honours the switch even without storage access", () => {
     const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("Storage unavailable");
@@ -83,6 +100,7 @@ describe("Haptic feedback", () => {
     render(<HapticPreferences />);
     expect(screen.getByText(/Vibration feedback isn’t supported/)).toBeVisible();
     expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Test vibration" })).toBeNull();
   });
 
   it("does not vibrate in a hidden tab or before user interaction", () => {
@@ -113,7 +131,7 @@ describe("Haptic feedback", () => {
     const first = [award("first"), award("second"), award("third")];
     triggerAchievementHaptic("member", first);
     triggerAchievementHaptic("member", [...first]);
-    expect(vibrate).toHaveBeenCalledExactlyOnceWith([30, 40, 30, 40, 60]);
+    expect(vibrate).toHaveBeenCalledExactlyOnceWith([50, 60, 50, 60, 80]);
 
     clock.mockReturnValue(now + 1000);
     const next = award("fourth");
