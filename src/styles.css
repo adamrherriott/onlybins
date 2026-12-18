@@ -1051,19 +1051,26 @@ details:not(.notification-group)[open] > summary::before { transform: rotate(45d
 }
 
 /* Newly awarded achievement toast: preserve existing Sonner dismissal and action behaviour. */
-[data-sonner-toast].ob-achievement-toast {
-  gap: 12px;
+[data-sonner-toast][data-styled="true"].ob-achievement-toast {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
   padding: 16px;
   border-color: color-mix(in oklab, var(--primary) 40%, var(--border));
   border-radius: 16px;
   background: var(--card);
   color: var(--card-foreground);
 }
-[data-sonner-toast].ob-achievement-toast [data-icon] {
-  width: 60px;
-  height: 64px;
+[data-sonner-toast][data-styled="true"].ob-achievement-toast [data-icon] {
+  /* Reserve the whole animated badge and halo, not Sonner's default 16px icon. */
+  grid-column: 1;
+  grid-row: 1;
+  width: 76px;
+  height: 76px;
   margin: 0;
   justify-content: center;
+  align-items: center;
 }
 .ob-achievement-reveal {
   width: 58px;
@@ -1085,12 +1092,33 @@ details:not(.notification-group)[open] > summary::before { transform: rotate(45d
   animation: ob-achievement-ring 640ms 100ms ease-out both;
 }
 .ob-achievement-halo-second { animation-delay: 200ms; }
-[data-sonner-toast].ob-achievement-toast [data-content] { animation: ob-achievement-copy 390ms 100ms ease-out both; }
-[data-sonner-toast].ob-achievement-toast [data-title] { color: var(--primary); font-weight: 600; }
+[data-sonner-toast][data-styled="true"].ob-achievement-toast [data-content] {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  animation: ob-achievement-copy 390ms 100ms ease-out both;
+}
+[data-sonner-toast][data-styled="true"].ob-achievement-toast [data-title] { color: var(--primary); font-weight: 600; }
 .ob-achievement-copy { display: grid; gap: 3px; color: var(--card-foreground); }
 .ob-achievement-copy strong { font-family: var(--font-display), sans-serif; font-size: 17px; line-height: 1.25; }
 .ob-achievement-copy > span { color: var(--muted-foreground); }
-[data-sonner-toast].ob-achievement-toast [data-button] { min-height: 44px; padding-inline: 12px; }
+[data-sonner-toast][data-styled="true"].ob-achievement-toast [data-button] {
+  grid-column: 3;
+  grid-row: 1;
+  min-height: 44px;
+  padding-inline: 12px;
+  margin: 0;
+}
+@media (max-width: 600px) {
+  [data-sonner-toast][data-styled="true"].ob-achievement-toast {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  [data-sonner-toast][data-styled="true"].ob-achievement-toast [data-button] {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+}
 @keyframes ob-achievement-pop {
   0% { transform: scale(.68); opacity: .3; }
   55% { transform: scale(1.10); opacity: 1; }
@@ -1107,5 +1135,5 @@ details:not(.notification-group)[open] > summary::before { transform: rotate(45d
 }
 @media (prefers-reduced-motion: reduce) {
   .ob-achievement-mark, .ob-achievement-halo,
-  [data-sonner-toast].ob-achievement-toast [data-content] { animation: none; }
+  [data-sonner-toast][data-styled="true"].ob-achievement-toast [data-content] { animation: none; }
 }

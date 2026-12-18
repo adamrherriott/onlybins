@@ -1,7 +1,8 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
+import { badgeRarityLabel } from "@/lib/achievement-rarity";
 import { newestBadgesFirst } from "@/lib/achievement-order";
 import { BadgeCollection, EngagementActivity, type Badge } from "@/components/achievements";
 
@@ -10,7 +11,9 @@ vi.mock("@/lib/engagement", () => ({ engagementRpc: mocks.rpc }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
 vi.mock("@/lib/haptics", () => ({ triggerAchievementHaptic: mocks.haptic }));
 vi.mock("sonner", () => ({ toast: { success: mocks.success } }));
-vi.mock("@/components/achievement-sharing", () => ({ AchievementSharing: () => null }));
+vi.mock("@/components/achievement-sharing", () => ({
+  AchievementSharing: () => <button>Share badge</button>,
+}));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) => <a href="/profile/test">{children}</a>,
 }));
@@ -67,6 +70,43 @@ describe("achievement ordering and reveal", () => {
     expect(mocks.success).not.toHaveBeenCalled();
   });
 
+  it("shows server-calculated rarity with share and locked progress", async () => {
+    mocks.userId = "rarity-member";
+    mocks.rpc.mockImplementation(async (name) =>
+      name === "ob_badge_rarity" ? { Newest: 16.66667, [lockedA.slug]: 0 } : [newest, lockedA],
+    );
+    mount(<BadgeCollection username="test" />);
+    await screen.findByText("16.7% of Binfluencers have this badge");
+    const earned = within(screen.getByRole("heading", { name: "Newest" }).closest("article")!);
+    expect(earned.getByRole("button", { name: "Share badge" })).toBeInTheDocument();
+    expect(earned.getByText("16.7% of Binfluencers have this badge")).toBeInTheDocument();
+    const locked = within(screen.getByRole("heading", { name: lockedA.name }).closest("article")!);
+    expect(locked.getByRole("progressbar")).toBeInTheDocument();
+    expect(locked.getByText("0% of Binfluencers have this badge")).toBeInTheDocument();
+  });
+
+  it("does not show a misleading zero if rarity is unavailable", async () => {
+    mocks.userId = "rarity-error";
+    mocks.rpc.mockImplementation(async (name) => {
+      if (name === "ob_badge_rarity") throw new Error("Unavailable");
+      return [newest, lockedA];
+    });
+    mount(<BadgeCollection username="test" />);
+    await screen.findByText("Badge rarity is temporarily unavailable.");
+    expect(screen.queryByText(/% of Binfluencers/)).toBeNull();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+  });
+
+  it("distinguishes genuinely zero and universal ownership from very rare or almost universal badges", () => {
+    expect(badgeRarityLabel(0)).toMatch(/^0%/);
+    expect(badgeRarityLabel(0.001)).toMatch(/^Less than 1%/);
+    expect(badgeRarityLabel(99.999)).toMatch(/^Over 99.9%/);
+    expect(badgeRarityLabel(100)).toMatch(/^100%/);
+    expect(badgeRarityLabel(null)).toBeUndefined();
+    expect(badgeRarityLabel(NaN)).toBeUndefined();
+    expect(badgeRarityLabel(-1)).toBeUndefined();
+  });
+
   it("leaves public badge order and visibility unchanged", async () => {
     mocks.userId = "public-member";
     mocks.rpc.mockResolvedValue({ badges: [older, newest] });
@@ -78,6 +118,7 @@ describe("achievement ordering and reveal", () => {
     ]);
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(mocks.success).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalledWith("ob_badge_rarity");
   });
 
   it("celebrates a confirmed new award once with its real badge, description and existing View action", async () => {
