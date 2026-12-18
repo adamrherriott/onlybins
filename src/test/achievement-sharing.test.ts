@@ -54,6 +54,11 @@ const slugs = [
   "date-rubbish",
   "date-magnet",
   "date-eligible",
+  "date-first-sight",
+  "date-ghost",
+  "date-last-minute",
+  "date-no-ghosts",
+  "date-speed-demon",
 ];
 
 describe("achievement sharing", () => {
