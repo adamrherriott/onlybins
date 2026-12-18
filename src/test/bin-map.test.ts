@@ -85,6 +85,29 @@ describe("public bin map", () => {
     expect(query.eq).toHaveBeenCalledWith("moderation_status", "approved");
     expect((await readMapBins(db, false)).some((b) => b.pin)).toBe(false);
   });
+  it("fetches only the selected approved bin for a profile without paging the full map", async () => {
+    const row = { ...bin("London", "UK", "selected"), pin_longitude: 0, pin_latitude: 51.5 };
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      gt: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({ data: [row] }),
+    };
+    const db = { from: () => query } as unknown as Parameters<typeof readMapBins>[0];
+    expect(await readMapBins(db, true, undefined, "selected")).toEqual([
+      { ...bin("London", "UK", "selected"), pin: [0, 51.5] },
+    ]);
+    expect(query.eq.mock.calls).toEqual([
+      ["moderation_status", "approved"],
+      ["id", "selected"],
+    ]);
+    expect(query.limit).toHaveBeenCalledExactlyOnceWith(1);
+    expect(query.gt).not.toHaveBeenCalled();
+    query.limit.mockResolvedValue({ data: [] });
+    expect(await readMapBins(db, false, undefined, "hidden")).toEqual([]);
+  });
+
   it("distinguishes an empty map from a failed request", async () => {
     const chain = {
       select: vi.fn().mockReturnThis(),

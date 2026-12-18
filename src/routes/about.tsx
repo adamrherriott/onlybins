@@ -34,17 +34,26 @@ function About() {
       <PageHeading
         title={BRAND.photographyTagline}
         subtitle="Meet OnlyBins: the free, ad-free community for bin lovers and bin spotters."
-        badge={<SecretTap taps={7} label="OnlyBins bin icon" message="Stop flirting with the logo. It’s taken." className="brand-icon shrink-0 focus-visible:outline-2"><Trash2 strokeWidth={2.2} aria-hidden="true" /></SecretTap>}
+        badge={
+          <SecretTap
+            taps={7}
+            label="OnlyBins bin icon"
+            message="Stop flirting with the logo. It’s taken."
+            className="brand-icon shrink-0 focus-visible:outline-2"
+          >
+            <Trash2 strokeWidth={2.2} aria-hidden="true" />
+          </SecretTap>
+        }
       />
       <section className="space-y-4 leading-relaxed" aria-labelledby="what-is-onlybins">
         <h2 id="what-is-onlybins" className="text-2xl">
           What is OnlyBins?
         </h2>
         <p>
-          OnlyBins is a free, ad-free web app where people share photos of bins from around the world and
-          vote on their favourites. Think Tinder for bins: swipe right to Love a bin, or left to
-          Pass. Your next bin crush could be a wheelie bin, an unusually good recycling station or a
-          reverse vending machine with a certain something.
+          OnlyBins is a free, ad-free web app where people share photos of bins from around the
+          world and vote on their favourites. Think Tinder for bins: swipe right to Love a bin, or
+          left to Pass. Your next bin crush could be a wheelie bin, an unusually good recycling
+          station or a reverse vending machine with a certain something.
         </p>
         <p>
           If your holiday camera roll has more bins than landmarks, you’ll probably fit right in.
@@ -114,15 +123,29 @@ function About() {
       </section>
 
       <section className="mt-10 space-y-4 leading-relaxed" aria-labelledby="onlybins-explore">
-        <h2 id="onlybins-explore" className="text-2xl">There’s plenty more bins in the sea</h2>
+        <h2 id="onlybins-explore" className="text-2xl">
+          There’s plenty more bins in the sea
+        </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {[
-            ["World of bins", "Spin the interactive globe, explore bin locations and try a Blind Date with a random bin."],
+            [
+              "World of bins",
+              "Spin the interactive globe, explore bin locations and try a Blind Date with a random bin.",
+            ],
             ["Speed Dating", "Pick your favourite of two bins, with up to 20 dates a day."],
             ["Loved Bins", "Revisit the bins you’ve loved in your private little black bin book."],
-            ["My Bin Type", "Cast 20 Discover votes to unlock a personality based on your voting habits."],
-            ["Bin Passport", "Collect country stamps from your approved uploads, see your own bin map and share your travels."],
-            ["Achievements", "Unlock badges for spotting, swiping and exploring, and share your earned achievements."],
+            [
+              "My Bin Type",
+              "Cast 20 Discover votes to unlock a personality based on your voting habits.",
+            ],
+            [
+              "Bin Passport",
+              "Collect country stamps from your approved uploads, see your own bin map and share your travels.",
+            ],
+            [
+              "Achievements",
+              "Unlock badges for spotting, swiping and exploring, and share your earned achievements.",
+            ],
           ].map(([title, description]) => (
             <div key={title} className="rounded-xl border bg-card p-4">
               <h3 className="text-lg">{title}</h3>
@@ -131,9 +154,15 @@ function About() {
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline"><Link to="/map">Explore the map</Link></Button>
-          <Button asChild variant="outline"><Link to="/speed-dating">Try Speed Dating</Link></Button>
-          <Button asChild variant="outline"><Link to="/my-onlybins">My OnlyBins</Link></Button>
+          <Button asChild variant="outline">
+            <Link to="/map">Explore the map</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/speed-dating">Try Speed Dating</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/my-onlybins">My OnlyBins</Link>
+          </Button>
         </div>
       </section>
 
@@ -189,15 +218,26 @@ function About() {
         </div>
         <div>
           <h3 className="text-xl">What’s the difference between Discover and Speed Dating?</h3>
-          <p className="mt-2">Discover lets you Love or Pass on individual bins. Speed Dating asks you to choose between two bins, with a separate leaderboard and up to 20 dates per day.</p>
+          <p className="mt-2">
+            Discover lets you Love or Pass on individual bins. Speed Dating asks you to choose
+            between two bins, with a separate leaderboard and up to 20 dates per day.
+          </p>
         </div>
         <div>
           <h3 className="text-xl">How do I earn Bin Passport stamps?</h3>
-          <p className="mt-2">Your approved uploads earn stamps for the countries where the bins were spotted. The checklist has 195 countries, with additional territories and Antarctica as bonus stamps. Your passport reflects your approved uploads, not your personal travel history.</p>
+          <p className="mt-2">
+            Your approved uploads earn stamps for the countries where the bins were spotted. The
+            checklist has 195 countries, with additional territories and Antarctica as bonus stamps.
+            Your passport reflects your approved uploads, not your personal travel history.
+          </p>
         </div>
         <div>
           <h3 className="text-xl">Who can see my activity?</h3>
-          <p className="mt-2">Your Loved Bins and My Bin Type are private to your account. Approved bin photos, public profile information, Bin Passport and earned public achievements can be seen by other visitors. You choose whether to share a card outside OnlyBins.</p>
+          <p className="mt-2">
+            Your Loved Bins and My Bin Type are private to your account. Approved bin photos, public
+            profile information, Bin Passport and earned public achievements can be seen by other
+            visitors. You choose whether to share a card outside OnlyBins.
+          </p>
         </div>
         <div>
           <h3 className="text-xl">Can I use OnlyBins to check local recycling rules?</h3>
@@ -221,7 +261,10 @@ function About() {
         </p>
         <p>
           For interviews and media enquiries, visit our{" "}
-          <a href="/press" className="underline">press and media page</a>.
+          <Link to="/press" className="underline">
+            press and media page
+          </Link>
+          .
         </p>
         <p>
           Questions or suggestions? Email{" "}

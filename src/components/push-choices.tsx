@@ -1,7 +1,9 @@
+import { ConfirmationStatus } from "@/components/confirmation-feedback";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { engagementRpc } from "@/lib/engagement";
 import { Button } from "./ui/button";
+import { Switch } from "./ui/switch";
 
 type Settings = {
   categories: string[];
@@ -102,15 +104,11 @@ function Choices({
                   <strong>{o.label}</strong>
                   <small>{o.description}</small>
                 </span>
-                <input
-                  type="checkbox"
+                <Switch
                   checked={chosen.includes(o.key)}
-                  onChange={(event) =>
-                    choose(
-                      event.target.checked
-                        ? [...chosen, o.key]
-                        : chosen.filter((key) => key !== o.key),
-                    )
+                  disabled={busy}
+                  onCheckedChange={(checked) =>
+                    choose(checked ? [...chosen, o.key] : chosen.filter((key) => key !== o.key))
                   }
                 />
               </label>
@@ -148,7 +146,7 @@ function Choices({
               <strong>Quiet hours</strong>
               <small>Pause alerts during these hours.</small>
             </span>
-            <input type="checkbox" checked={quiet} onChange={(e) => setQuiet(e.target.checked)} />
+            <Switch checked={quiet} disabled={busy} onCheckedChange={setQuiet} />
           </label>
           {quiet && (
             <div className="grid min-w-0 grid-cols-2 gap-2">
@@ -176,9 +174,12 @@ function Choices({
         </div>
       )}
       {(save.isError || (message && !dirty)) && (
-        <p className="py-2 text-sm" role="status">
-          {save.isError ? save.error.message : message}
-        </p>
+        <ConfirmationStatus
+          className="py-2 text-sm"
+          message={save.isError ? save.error.message : message}
+          confirmed={save.isSuccess}
+          confirmationKey={save.submittedAt}
+        />
       )}
     </>
   );

@@ -48,26 +48,18 @@ describe("existing-member agreement", () => {
       expect(hasCurrentAgreement(v)).toBe(false);
   });
   it("rejects unchecked declarations before making a request", async () => {
-    await expect(
-      acceptCurrentAgreement({ terms: false, adult: true }),
-    ).rejects.toThrow("agree");
-    await expect(
-      acceptCurrentAgreement({ terms: true, adult: false }),
-    ).rejects.toThrow("18");
+    await expect(acceptCurrentAgreement({ terms: false, adult: true })).rejects.toThrow("agree");
+    await expect(acceptCurrentAgreement({ terms: true, adult: false })).rejects.toThrow("18");
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it("cannot submit a draft release", async () => {
     mocks.release.status = "draft";
-    await expect(
-      acceptCurrentAgreement({ terms: true, adult: true }),
-    ).rejects.toThrow("prepared");
+    await expect(acceptCurrentAgreement({ terms: true, adult: true })).rejects.toThrow("prepared");
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it("sends exact versions and hashes, without a user ID or client timestamp", async () => {
     mocks.rpc.mockResolvedValue({ data: status(), error: null });
-    await expect(
-      acceptCurrentAgreement({ terms: true, adult: true }),
-    ).resolves.toEqual(status());
+    await expect(acceptCurrentAgreement({ terms: true, adult: true })).resolves.toEqual(status());
     expect(mocks.rpc).toHaveBeenCalledWith("onlybins_accept_current_legal", {
       _release_id: "release-1",
       _terms_version: "1.2",
@@ -85,12 +77,12 @@ describe("existing-member agreement", () => {
         data: { ...status(), release_id: "old" },
         error: null,
       });
-    await expect(
-      acceptCurrentAgreement({ terms: true, adult: true }),
-    ).rejects.toThrow("could not record");
-    await expect(
-      acceptCurrentAgreement({ terms: true, adult: true }),
-    ).rejects.toThrow("could not record");
+    await expect(acceptCurrentAgreement({ terms: true, adult: true })).rejects.toThrow(
+      "could not record",
+    );
+    await expect(acceptCurrentAgreement({ terms: true, adult: true })).rejects.toThrow(
+      "could not record",
+    );
   });
   it("keeps checks fail-closed before a profile photo upload", async () => {
     mocks.rpc

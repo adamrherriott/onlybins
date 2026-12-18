@@ -1,3 +1,6 @@
+import { AnimatedScore } from "@/components/animated-score";
+import { useScoreGroup } from "@/hooks/use-score-motion";
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -25,6 +28,12 @@ export function LoveBook({ userId }: { userId: string }) {
   const [page, setPage] = useState(0);
 
   const all = book.data ?? [];
+  const scores = useScoreGroup<HTMLElement>(
+    "my:loved",
+    book.dataUpdatedAt,
+    book.isSuccess && !book.isFetching,
+    true,
+  );
   const countries = [...new Set(all.map((bin) => bin.country).filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, "en-GB"),
   );
@@ -37,9 +46,13 @@ export function LoveBook({ userId }: { userId: string }) {
   const visible = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
 
   return (
-    <section aria-labelledby="love-book-title" className="space-y-4">
-      <h2 id="love-book-title" className="text-2xl">My Little Black Bin Book</h2>
-      <p className="text-muted-foreground">Because some bins are worth a second date. Your private collection of bins you've loved.</p>
+    <section ref={scores} aria-labelledby="love-book-title" className="space-y-4">
+      <h2 id="love-book-title" className="text-2xl">
+        My Little Black Bin Book
+      </h2>
+      <p className="text-muted-foreground">
+        Because some bins are worth a second date. Your private collection of bins you've loved.
+      </p>
       {book.isPending ? (
         <Loading label="Finding your favourites…" />
       ) : book.isError ? (
@@ -49,23 +62,31 @@ export function LoveBook({ userId }: { userId: string }) {
           <Heart className="text-primary" size={40} aria-hidden="true" />
           <h3>Your little black bin book is looking rather empty.</h3>
           <p>Time to put yourself out there!</p>
-          <Button asChild><Link to="/">Discover bins</Link></Button>
+          <Button asChild>
+            <Link to="/">Discover bins</Link>
+          </Button>
         </div>
       ) : (
         <>
           <p className="flex items-center gap-2 font-semibold text-primary">
             <Heart size={18} fill="currentColor" aria-hidden="true" />
-            {all.length} {all.length === 1 ? "bin" : "bins"} you've loved
+            <AnimatedScore id="loved" value={all.length} /> {all.length === 1 ? "bin" : "bins"}{" "}
+            you've loved
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="space-y-1 text-sm">
               <span>Sort by</span>
-              <select className={selectClass} value={sort} onChange={(e) => {
-                const value = e.target.value;
-                if (value === "recent" || value === "oldest" || value === "alphabetical") {
-                  setSort(value); setPage(0);
-                }
-              }}>
+              <select
+                className={selectClass}
+                value={sort}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "recent" || value === "oldest" || value === "alphabetical") {
+                    setSort(value);
+                    setPage(0);
+                  }
+                }}
+              >
                 <option value="recent">Recently loved</option>
                 <option value="oldest">Oldest loved</option>
                 <option value="alphabetical">Alphabetical (A–Z)</option>
@@ -73,37 +94,84 @@ export function LoveBook({ userId }: { userId: string }) {
             </label>
             <label className="space-y-1 text-sm">
               <span>Country</span>
-              <select className={selectClass} value={country} onChange={(e) => { setCountry(e.target.value); setPage(0); }}>
+              <select
+                className={selectClass}
+                value={country}
+                onChange={(e) => {
+                  setCountry(e.target.value);
+                  setPage(0);
+                }}
+              >
                 <option value="">All countries</option>
-                {countries.map((value) => <option key={value} value={value}>{value}</option>)}
+                {countries.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="space-y-1 text-sm">
               <span>Category</span>
-              <select className={selectClass} value={category} onChange={(e) => { setCategory(e.target.value); setPage(0); }}>
+              <select
+                className={selectClass}
+                value={category}
+                onChange={(e) => {
+                  setCategory(e.target.value);
+                  setPage(0);
+                }}
+              >
                 <option value="">All categories</option>
-                {categories.map((value) => <option key={value} value={value}>{categoryLabel(value)}</option>)}
+                {categories.map((value) => (
+                  <option key={value} value={value}>
+                    {categoryLabel(value)}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
           {(country || category) && (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p role="status" className="text-sm text-muted-foreground">{filtered.length} matching {filtered.length === 1 ? "bin" : "bins"}</p>
-              <Button variant="outline" size="sm" onClick={() => { setCountry(""); setCategory(""); setPage(0); }}>Clear filters</Button>
+              <p role="status" className="text-sm text-muted-foreground">
+                {filtered.length} matching {filtered.length === 1 ? "bin" : "bins"}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setCountry("");
+                  setCategory("");
+                  setPage(0);
+                }}
+              >
+                Clear filters
+              </Button>
             </div>
           )}
           {visible.length ? (
             <div className="bin-grid">
               {visible.map((bin) => (
-                <Link key={bin.id} to="/bin/$id" params={{ id: bin.id }} className="grid-bin">
-                  <img src={`/api/public/bin-photo/${encodeURIComponent(bin.id)}?size=thumbnail`} alt={bin.title} loading="lazy" decoding="async" />
+                <BinProfileLink
+                  source="love-book"
+                  key={bin.id}
+                  to="/bin/$id"
+                  params={{ id: bin.id }}
+                  className="grid-bin"
+                >
+                  <img
+                    src={`/api/public/bin-photo/${encodeURIComponent(bin.id)}?size=thumbnail`}
+                    alt={bin.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <div>
                     <strong>{bin.title}</strong>
                     <p>{[bin.city, bin.country].filter(Boolean).join(", ")}</p>
                     <p>{categoryLabel(bin.category)}</p>
-                    <p className="flex items-center gap-1 text-primary"><Heart size={13} fill="currentColor" aria-hidden="true" /> Loved</p>
+                    <p className="flex items-center gap-1 text-primary">
+                      <Heart size={13} fill="currentColor" aria-hidden="true" /> Loved
+                    </p>
                   </div>
-                </Link>
+                </BinProfileLink>
               ))}
             </div>
           ) : (
@@ -113,10 +181,27 @@ export function LoveBook({ userId }: { userId: string }) {
             </div>
           )}
           {lastPage > 0 && (
-            <nav aria-label="Loved bins pages" className="flex flex-wrap items-center justify-between gap-2">
-              <Button variant="outline" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</Button>
-              <span className="text-sm text-muted-foreground">Page {currentPage + 1} of {lastPage + 1}</span>
-              <Button variant="outline" disabled={currentPage >= lastPage} onClick={() => setPage(currentPage + 1)}>Next</Button>
+            <nav
+              aria-label="Loved bins pages"
+              className="flex flex-wrap items-center justify-between gap-2"
+            >
+              <Button
+                variant="outline"
+                disabled={currentPage === 0}
+                onClick={() => setPage(currentPage - 1)}
+              >
+                Previous
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                Page {currentPage + 1} of {lastPage + 1}
+              </span>
+              <Button
+                variant="outline"
+                disabled={currentPage >= lastPage}
+                onClick={() => setPage(currentPage + 1)}
+              >
+                Next
+              </Button>
             </nav>
           )}
         </>

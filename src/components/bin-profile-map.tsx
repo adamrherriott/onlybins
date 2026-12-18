@@ -10,7 +10,7 @@ import VectorTileSource from "ol/source/VectorTile";
 import VectorTileLayer from "ol/layer/VectorTile";
 import { localLayers, localStyle } from "@/lib/local-map-style";
 import { mapColours } from "@/lib/map-colours";
-import { getMapBins } from "@/lib/bin-map.functions";
+import { getMapBinLocation } from "@/lib/bin-map.functions";
 import { locateBins, type Point } from "@/lib/map-places";
 import "ol/ol.css";
 
@@ -25,8 +25,7 @@ export default function BinProfileMap({ id }: { id: string }) {
     staleTime: 60000,
     retry: 1,
     queryFn: async () => {
-      const bins = await getMapBins();
-      const bin = bins.find((item) => item.id === id);
+      const bin = await getMapBinLocation({ data: { id } });
       if (!bin) return null;
 
       const { places } = await locateBins([bin]);
@@ -59,11 +58,7 @@ export default function BinProfileMap({ id }: { id: string }) {
         className="block overflow-hidden rounded-2xl border border-border"
         aria-label={`Explore ${name} on the OnlyBins map`}
       >
-        <MapPreview
-          key={`${centre.join(",")}:${pinned}`}
-          centre={centre}
-          pinned={pinned}
-        />
+        <MapPreview key={`${centre.join(",")}:${pinned}`} centre={centre} pinned={pinned} />
 
         <div className="flex items-center justify-between gap-3 bg-card px-4 py-3">
           <div className="min-w-0">
@@ -93,13 +88,7 @@ export default function BinProfileMap({ id }: { id: string }) {
   );
 }
 
-function MapPreview({
-  centre,
-  pinned,
-}: {
-  centre: Point;
-  pinned: boolean;
-}) {
+function MapPreview({ centre, pinned }: { centre: Point; pinned: boolean }) {
   const surface = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -125,8 +114,7 @@ function MapPreview({
         new VectorTileLayer({
           source: tiles,
           preload: 0,
-          style: (feature, resolution) =>
-            localStyle(feature, resolution),
+          style: (feature, resolution) => localStyle(feature, resolution),
           declutter: true,
         }),
       ],
@@ -162,10 +150,7 @@ function MapPreview({
       style={{ backgroundColor: mapColours.land }}
       aria-hidden="true"
     >
-      <div
-        ref={surface}
-        className="pointer-events-none absolute inset-0"
-      />
+      <div ref={surface} className="pointer-events-none absolute inset-0" />
 
       {loaded ? (
         <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full">
@@ -176,16 +161,9 @@ function MapPreview({
               transform: "rotate(45deg)",
             }}
           >
-            <Trash2
-              size={20}
-              style={{ transform: "rotate(-45deg)" }}
-            />
+            <Trash2 size={20} style={{ transform: "rotate(-45deg)" }} />
           </div>
-          <Heart
-            size={15}
-            fill="#ff709c"
-            className="absolute -right-1 -top-1 text-[#431132]"
-          />
+          <Heart size={15} fill="#ff709c" className="absolute -right-1 -top-1 text-[#431132]" />
         </div>
       ) : (
         <div className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">

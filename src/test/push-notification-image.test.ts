@@ -42,8 +42,6 @@ describe("push notification photos", () => {
     expect(receive(`https://example.com/bin/${binId}`)).toMatchObject({
       data: { url: `${origin}/` },
     });
-    expect(receive(`https://example.com/bin/${binId}`)).not.toHaveProperty(
-      "image",
-    );
+    expect(receive(`https://example.com/bin/${binId}`)).not.toHaveProperty("image");
   });
 });

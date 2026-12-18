@@ -1,10 +1,14 @@
+import { AnimatedScore } from "@/components/animated-score";
+import { useScoreGroup } from "@/hooks/use-score-motion";
+import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ResponsiveContainer, LineChart, Line, Tooltip, Legend, XAxis, YAxis } from "recharts";
 import { engagementRpc } from "@/lib/engagement";
-import { binboardPeriods } from "@/lib/binboard";
-import { type DateRank, successRate } from "@/lib/date-ranks";
+import { binboardPeriods, type BinboardPeriod } from "@/lib/binboard";
+import { type DateRank } from "@/lib/date-ranks";
 import { Button } from "./ui/button";
 
 type DateHistory = {
@@ -38,9 +42,9 @@ type DateReport = {
 };
 function BinLink({ id, title }: { id: string | null; title: string | null }) {
   return id && title ? (
-    <Link className="underline" to="/bin/$id" params={{ id }}>
+    <BinProfileLink source="date-admin" className="underline" to="/bin/$id" params={{ id }}>
       {title}
-    </Link>
+    </BinProfileLink>
   ) : (
     <>Withdrawn bin</>
   );
@@ -55,9 +59,10 @@ function Member({ name }: { name: string | null }) {
   );
 }
 export function DateAdmin() {
-  const [period, setPeriod] = useState("all"),
+  const [period, setPeriod] = useState<BinboardPeriod>("all"),
     [search, setSearch] = useState(""),
     [page, setPage] = useState(0);
+  const [resultsOpen, setResultsOpen] = useState(false);
   const client = useQueryClient();
   const q = useQuery({
     queryKey: ["date-admin", period, search, page],
@@ -73,6 +78,21 @@ export function DateAdmin() {
     onSuccess: () => client.invalidateQueries({ queryKey: ["date-admin"] }),
   });
   const d = q.data;
+  const ranking = useRankingMotion<HTMLTableSectionElement>(
+    "admin:dating:" + period,
+    rankingWindow(period, new Date(q.dataUpdatedAt || Date.now())),
+    d?.bins.map((bin) => bin.id),
+    resultsOpen && !search && q.isSuccess && !q.isFetching,
+    true,
+    q.dataUpdatedAt,
+  );
+  const metricsRef = useScoreGroup<HTMLDListElement>(
+    "admin:dating:metrics:" + period,
+    q.dataUpdatedAt,
+    q.isSuccess && !q.isFetching,
+    true,
+    rankingWindow(period, new Date(q.dataUpdatedAt || Date.now())),
+  );
   return (
     <section className="space-y-4 rounded-2xl border bg-card p-4">
       <h2>Speed Dating</h2>
@@ -82,7 +102,7 @@ export function DateAdmin() {
           <select
             value={period}
             onChange={(e) => {
-              setPeriod(e.target.value);
+              setPeriod(e.target.value as BinboardPeriod);
               setPage(0);
             }}
           >
@@ -112,7 +132,7 @@ export function DateAdmin() {
         <p role="status">{q.isError ? "Couldn’t load Speed Dating results." : "Loading dates…"}</p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <dl ref={metricsRef} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
               ["Votes / completed match-ups", d.votes],
               ["Participating members", d.users],
@@ -122,7 +142,9 @@ export function DateAdmin() {
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className="text-sm">{k}</dt>
-                <dd className="text-xl font-bold">{v}</dd>
+                <dd className="text-xl font-bold">
+                  {typeof v === "number" ? <AnimatedScore id={String(k)} value={v} /> : v}
+                </dd>
               </div>
             ))}
           </dl>
@@ -147,7 +169,7 @@ export function DateAdmin() {
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <details>
+          <details onToggle={(event) => setResultsOpen(event.currentTarget.open)}>
             <summary>Bin results and exposure</summary>
             <div className="overflow-x-auto">
               <table>
@@ -158,16 +180,32 @@ export function DateAdmin() {
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody ref={ranking}>
                   {d.bins.map((b) => (
-                    <tr key={b.id}>
+                    <tr key={b.id} data-ranking-id={b.id}>
                       <td>
                         <BinLink id={b.id} title={b.title} />
                       </td>
-                      <td>{b.wins}</td>
-                      <td>{b.appearances - b.wins}</td>
-                      <td>{b.appearances}</td>
-                      <td>{successRate(b.wins, b.appearances)}</td>
+                      <td>
+                        <AnimatedScore id="wins" value={b.wins} />
+                      </td>
+                      <td>
+                        <AnimatedScore id="losses" value={b.appearances - b.wins} />
+                      </td>
+                      <td>
+                        <AnimatedScore id="appearances" value={b.appearances} />
+                      </td>
+                      <td>
+                        {b.appearances ? (
+                          <AnimatedScore
+                            id="success"
+                            value={Math.round((b.wins * 100) / b.appearances)}
+                            suffix="%"
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

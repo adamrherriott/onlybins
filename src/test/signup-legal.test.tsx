@@ -98,7 +98,14 @@ describe("sign-in search parameters", () => {
     if (typeof validate !== "function") throw new Error("Expected a search validator");
     const valid = { redirect: "/my-onlybins?section=bins", verification: "expired" };
     expect(validate(valid)).toStrictEqual(valid);
-    for (const redirect of [undefined, 42, "https://example.org", "//example.org", "/\\example.org", "/\t/example.org"]) {
+    for (const redirect of [
+      undefined,
+      42,
+      "https://example.org",
+      "//example.org",
+      "/\\example.org",
+      "/\t/example.org",
+    ]) {
       expect(validate({ redirect, verification: "unknown" })).toStrictEqual({});
     }
   });
@@ -109,7 +116,11 @@ describe("sign-in search parameters", () => {
       vi.mocked(Route.useSearch).mockReturnValue({ verification: "expired", ...search });
       render(<AuthPage />);
       fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
-      expect(mocks.navigate.mock.calls[0]?.[0]).toStrictEqual({ to: "/auth", search, replace: true });
+      expect(mocks.navigate.mock.calls[0]?.[0]).toStrictEqual({
+        to: "/auth",
+        search,
+        replace: true,
+      });
     },
   );
 });

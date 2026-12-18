@@ -14,23 +14,44 @@ const { ink, pink, canvas: background, caption } = BRAND.shareColours;
 export function achievementDate(badge: Pick<AchievementCard, "earned" | "historical">) {
   if (!badge.earned || Number.isNaN(Date.parse(badge.earned))) return "";
   const date = new Intl.DateTimeFormat("en-GB", {
-    day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/London",
   }).format(new Date(badge.earned));
   return `${badge.historical ? "Award recorded" : "Unlocked"} ${date}`;
 }
 
-export async function generateAchievementCard(badge: AchievementCard, username: string, artwork: SVGElement): Promise<File> {
+export async function generateAchievementCard(
+  badge: AchievementCard,
+  username: string,
+  artwork: SVGElement,
+): Promise<File> {
   if (!badge.earned) throw new Error("Unlock this achievement before sharing.");
-  return generateSocialCard(badge, username, artwork, "ACHIEVEMENT UNLOCKED", achievementDate(badge));
+  return generateSocialCard(
+    badge,
+    username,
+    artwork,
+    "ACHIEVEMENT UNLOCKED",
+    achievementDate(badge),
+  );
 }
 
-export async function generateSocialCard(badge: Pick<AchievementCard, "slug" | "name" | "description">, username: string, artwork: SVGElement, heading: string, footerNote: string): Promise<File> {
+export async function generateSocialCard(
+  badge: Pick<AchievementCard, "slug" | "name" | "description">,
+  username: string,
+  artwork: SVGElement,
+  heading: string,
+  footerNote: string,
+): Promise<File> {
   const icon = artwork.cloneNode(true) as SVGElement;
   icon.setAttribute("width", "300");
   icon.setAttribute("height", "300");
   icon.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   const glyph = new Image();
-  glyph.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(icon));
+  glyph.src =
+    "data:image/svg+xml;charset=utf-8," +
+    encodeURIComponent(new XMLSerializer().serializeToString(icon));
   const [logo] = await Promise.all([
     loadShareLogo(),
     glyph.decode(),
@@ -61,8 +82,18 @@ export async function generateSocialCard(badge: Pick<AchievementCard, "slug" | "
   ctx.fill();
   ctx.drawImage(glyph, 420, 230, 240, 240);
 
-  function centreText(value: string, y: number, width: number, maxLines: number, size: number,
-    minimum: number, lineHeight: number, weight: string, family: string, colour: string) {
+  function centreText(
+    value: string,
+    y: number,
+    width: number,
+    maxLines: number,
+    size: number,
+    minimum: number,
+    lineHeight: number,
+    weight: string,
+    family: string,
+    colour: string,
+  ) {
     const layout = fittedLines(ctx!, value, width, maxLines, size, minimum, weight, family);
     ctx!.font = `${weight} ${layout.size}px ${family}`;
     ctx!.fillStyle = colour;

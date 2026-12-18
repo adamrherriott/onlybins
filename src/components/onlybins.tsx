@@ -33,8 +33,7 @@ const mobileLabels: Record<string, string> = {
   "/binboard": "Binboard",
   "/my-onlybins": "Account",
 };
-function Navigation({ mobile = false }: { mobile?: boolean }) {
-  const pathname = useLocation({ select: (location) => location.pathname });
+export function Navigation({ mobile = false }: { mobile?: boolean }) {
   const { isAdmin } = useAuth();
   return (
     <nav
@@ -45,16 +44,34 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
         <Link
           key={to}
           to={to}
-          className={`nav-link ${pathname === to ? "active" : ""}`}
+          className="nav-link"
+          activeOptions={{ exact: true, includeSearch: false }}
+          activeProps={{ className: "active" }}
           aria-label={label}
-          aria-current={pathname === to ? "page" : undefined}
         >
           <Icon />
-          <span>{mobile ? (mobileLabels[to] ?? label) : label}</span>
+          <span>
+            {mobile && to === "/binfluencers" ? (
+              <>
+                Bin
+                <wbr />
+                fluencers
+              </>
+            ) : mobile ? (
+              (mobileLabels[to] ?? label)
+            ) : (
+              label
+            )}
+          </span>
         </Link>
       ))}
       {isAdmin && !mobile && (
-        <Link to="/admin" className={`nav-link ${pathname === "/admin" ? "active" : ""}`}>
+        <Link
+          to="/admin"
+          className="nav-link"
+          activeOptions={{ exact: true, includeSearch: false }}
+          activeProps={{ className: "active" }}
+        >
           <ShieldCheck />
           <span>Admin</span>
         </Link>
@@ -240,16 +257,20 @@ function Account() {
       </div>
     );
   return (
-    <div className="flex items-center gap-2">
+    <div className="account-actions flex items-center gap-2">
       {isAdmin && (
         <Button
           asChild
           variant="ghost"
           size="icon"
           className="mobile-moderation-link rounded-full"
-          aria-label="Moderation"
+          aria-label="Admin"
         >
-          <Link to="/admin">
+          <Link
+            to="/admin"
+            activeOptions={{ exact: true, includeSearch: false }}
+            activeProps={{ className: "bg-accent" }}
+          >
             <ShieldCheck />
           </Link>
         </Button>
@@ -274,16 +295,35 @@ function Account() {
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
+      <a
+        href="#main-content"
+        className="ob-skip-link"
+        onClick={(event) => {
+          const main = document.getElementById("main-content");
+          if (main) {
+            event.preventDefault();
+            main.focus();
+          }
+        }}
+      >
+        Skip to main content
+      </a>
       <header className="app-header">
         <div className="header-inner">
           <Link to="/" className="brand" aria-label="OnlyBins home">
-            <img className="brand-lockup" src={BRAND.logos.pink} width={292} height={89} alt="OnlyBins" />
+            <img
+              className="brand-lockup"
+              src={BRAND.logos.pink}
+              width={292}
+              height={89}
+              alt="OnlyBins"
+            />
           </Link>
           <Navigation />
           <Account />
         </div>
       </header>
-      <main className="main-content">
+      <main className="main-content" id="main-content" tabIndex={-1}>
         {import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" && (
           <aside className="legal-draft" aria-label="Test app">
             Test app — accounts and uploads are separate from OnlyBins.
@@ -297,7 +337,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <p>{BRAND.journey}</p>
           </div>
           <LegalLinks label="Site information" />
-          <SecretTap taps={5} label="OnlyBins copyright" message="You’ve officially hit rock bottom. Welcome to the bottom of the bin." className="rounded px-1 text-inherit focus-visible:outline-2">© OnlyBins</SecretTap>
+          <SecretTap
+            taps={5}
+            label="OnlyBins copyright"
+            message="You’ve officially hit rock bottom. Welcome to the bottom of the bin."
+            className="rounded px-1 text-inherit focus-visible:outline-2"
+          >
+            © OnlyBins
+          </SecretTap>
         </footer>
       </main>
       <Navigation mobile />

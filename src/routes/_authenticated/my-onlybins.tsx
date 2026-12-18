@@ -1,8 +1,12 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
+import { ConfirmationStatus } from "@/components/confirmation-feedback";
+import { AccountSectionTabs, type AccountSection } from "@/components/account-section-tabs";
 import { BadgeCollection } from "@/components/achievements";
 import { LoveBook } from "@/components/love-book";
 import { MyBinType } from "@/components/my-bin-type";
 import { BinPassport } from "@/components/bin-passport";
 import { CommunicationPreferences } from "@/components/communication-preferences";
+import { HapticPreferences } from "@/components/haptic-preferences";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import { LegalLinks } from "@/components/legal-links";
 import { requireCurrentAgreement } from "@/lib/account-legal";
@@ -10,6 +14,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { HoldToConfirm } from "@/components/hold-to-confirm";
 import { Card } from "@/components/ui/card";
 import { ErrorState, Loading, PageHeading, StatusPill } from "@/components/onlybins";
 import { ProfileAvatar } from "@/components/profile-avatar";
@@ -27,13 +32,16 @@ import { changeAvatar } from "@/lib/avatar-media.functions";
 
 const LocationEditor = lazy(() => import("@/components/location-editor"));
 
-type AccountSection = "bins" | "loved" | "bin-type" | "passport" | "communications" | "achievements";
-
 export const Route = createFileRoute("/_authenticated/my-onlybins")({
   head: () => pageHead("My OnlyBins", "Your profile and your submitted bins.", { noindex: true }),
   validateSearch: (search: Record<string, unknown>): { section?: AccountSection } => {
     const section = search["section"];
-    return section === "bins" || section === "loved" || section === "bin-type" || section === "passport" || section === "communications" || section === "achievements"
+    return section === "bins" ||
+      section === "loved" ||
+      section === "bin-type" ||
+      section === "passport" ||
+      section === "communications" ||
+      section === "achievements"
       ? { section }
       : {};
   },
@@ -154,53 +162,7 @@ function MineAccount({
       <AccountAgreementGate allowRead>
         <span />
       </AccountAgreementGate>
-      <nav aria-label="My OnlyBins" className="mb-6 flex flex-wrap gap-2">
-        <Button asChild variant={section ? "outline" : "default"}>
-          <Link to="/my-onlybins" search={{}} aria-current={section ? undefined : "page"}>
-            Account details
-          </Link>
-        </Button>
-        <Button asChild variant={section === "bins" ? "default" : "outline"}>
-          <Link
-            to="/my-onlybins"
-            search={{ section: "bins" }}
-            aria-current={section === "bins" ? "page" : undefined}
-          >
-            My Bins
-          </Link>
-        </Button>
-        <Button asChild variant={section === "loved" ? "default" : "outline"}>
-          <Link
-            to="/my-onlybins"
-            search={{ section: "loved" }}
-            aria-current={section === "loved" ? "page" : undefined}
-          >
-            Loved Bins
-          </Link>
-        </Button>
-        <Button asChild variant={section === "bin-type" ? "default" : "outline"}>
-          <Link to="/my-onlybins" search={{ section: "bin-type" }} aria-current={section === "bin-type" ? "page" : undefined}>
-            My Bin Type
-          </Link>
-        </Button>
-        <Button asChild variant={section === "passport" ? "default" : "outline"}>
-          <Link to="/my-onlybins" search={{ section: "passport" }} aria-current={section === "passport" ? "page" : undefined}>Bin Passport</Link>
-        </Button>
-        <Button asChild variant={section === "communications" ? "default" : "outline"}>
-          <Link
-            to="/my-onlybins"
-            search={{ section: "communications" }}
-            aria-current={section === "communications" ? "page" : undefined}
-          >
-            Notifications
-          </Link>
-        </Button>
-        <Button asChild variant={section === "achievements" ? "default" : "outline"}>
-          <Link to="/my-onlybins" search={{ section: "achievements" }}>
-            Achievements
-          </Link>
-        </Button>
-      </nav>
+      <AccountSectionTabs section={section} />
       {section === "achievements" ? (
         profile && <BadgeCollection username={profile.username} />
       ) : section === "bins" ? (
@@ -212,7 +174,12 @@ function MineAccount({
       ) : section === "passport" ? (
         profile && <BinPassport username={profile.username} own />
       ) : section === "communications" ? (
-        userId && <CommunicationPreferences userId={userId} />
+        userId && (
+          <div className="space-y-4">
+            <CommunicationPreferences userId={userId} />
+            <HapticPreferences />
+          </div>
+        )
       ) : (
         <div className="space-y-6">
           <section aria-labelledby="support-onlybins-title" className="mb-4">
@@ -289,9 +256,11 @@ function MineAccount({
                   </Button>
                 )}
               </div>
-              <p role="status" aria-live="polite">
-                {photoMsg || (photoBusy ? "Saving your profile picture…" : "")}
-              </p>
+              <ConfirmationStatus
+                message={photoMsg || (photoBusy ? "Saving your profile picture…" : "")}
+                confirmed={photo.isSuccess}
+                confirmationKey={photo.submittedAt}
+              />
             </div>
           </section>
           <div className="form-grid">
@@ -312,9 +281,12 @@ function MineAccount({
               {saveProfile.isPending ? "Saving…" : "Save profile"}
             </Button>
           </div>
-          <p role="status" className="text-sm mt-3">
-            {msg}
-          </p>
+          <ConfirmationStatus
+            message={saveProfile.isPending ? "" : msg}
+            confirmed={saveProfile.isSuccess}
+            confirmationKey={saveProfile.submittedAt}
+            className="text-sm mt-3"
+          />
           <form
             className="space-y-3"
             onSubmit={(event) => {
@@ -452,7 +424,12 @@ function MyBins({ userId }: { userId: string }) {
           {bins.data.map((bin) => (
             <li key={bin.id}>
               <Card className="h-full overflow-hidden">
-                <Link to="/bin/$id" params={{ id: bin.id }} className="block">
+                <BinProfileLink
+                  source="my-bins"
+                  to="/bin/$id"
+                  params={{ id: bin.id }}
+                  className="block"
+                >
                   {bin.imageUrl && (
                     <img
                       src={bin.imageUrl}
@@ -462,7 +439,7 @@ function MyBins({ userId }: { userId: string }) {
                     />
                   )}
                   <h3 className="break-words px-4 pt-4 text-lg font-semibold">{bin.title}</h3>
-                </Link>
+                </BinProfileLink>
                 <div className="space-y-3 px-4 pb-4">
                   <p className="text-sm text-muted-foreground">
                     {bin.city}, {bin.country} · {categoryLabel(bin.category)}
@@ -477,9 +454,11 @@ function MyBins({ userId }: { userId: string }) {
                       </p>
                     )}
                   {savedId === bin.id && (
-                    <p className="text-sm font-medium" role="status">
-                      Location saved.
-                    </p>
+                    <ConfirmationStatus
+                      className="text-sm font-medium"
+                      message="Location saved."
+                      confirmed
+                    />
                   )}
                   {selected === bin.id ? (
                     <div className="space-y-2">
@@ -492,13 +471,14 @@ function MyBins({ userId }: { userId: string }) {
                         >
                           Cancel
                         </Button>
-                        <Button
+                        <HoldToConfirm
                           variant="destructive"
                           disabled={remove.isPending}
-                          onClick={() => remove.mutate(bin)}
-                        >
-                          {remove.isPending ? "Deleting…" : "Delete bin"}
-                        </Button>
+                          label="Hold to delete bin"
+                          busyLabel="Deleting…"
+                          confirmation="Delete this bin permanently?"
+                          onConfirm={() => remove.mutate(bin)}
+                        />
                       </div>
                     </div>
                   ) : (

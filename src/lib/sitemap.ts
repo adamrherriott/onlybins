@@ -1,6 +1,15 @@
 import { SITE_URL } from "./seo";
 
-export const sitemapPages = ["/", "/map", "/about", "/press", "/binboard", "/binfluencers", "/terms", "/privacy"];
+export const sitemapPages = [
+  "/",
+  "/map",
+  "/about",
+  "/press",
+  "/binboard",
+  "/binfluencers",
+  "/terms",
+  "/privacy",
+];
 
 function escapeXml(value: string) {
   return value.replace(

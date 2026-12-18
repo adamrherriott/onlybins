@@ -1,13 +1,18 @@
-import { useEffect, useState } from "react";
+import { BinProfileLink } from "@/components/bin-profile-link";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, HeartHandshake } from "lucide-react";
 import { engagementRpc } from "@/lib/engagement";
+import { triggerHaptic } from "@/lib/haptics";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "./ui/button";
 import { AccountAgreementGate } from "./account-agreement";
+import { LiquidHeart } from "./liquid-heart";
+import { VoteActionButton } from "./vote-action-button";
+import { DatingSkeleton } from "./page-skeletons";
 
 type Side = { id: string; title: string; city: string; country: string };
 type Session = {
@@ -21,6 +26,9 @@ type Session = {
   token?: string;
   sides?: Side[];
 };
+const PICK_CELEBRATION_MS = 240;
+type Celebration = { round: Session; pick: string };
+
 const messages = {
   start: [
     "Looking for love in all the rubbish places?",
@@ -91,12 +99,31 @@ export function DateInvitation() {
     </section>
   );
 }
-function DateCard({ side, children }: { side: Side; children?: ReactNode }) {
+function DateCard({
+  side,
+  result,
+  children,
+}: {
+  side: Side;
+  result?: "chosen" | "passed" | undefined;
+  children?: ReactNode;
+}) {
   return (
-    <article className="date-card">
-      <Link to="/bin/$id" params={{ id: side.id }} aria-label={"View " + side.title}>
+    <article className="date-card" data-date-result={result}>
+      <BinProfileLink
+        source="speed-dating"
+        to="/bin/$id"
+        params={{ id: side.id }}
+        aria-label={"View " + side.title}
+        className="date-photo"
+      >
         <img alt={side.title} src={"/api/public/bin-photo/" + side.id} />
-      </Link>
+        {result === "chosen" && (
+          <span className="date-winner-heart" aria-hidden="true">
+            <LiquidHeart />
+          </span>
+        )}
+      </BinProfileLink>
       <h2>{side.title}</h2>
       <p>{[side.city, side.country].filter(Boolean).join(", ")}</p>
       {children}
@@ -119,8 +146,9 @@ function PublicDates() {
     },
     staleTime: 60000,
   });
+  if (q.isPending) return <DatingSkeleton publicView />;
   return q.data?.length === 2 ? (
-    <div className="dating-room date-pair" aria-label="Meet the bins">
+    <div className="dating-room date-pair ob-content-reveal" aria-label="Meet the bins">
       {q.data.map((s) => (
         <DateCard key={s.id} side={s} />
       ))}
@@ -129,7 +157,7 @@ function PublicDates() {
 }
 export function SpeedDating() {
   const { user, ready } = useAuth();
-  if (!ready) return <p role="status">Finding your dates…</p>;
+  if (!ready) return <DatingSkeleton />;
   if (!user || !user.email_confirmed_at)
     return (
       <>
@@ -161,13 +189,47 @@ function DatingRoom({ userId }: { userId: string }) {
   const qc = useQueryClient();
   const [offset] = useState(() => Math.floor(Math.random() * 1000));
   const [feedback, setFeedback] = useState("");
+  // Only hold the outgoing visuals; the query cache always contains the latest server session.
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
+  const pickLocked = useRef(false);
+  useEffect(() => {
+    if (!celebration) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const finish = () => {
+      setCelebration(null);
+      pickLocked.current = false;
+    };
+    const changed = (event: MediaQueryListEvent) => {
+      if (event.matches) finish();
+    };
+    if (media.matches) {
+      finish();
+      return;
+    }
+    const timer = window.setTimeout(finish, PICK_CELEBRATION_MS);
+    media.addEventListener?.("change", changed);
+    return () => {
+      window.clearTimeout(timer);
+      media.removeEventListener?.("change", changed);
+    };
+  }, [celebration]);
   const vote = useMutation({
-    mutationFn: ({ token, pick }: { token: string; pick: string }) =>
+    mutationFn: ({ token, pick }: { token: string; pick: string; round: Session }) =>
       engagementRpc<Session>("ob_date_session", { p_token: token, p_pick: pick }),
     onMutate: async () => {
       await qc.cancelQueries({ queryKey: ["speed-dating", userId] });
     },
-    onSuccess: (data) => {
+    onSuccess: (data, { round, pick }) => {
+      if (data.accepted) {
+        triggerHaptic("date");
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          setCelebration({ round, pick });
+        } else {
+          pickLocked.current = false;
+        }
+      } else {
+        pickLocked.current = false;
+      }
       qc.setQueryData(["speed-dating", userId], data);
       setFeedback(
         data.accepted
@@ -175,8 +237,16 @@ function DatingRoom({ userId }: { userId: string }) {
           : "Your dates have changed. Here’s where you are now.",
       );
       void qc.invalidateQueries({ queryKey: ["date-board"] });
+      if (data.accepted) {
+        void qc.invalidateQueries({ queryKey: ["botw-current"] });
+        void qc.invalidateQueries({ queryKey: ["binfluencers"] });
+        void qc.invalidateQueries({ queryKey: ["public-bin"], refetchType: "none" });
+      }
       void qc.invalidateQueries({ queryKey: ["my-badges", userId] });
       void qc.invalidateQueries({ queryKey: ["my-bin-type", userId] });
+    },
+    onError: () => {
+      pickLocked.current = false;
     },
   });
   const d = q.data;
@@ -189,26 +259,42 @@ function DatingRoom({ userId }: { userId: string }) {
         </button>
       </p>
     ) : (
-      <p role="status">Finding your dates…</p>
+      <DatingSkeleton />
     );
   const left = d.limit - d.used;
+  const shown = celebration?.round ?? d;
+  const shownLeft = shown.limit - shown.used;
+  const saving = vote.isPending && celebration === null;
+  const busy = vote.isPending || celebration !== null;
+  const confirmed = vote.isSuccess && vote.data.accepted;
+  const entering = !celebration && confirmed && vote.data.token === d.token;
+  const chosenName = confirmed
+    ? vote.variables?.round.sides?.find((side) => side.id === vote.variables?.pick)?.title
+    : undefined;
   const lines =
-    d.state === "empty"
+    shown.state === "empty"
       ? messages.empty
-      : d.state === "full"
+      : shown.state === "full"
         ? messages.full
-        : left === 1
+        : shownLeft === 1
           ? messages.last
-          : d.used > 0 && d.used * 2 === d.limit
+          : shown.used > 0 && shown.used * 2 === shown.limit
             ? messages.halfway
-            : d.used
+            : shown.used
               ? messages.choice
-              : d.returning
+              : shown.returning
                 ? messages.returning
                 : messages.start;
-  const line = lines[(offset + d.used) % lines.length];
+  const line = lines[(offset + shown.used) % lines.length];
+
+  function choose(pick: string) {
+    if (busy || pickLocked.current || !d?.token) return;
+    pickLocked.current = true;
+    setFeedback("");
+    vote.mutate({ token: d.token, pick, round: d });
+  }
   return (
-    <section className="dating-room" aria-label="Your daily dates">
+    <section className="dating-room ob-content-reveal" aria-label="Your daily dates">
       <div className="date-progress">
         <label htmlFor="dates-today">
           {d.used} of {d.limit} dates completed
@@ -218,20 +304,32 @@ function DatingRoom({ userId }: { userId: string }) {
       </div>
       <div aria-live="polite" aria-atomic="true">
         <p className="date-line">{line}</p>
-        <p className="date-feedback">{feedback}</p>
+        <p className="date-feedback">
+          {confirmed && !celebration && (
+            <Heart className="date-saved-heart" fill="currentColor" aria-hidden="true" />
+          )}
+          {chosenName && <span className="sr-only">You picked {chosenName}. </span>}
+          {saving ? "Saving your pick…" : feedback}
+        </p>
       </div>
-      {d.state === "ready" && (
-        <div className="date-pair" aria-busy={vote.isPending}>
-          {d.sides?.map((s) => (
-            <DateCard key={s.id} side={s}>
-              <Button
+      {shown.state === "ready" && (
+        <div className={entering ? "date-pair date-pair-entering" : "date-pair"} aria-busy={busy}>
+          {shown.sides?.map((s) => (
+            <DateCard
+              key={s.id}
+              side={s}
+              result={celebration ? (s.id === celebration.pick ? "chosen" : "passed") : undefined}
+            >
+              <VoteActionButton
                 type="button"
                 aria-label={"Pick " + s.title}
-                disabled={vote.isPending || !d.token}
-                onClick={() => d.token && vote.mutate({ token: d.token, pick: s.id })}
+                pending={saving && vote.variables?.pick === s.id}
+                disabled={busy || !shown.token}
+                onClick={() => choose(s.id)}
               >
-                Pick me <Heart aria-hidden="true" size={16} fill="currentColor" />
-              </Button>
+                {celebration?.pick === s.id ? "Picked!" : "Pick me"}{" "}
+                <Heart aria-hidden="true" size={16} fill="currentColor" />
+              </VoteActionButton>
             </DateCard>
           ))}
         </div>
@@ -239,7 +337,7 @@ function DatingRoom({ userId }: { userId: string }) {
       {vote.isError && (
         <p role="alert">Couldn’t confirm your pick. Try again and we’ll check your date.</p>
       )}
-      {d.state !== "ready" && (
+      {shown.state !== "ready" && (
         <Button asChild variant="outline">
           <Link to="/binboard" search={{ period: "weekly", board: "dating" }}>
             See the Speed Dating Binboard

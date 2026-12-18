@@ -1,8 +1,7 @@
 // Proposed launch wording updated on 26 November 2026.
 // Publication candidate. Deploy only with the matching reviewed database release.
 export type LegalBlock =
-  | { type: "heading" | "paragraph" | "bullet"; text: string }
-  | { type: "table"; rows: string[][] };
+  { type: "heading" | "paragraph" | "bullet"; text: string } | { type: "table"; rows: string[][] };
 export type LegalDocument = {
   title: string;
   version: string;

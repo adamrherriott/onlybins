@@ -34,6 +34,7 @@ It's not a dating app. It's not a recycling directory. It's a dating-inspired so
 | 📍 Bin Profiles | View individual bin photographs, descriptions, scores, honours and location maps. |
 | 👑 Bin of the Week | Celebrate the standout bins from the OnlyBins community. |
 | 🔔 Notifications | Receive optional push notifications about achievements, activity and community updates. |
+| Haptic feedback | Optional, subtle vibration for confirmed votes, uploads and achievement unlocks on supported devices; switch off in My OnlyBins → Notifications. |
 | 👤 My OnlyBins | Manage your account, profile picture, submissions, achievements and notification preferences. |
 | 📱 Installable App | Install OnlyBins on compatible mobile and desktop devices as a Progressive Web App. |
 | 💌 Sharing | Share bin profiles, downloadable bin cards, achievements and personalised passport cards. |
@@ -42,6 +43,8 @@ It's not a dating app. It's not a recycling directory. It's a dating-inspired so
 | 🛂 Bin Passport | Earn country stamps from approved uploads, explore your own globe and collect geographical achievements. |
 | 🎉 Easter eggs | Discover hidden surprises and seasonal messages. |
 | 📰 Press & media | Learn about OnlyBins and contact hello@onlybins.app for media enquiries. |
+
+Live leaderboards remember the last viewed order on the same device, separately for each account, board, period and sort. Current rows slide into their new positions on a subsequent visit or refresh; new calendar periods start fresh. The public ranking order is stored locally, not sent to the server. Admin rankings remember order only for the tab session. Reduced-motion preferences disable the animation, and past winners remain static. Score counters similarly show changes from last-viewed values, without sending local history to the server. Approved bin profiles show all-time Discover Loves, Passes and Speed Dating wins; only aggregate counts are returned.
 
 ## Community and moderation
 
@@ -162,7 +165,7 @@ bun run test:watch
 bun run format
 ```
 
-Equivalent npm scripts are available in package.json.
+Equivalent npm scripts are available in package.json. To automatically fix source formatting, run `bun run lint --fix`. The Code quality GitHub Actions workflow checks lint and formatting on pull requests and pushes to main without deploying the app.
 
 ## Development workflow
 

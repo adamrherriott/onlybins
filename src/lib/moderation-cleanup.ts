@@ -14,24 +14,18 @@ export const pendingCleanup = z
     action: z.enum(["reject", "remove"]),
     requested_at: z.string(),
     attempts: z.number().int().nonnegative(),
-    last_failure: z
-      .enum(["reference", "storage", "configuration", "database"])
-      .nullable(),
+    last_failure: z.enum(["reference", "storage", "configuration", "database"]).nullable(),
     lease_until: z.string().nullable(),
   })
   .strict();
 export type PendingCleanup = z.infer<typeof pendingCleanup>;
-export type CleanupFailure =
-  "reference" | "storage" | "configuration" | "database" | "busy";
+export type CleanupFailure = "reference" | "storage" | "configuration" | "database" | "busy";
 export type ModerationResult =
-  | { status: "updated" }
-  | { status: "deleted" }
-  | { status: "pending"; failure: CleanupFailure };
+  { status: "updated" } | { status: "deleted" } | { status: "pending"; failure: CleanupFailure };
 
 export function cleanupMessage(result: ModerationResult): string {
   if (result.status === "updated") return "Moderation updated.";
-  if (result.status === "deleted")
-    return "The photo and upload record have been deleted.";
+  if (result.status === "deleted") return "The photo and upload record have been deleted.";
   if (result.failure === "reference")
     return "Deletion needs a file-reference review. The upload is hidden and remains in Deletion pending.";
   if (result.failure === "configuration")

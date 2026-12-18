@@ -28,9 +28,12 @@ function NotFoundComponent() {
       <div className="max-w-md text-center">
         <HeartCrack className="mx-auto mb-4 text-primary" size={56} aria-hidden="true" />
         <h1 className="text-7xl font-bold text-primary">404</h1>
-        <h2 className="mt-4 text-2xl font-semibold text-foreground">Well, that date went rubbish.</h2>
+        <h2 className="mt-4 text-2xl font-semibold text-foreground">
+          Well, that date went rubbish.
+        </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Looks like this page has ghosted you. It may have moved or no longer exists, but there are plenty more bins in the sea.
+          Looks like this page has ghosted you. It may have moved or no longer exists, but there are
+          plenty more bins in the sea.
         </p>
         <div className="mt-6">
           <Link
@@ -148,7 +151,9 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AuthProvider>
         <AppShell>
-          <Outlet />
+          <div data-main-section-content>
+            <Outlet />
+          </div>
           <InstalledPushPrompt />
           <EngagementActivity />
         </AppShell>

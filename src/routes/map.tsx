@@ -1,3 +1,4 @@
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { lazy, startTransition, Suspense, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -19,7 +20,12 @@ import { BinGlobe, GlobeBackdrop } from "@/components/bin-globe";
 import { useMapFocus } from "@/hooks/use-map-focus";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { getMapBins, getPublicPreviewMap, getMapBin, getPassportMap } from "@/lib/bin-map.functions";
+import {
+  getMapBins,
+  getPublicPreviewMap,
+  getMapBin,
+  getPassportMap,
+} from "@/lib/bin-map.functions";
 import { locateBins, normalisePlace, type MapBin, type Place } from "@/lib/map-places";
 import type { Camera } from "@/lib/globe";
 import "@/components/bin-globe.css";
@@ -32,11 +38,23 @@ export const Route = createFileRoute("/map")({
   validateSearch: (search): MapSearch => ({
     ...(search["view"] === "local" ? { view: "local" as const } : {}),
     ...(typeof search["bin"] === "string" ? { bin: search["bin"] } : {}),
-    ...(typeof search["passport"] === "string" && /^[a-z0-9_]{3,30}$/.test(search["passport"]) ? { passport: search["passport"] } : {}),
-    ...(isolated && search["source"] === "live" && !search["passport"] ? { source: "live" as const } : {}),
+    ...(typeof search["passport"] === "string" && /^[a-z0-9_]{3,30}$/.test(search["passport"])
+      ? { passport: search["passport"] }
+      : {}),
+    ...(isolated && search["source"] === "live" && !search["passport"]
+      ? { source: "live" as const }
+      : {}),
   }),
-  loaderDeps: ({ search }) => ({ live: isolated && search.source === "live", passport: search.passport }),
-  loader: ({ deps }) => (deps.passport ? getPassportMap({data:{username:deps.passport}}) : deps.live ? getPublicPreviewMap() : getMapBins()),
+  loaderDeps: ({ search }) => ({
+    live: isolated && search.source === "live",
+    passport: search.passport,
+  }),
+  loader: ({ deps }) =>
+    deps.passport
+      ? getPassportMap({ data: { username: deps.passport } })
+      : deps.live
+        ? getPublicPreviewMap()
+        : getMapBins(),
   head: () =>
     pageHead(
       "World map",
@@ -99,6 +117,7 @@ function Explorer({
   const { places, towns } = atlas;
   const mapFocus = useMapFocus();
   const { view, passport } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [{ local, entry }, setMap] = useState<{ local: boolean; entry?: Camera }>({
     local: view === "local" && places.length > 0,
   });
@@ -140,15 +159,33 @@ function Explorer({
   const stats =
     countBins(total) + " · " + countries + (countries === 1 ? " country" : " countries");
 
+  function rememberMapBin(id?: string) {
+    if (sample || live) return;
+    // Replace, rather than add, a history entry so Back returns to the selected bin.
+    void navigate({
+      search: (previous) => {
+        const { bin: _bin, view: _view, ...rest } = previous;
+        return {
+          ...rest,
+          ...(id ? { bin: id } : {}),
+          ...(local ? { view: "local" as const } : {}),
+        };
+      },
+      replace: true,
+      resetScroll: false,
+    });
+  }
+
   function select(next: Place[], id?: string) {
     setMap({ local });
     setKeys(next.map((p) => p.key));
-    setBinId(
+    const chosen =
       id ??
-        (search
-          ? next[0]?.bins.find((b) => normalisePlace(b.title).includes(search))?.id
-          : undefined),
-    );
+      (search
+        ? next[0]?.bins.find((b) => normalisePlace(b.title).includes(search))?.id
+        : undefined);
+    setBinId(chosen);
+    rememberMapBin(next.length === 1 ? (chosen ?? next[0]?.bins[0]?.id) : undefined);
     setQuery(null);
     if (globe.current && window.matchMedia("(max-width: 799px)").matches) {
       if (next.length || globe.current.getBoundingClientRect().top < -8)
@@ -157,6 +194,7 @@ function Explorer({
   }
 
   function browse() {
+    rememberMapBin();
     setKeys([]);
     setQuery("");
     if (window.matchMedia("(max-width: 799px)").matches)
@@ -178,7 +216,11 @@ function Explorer({
       <div className="map-heading">
         <PageHeading
           title={passport ? `@${passport}’s bin map` : "World of bins"}
-          subtitle={passport ? "Public, approved bin spots from this passport." : "Find hot bins in your area. Or someone else’s."}
+          subtitle={
+            passport
+              ? "Public, approved bin spots from this passport."
+              : "Find hot bins in your area. Or someone else’s."
+          }
         />
         <button
           type="button"
@@ -189,7 +231,17 @@ function Explorer({
           <Heart aria-hidden="true" /> Blind Date
         </button>
       </div>
-      {passport && <div className="mb-3 flex flex-wrap gap-2"><Link className="underline" to="/profile/$username" params={{username:passport}}>View passport</Link><span aria-hidden="true">·</span><Link className="underline" to="/map" search={{}}>Explore all bins</Link></div>}
+      {passport && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          <Link className="underline" to="/profile/$username" params={{ username: passport }}>
+            View passport
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link className="underline" to="/map" search={{}}>
+            Explore all bins
+          </Link>
+        </div>
+      )}
       {isolated && (
         <div className="map-preview">
           <span>
@@ -260,6 +312,7 @@ function Explorer({
                 onChange={(id) => {
                   setMap({ local });
                   setBinId(id);
+                  rememberMapBin(id);
                 }}
                 sample={sample}
                 live={live}
@@ -351,7 +404,9 @@ function Explorer({
                 ))}
                 {!results.length &&
                   (search ? (
-                    <p className="map-empty">Nothing worth taking out here. No matches — try another town or country.</p>
+                    <p className="map-empty">
+                      Nothing worth taking out here. No matches — try another town or country.
+                    </p>
                   ) : (
                     <div className="map-empty">
                       No pins yet. {!live && <Link to="/upload">Put a bin on the map.</Link>}
@@ -442,9 +497,7 @@ function BinPhoto({
   const info = details.data;
   const unavailable = info === null;
   const title = unavailable ? "This bin has moved on" : (info?.title ?? bin.title);
-  const src = sample
-    ? bin.image
-    : "/api/public/bin-photo/" + encodeURIComponent(bin.id);
+  const src = sample ? bin.image : "/api/public/bin-photo/" + encodeURIComponent(bin.id);
   const meet = (
     <>
       Meet this bin <ArrowRight size={21} aria-hidden="true" />
@@ -452,7 +505,7 @@ function BinPhoto({
   );
   return (
     <>
-      <div className="bin-portrait">
+      <div className="bin-portrait" data-linked-bin={bin.id} data-linked-source="map">
         {!unavailable && src && !failed ? (
           <img
             src={sample ? src : src + "?size=thumbnail"}
@@ -498,14 +551,15 @@ function BinPhoto({
           {meet}
         </button>
       ) : (
-        <Link
+        <BinProfileLink
+          source="map"
           className="map-action meet-bin"
           to="/bin/$id"
           params={{ id: bin.id }}
           search={{ from: "map" }}
         >
           {meet}
-        </Link>
+        </BinProfileLink>
       )}
       {open && (
         <Dialog open onOpenChange={setOpen}>

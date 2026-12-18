@@ -1,7 +1,11 @@
+import { AnimatedScore } from "@/components/animated-score";
+import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { engagementRpc } from "@/lib/engagement";
 import type { BinboardPeriod } from "@/lib/binboard";
+import { RankingSkeleton } from "./page-skeletons";
 
 import { type DateRank, successRate } from "@/lib/date-ranks";
 export function DateBoard({ period }: { period: BinboardPeriod }) {
@@ -9,6 +13,14 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
     queryKey: ["date-board", period],
     queryFn: () => engagementRpc<DateRank[]>("ob_date_board", { p_period: period }),
   });
+  const ranking = useRankingMotion(
+    "dating:" + period,
+    rankingWindow(period, new Date(q.dataUpdatedAt || Date.now())),
+    q.data?.map((bin) => bin.id),
+    q.isSuccess && !q.isFetching,
+    false,
+    q.dataUpdatedAt,
+  );
   return (
     <section aria-label="Speed Dating rankings">
       <details className="mb-4">
@@ -21,7 +33,7 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
         </p>
       </details>
       {q.isPending ? (
-        <p>Finding the favourites…</p>
+        <RankingSkeleton label="Finding the favourites…" />
       ) : q.isError ? (
         <p role="alert">
           Couldn’t load the rankings.{" "}
@@ -30,10 +42,15 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
           </button>
         </p>
       ) : q.data.length ? (
-        <ol className="binboard-list">
+        <ol ref={ranking} className="binboard-list ob-content-reveal">
           {q.data.map((b) => (
-            <li key={b.id}>
-              <Link to="/bin/$id" params={{ id: b.id }} className="rank-row binboard-row">
+            <li key={b.id} data-ranking-id={b.id}>
+              <BinProfileLink
+                source="date-board"
+                to="/bin/$id"
+                params={{ id: b.id }}
+                className="rank-row binboard-row"
+              >
                 <span
                   className="rank-number"
                   aria-label={b.appearances < 3 ? "Provisional" : "Rank " + b.place}
@@ -49,15 +66,24 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
                 <div className="min-w-0">
                   <h2>{b.title}</h2>
                   <p>
-                    {b.wins} won · {b.appearances}{" "}
+                    <AnimatedScore id="wins" value={b.wins} /> won ·{" "}
+                    <AnimatedScore id="appearances" value={b.appearances} />{" "}
                     {b.appearances === 1 ? "appearance" : "appearances"}
                   </p>
                   {b.appearances < 3 && <small>Still mingling · provisional</small>}
                 </div>
                 <strong aria-label={successRate(b.wins, b.appearances) + " success rate"}>
-                  {successRate(b.wins, b.appearances)}
+                  {b.appearances ? (
+                    <AnimatedScore
+                      id="success"
+                      value={Math.round((100 * b.wins) / b.appearances)}
+                      suffix="%"
+                    />
+                  ) : (
+                    "—"
+                  )}
                 </strong>
-              </Link>
+              </BinProfileLink>
             </li>
           ))}
         </ol>

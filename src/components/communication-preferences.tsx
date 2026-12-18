@@ -1,6 +1,7 @@
+import { ConfirmationStatus } from "@/components/confirmation-feedback";
 import { PushChoices } from "./push-choices";
 import { useEffect, useState } from "react";
-import { useLocation } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { emailUpdatesLabel } from "@/lib/communication-preferences";
 import { useAuth } from "@/hooks/use-auth";
@@ -314,11 +316,10 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
         <div className="notification-panel">
           <label className="notification-choice">
             <span>{emailUpdatesLabel}</span>
-            <input
-              type="checkbox"
+            <Switch
               checked={email.data === true}
               disabled={!email.isSuccess || changeEmail.isPending}
-              onChange={(event) => changeEmail.mutate(event.target.checked)}
+              onCheckedChange={(checked) => changeEmail.mutate(checked)}
             />
           </label>
           {(email.isError || changeEmail.isError) && (
@@ -326,14 +327,24 @@ export function CommunicationPreferences({ userId }: { userId: string }) {
               Could not load or save your email preference. Please try again.
             </p>
           )}
+          <ConfirmationStatus
+            className="text-sm text-muted-foreground"
+            message={changeEmail.isSuccess ? "Email preference saved." : ""}
+            confirmed={changeEmail.isSuccess}
+            confirmationKey={changeEmail.submittedAt}
+          />
           <p className="text-sm text-muted-foreground">
             We currently send essential account emails only.
           </p>
         </div>
       </details>
-      <a className="block border-t py-3 text-sm underline" href="/privacy#engagement-privacy">
+      <Link
+        className="block border-t py-3 text-sm underline"
+        to="/privacy"
+        hash="engagement-privacy"
+      >
         Notification privacy
-      </a>
+      </Link>
     </Card>
   );
 }

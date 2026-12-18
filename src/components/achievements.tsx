@@ -27,9 +27,13 @@ import {
   Magnet,
   Gem,
 } from "lucide-react";
+import { badgeRarityLabel } from "@/lib/achievement-rarity";
+import { newestBadgesFirst } from "@/lib/achievement-order";
 import { engagementRpc } from "@/lib/engagement";
+import { triggerAchievementHaptic } from "@/lib/haptics";
 import { useAuth } from "@/hooks/use-auth";
 import { AchievementSharing } from "./achievement-sharing";
+import { AchievementsSkeleton } from "./page-skeletons";
 import { toast } from "sonner";
 
 export interface Badge {
@@ -113,6 +117,35 @@ export function BadgeIcon({ badge }: { badge: Pick<Badge, "symbol" | "goal" | "r
     </svg>
   );
 }
+function AchievementReveal({
+  badge,
+  userId,
+  awards,
+}: {
+  badge: Badge;
+  userId: string;
+  awards: Badge[];
+}) {
+  // Start feedback when the toast's badge actually mounts, not while the
+  // toast is still being scheduled. This also works with reduced motion.
+  useEffect(() => {
+    triggerAchievementHaptic(userId, awards);
+  }, [userId, awards]);
+  return (
+    <span className="ob-achievement-reveal" aria-hidden="true">
+      <span className="ob-achievement-halo" />
+      <span className="ob-achievement-halo ob-achievement-halo-second" />
+      <span className="ob-achievement-mark">
+        <BadgeIcon badge={badge} />
+      </span>
+    </span>
+  );
+}
+
+// The server's seen flag survives visits; this prevents repeat celebrations while
+// acknowledgement is in flight or a query refetch returns the same new award.
+const announcedAwards = new Set<string>();
+
 export function BadgeCollection({
   username,
   publicView = false,
@@ -132,7 +165,14 @@ export function BadgeCollection({
           )?.badges ?? [])
         : engagementRpc<Badge[]>("ob_my_badges"),
   });
-  if (q.isPending) return <p>Loading badges…</p>;
+  const rarity = useQuery({
+    queryKey: ["badge-rarity", user?.id],
+    queryFn: () => engagementRpc<Record<string, number | null>>("ob_badge_rarity"),
+    enabled: !publicView && !!user?.id,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  if (q.isPending) return <AchievementsSkeleton publicView={publicView} />;
   if (q.isError)
     return (
       <p role="alert">
@@ -140,13 +180,21 @@ export function BadgeCollection({
       </p>
     );
   return (
-    <section>
+    <section className="ob-content-reveal">
       <h2 className="mb-3 text-xl font-bold">
         {publicView ? "Earned badges" : "Your badge collection"}
       </h2>
+      {!publicView && rarity.isError && (
+        <p className="mb-3 text-sm text-muted-foreground">
+          Badge rarity is temporarily unavailable.{" "}
+          <button className="underline" onClick={() => void rarity.refetch()}>
+            Try again
+          </button>
+        </p>
+      )}
       {!q.data.length && <p>No badges to show yet.</p>}
       <div className="grid gap-3 md:grid-cols-2">
-        {q.data.map((b) => (
+        {(publicView ? q.data : newestBadgesFirst(q.data)).map((b) => (
           <article
             id={"badge-" + b.slug}
             key={b.slug}
@@ -155,25 +203,35 @@ export function BadgeCollection({
             <div className={!publicView && !b.earned ? "grayscale opacity-60" : ""}>
               <BadgeIcon badge={b} />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h3 className="font-bold">{b.name}</h3>
               <p className="text-sm">{b.description}</p>
-              {!publicView &&
-                (b.earned ? (
-                  <AchievementSharing badge={b} username={username} />
-                ) : (
-                  <div className="mt-1">
-                    <progress
-                      className="achievement-progress"
-                      aria-label={b.name}
-                      max={b.goal}
-                      value={b.progress}
-                    />
-                    <small className="ml-2">
-                      {b.progress} / {b.goal}
-                    </small>
-                  </div>
-                ))}
+              {!publicView && (
+                <div className="mt-1 flex flex-col items-start gap-1">
+                  {!b.earned && (
+                    <div className="mt-1 flex w-full min-w-0 items-center gap-2">
+                      <progress
+                        className="achievement-progress min-w-0"
+                        aria-label={b.name}
+                        max={b.goal}
+                        value={b.progress}
+                      />
+                      <small className="shrink-0 whitespace-nowrap tabular-nums">
+                        {b.progress} / {b.goal}
+                      </small>
+                    </div>
+                  )}
+                  {badgeRarityLabel(rarity.data?.[b.slug]) && (
+                    <span
+                      className="mt-1 text-xs leading-snug text-muted-foreground"
+                      data-badge-rarity
+                    >
+                      {badgeRarityLabel(rarity.data?.[b.slug])}
+                    </span>
+                  )}
+                  {b.earned && <AchievementSharing badge={b} username={username} />}
+                </div>
+              )}
             </div>
           </article>
         ))}
@@ -219,21 +277,46 @@ export function EngagementActivity() {
     };
   }, [id]);
   useEffect(() => {
-    const fresh = q.data?.filter((b) => b.new);
+    const fresh = q.data?.filter((b) => b.new && b.earned);
     if (!id || !fresh?.length) return;
-    const b = fresh[0]!;
-    toast.success(
-      fresh.length === 1 ? "Badge unlocked · " + b.name : fresh.length + " new badges!",
-      {
-        id: "badge-" + id + "-" + b.slug,
-        action: {
-          label: "View",
-          onClick: () => {
-            window.location.href = "/my-onlybins?section=achievements#badge-" + b.slug;
+    const unannounced = newestBadgesFirst(fresh).filter((b) => {
+      if (b.historical) return false;
+      const key = JSON.stringify([id, b.slug, b.earned]);
+      if (announcedAwards.has(key)) return false;
+      announcedAwards.add(key);
+      return true;
+    });
+    if (unannounced.length) {
+      void qc.invalidateQueries({ queryKey: ["badge-rarity", id] });
+      const b = unannounced[0]!;
+      toast.success(
+        unannounced.length === 1
+          ? "Achievement unlocked!"
+          : unannounced.length + " new achievements!",
+        {
+          id: "badge-" + id + "-" + b.slug + "-" + b.earned,
+          className: "ob-achievement-toast",
+          icon: <AchievementReveal badge={b} userId={id} awards={unannounced} />,
+          description: (
+            <span className="ob-achievement-copy">
+              <strong>{b.name}</strong>
+              <span>
+                {unannounced.length === 1
+                  ? b.description
+                  : `And ${unannounced.length - 1} more. You've bin busy!`}
+              </span>
+            </span>
+          ),
+          duration: 6000,
+          action: {
+            label: "View",
+            onClick: () => {
+              window.location.href = "/my-onlybins?section=achievements#badge-" + b.slug;
+            },
           },
         },
-      },
-    );
+      );
+    }
     void Promise.all(fresh.map((b) => engagementRpc("ob_seen_badge", { p_slug: b.slug })))
       .then(() => qc.invalidateQueries({ queryKey: ["my-badges", id] }))
       .catch(() => {});

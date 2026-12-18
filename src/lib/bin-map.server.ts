@@ -7,9 +7,10 @@ export async function readMapBins(
   client: ReturnType<typeof publicBinsClient>,
   includePins = precisePinsEnabled,
   ownerId?: string,
+  binId?: string,
 ) {
   const bins: MapBin[] = [];
-  const size = 1000;
+  const size = binId ? 1 : 1000;
   let cursor: string | undefined;
   for (;;) {
     const table = pinTable(client);
@@ -21,6 +22,7 @@ export async function readMapBins(
       .eq("moderation_status", "approved")
       .order("id");
     if (ownerId) query.eq("owner_id", ownerId);
+    if (binId) query.eq("id", binId);
     if (cursor) query.gt("id", cursor);
     const { data, error } = await query.limit(size);
     if (error || !data) throw new Error("We couldn’t load the bin map. Please try again.");
@@ -29,7 +31,7 @@ export async function readMapBins(
       const pin = includePins && readPin(row);
       bins.push({ id, title, city, country, category, ...(pin ? { pin } : {}) });
     }
-    if (data.length < size) return bins;
+    if (binId || data.length < size) return bins;
     cursor = data.at(-1)?.id;
   }
 }

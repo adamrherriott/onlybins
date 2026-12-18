@@ -1,8 +1,12 @@
+import { AnimatedScore } from "@/components/animated-score";
+import { useRankingMotion } from "@/hooks/use-ranking-motion";
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { engagementRpc } from "@/lib/engagement";
+import { RankingSkeleton } from "./page-skeletons";
 
 type BinSummary = { id: string | null; title: string; city: string | null; country: string | null };
 type CurrentRow = BinSummary & {
@@ -69,7 +73,16 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
     queryFn: () => engagementRpc<CurrentBoard>("ob_botw_current"),
   });
 
-  if (query.isPending) return <p role="status">Finding this week’s favourites…</p>;
+  const ranking = useRankingMotion(
+    compact ? "admin:botw:current" : "botw:current",
+    query.data?.week ?? "",
+    (compact ? query.data?.rows.slice(0, 5) : query.data?.rows)?.map((bin) => bin.id),
+    query.isSuccess && !query.isFetching,
+    compact,
+    query.dataUpdatedAt,
+  );
+  if (query.isPending)
+    return <RankingSkeleton label="Finding this week’s favourites…" preamble compact={compact} />;
   if (query.isError)
     return (
       <p role="alert">
@@ -82,7 +95,7 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
   const { week, ends, rows } = query.data;
 
   return (
-    <section aria-label="Current Bin of the Week rankings">
+    <section className="ob-content-reveal" aria-label="Current Bin of the Week rankings">
       <p className="mb-2 font-medium">{weekRange(week, ends)}</p>
       {!compact && (
         <details className="mb-4">
@@ -96,10 +109,11 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
         </details>
       )}
       {rows.length && compact ? (
-        <ol className="space-y-2">
+        <ol ref={ranking} className="space-y-2">
           {rows.slice(0, 5).map((bin) => (
-            <li key={bin.id}>
-              <Link
+            <li key={bin.id} data-ranking-id={bin.id}>
+              <BinProfileLink
+                source="botw-compact"
                 to="/bin/$id"
                 params={{ id: bin.id }}
                 className={
@@ -113,21 +127,28 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
                 </span>
                 <span className="text-right text-sm">
                   <strong>
-                    {bin.score} {bin.score === 1 ? "point" : "points"}
+                    <AnimatedScore id="points" value={bin.score} />{" "}
+                    {bin.score === 1 ? "point" : "points"}
                   </strong>
                   <span className="block text-muted-foreground">
-                    {bin.loves} loves · {bin.wins} wins
+                    <AnimatedScore id="loves" value={bin.loves} /> loves ·{" "}
+                    <AnimatedScore id="wins" value={bin.wins} /> wins
                   </span>
                 </span>
-              </Link>
+              </BinProfileLink>
             </li>
           ))}
         </ol>
       ) : rows.length ? (
-        <ol className="binboard-list">
+        <ol ref={ranking} className="binboard-list">
           {rows.map((bin) => (
-            <li key={bin.id}>
-              <Link to="/bin/$id" params={{ id: bin.id }} className="rank-row binboard-row">
+            <li key={bin.id} data-ranking-id={bin.id}>
+              <BinProfileLink
+                source="botw-current"
+                to="/bin/$id"
+                params={{ id: bin.id }}
+                className="rank-row binboard-row"
+              >
                 <span className="rank-number" aria-label={`Rank ${bin.rank}`}>
                   {bin.rank}
                 </span>
@@ -135,16 +156,20 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
                 <div className="min-w-0">
                   <BinName bin={bin} />
                   <p>
-                    {bin.loves} {bin.loves === 1 ? "Love" : "Loves"} · {bin.wins}{" "}
+                    <AnimatedScore id="loves" value={bin.loves} />{" "}
+                    {bin.loves === 1 ? "Love" : "Loves"} ·{" "}
+                    <AnimatedScore id="wins" value={bin.wins} />{" "}
                     {bin.wins === 1 ? "date won" : "dates won"}
                   </p>
                 </div>
                 <span className="binboard-loves">
                   <Trophy size={16} className="text-primary" />
-                  <strong>{bin.score.toLocaleString("en-GB")}</strong>
+                  <strong>
+                    <AnimatedScore id="points" value={bin.score} />
+                  </strong>
                   <span>{bin.score === 1 ? "Point" : "Points"}</span>
                 </span>
-              </Link>
+              </BinProfileLink>
             </li>
           ))}
         </ol>
@@ -168,7 +193,7 @@ export function BotwHistory() {
     queryFn: () => engagementRpc<PastWeek[]>("ob_botw_history"),
   });
 
-  if (query.isPending) return <p role="status">Meeting the former flames…</p>;
+  if (query.isPending) return <RankingSkeleton label="Meeting the former flames…" preamble />;
   if (query.isError)
     return (
       <p role="alert">
@@ -180,7 +205,7 @@ export function BotwHistory() {
     );
 
   return (
-    <section aria-label="Past Bin of the Week winners">
+    <section className="ob-content-reveal" aria-label="Past Bin of the Week winners">
       {query.data.length ? (
         <div className="space-y-5">
           {query.data.map((week) => (
@@ -215,13 +240,14 @@ export function BotwHistory() {
                   return (
                     <li key={bin.id ?? i}>
                       {bin.id ? (
-                        <Link
+                        <BinProfileLink
+                          source={`botw-history-${week.week}`}
                           to="/bin/$id"
                           params={{ id: bin.id }}
                           className="rank-row binboard-row"
                         >
                           {contents}
-                        </Link>
+                        </BinProfileLink>
                       ) : (
                         <div className="rank-row binboard-row">{contents}</div>
                       )}

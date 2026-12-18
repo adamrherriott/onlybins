@@ -53,7 +53,7 @@ const slugs = [
   "date-flirt",
   "date-rubbish",
   "date-magnet",
-  "date-eligible"
+  "date-eligible",
 ];
 
 describe("achievement sharing", () => {
@@ -72,11 +72,17 @@ describe("achievement sharing", () => {
     );
   });
   it("provides a personalised fallback for future badges", () => {
-    expect(achievementCaption({ slug: "new-badge", name: "Wheelie Wonderful" })).toContain("Wheelie Wonderful");
+    expect(achievementCaption({ slug: "new-badge", name: "Wheelie Wonderful" })).toContain(
+      "Wheelie Wonderful",
+    );
   });
   it("uses honest labels for historical awards and UK dates", () => {
-    expect(achievementDate({ earned: "2026-12-15T12:00:00Z", historical: false })).toBe("Unlocked 15 December 2026");
-    expect(achievementDate({ earned: "2026-12-15T12:00:00Z", historical: true })).toBe("Award recorded 15 December 2026");
+    expect(achievementDate({ earned: "2026-12-15T12:00:00Z", historical: false })).toBe(
+      "Unlocked 15 December 2026",
+    );
+    expect(achievementDate({ earned: "2026-12-15T12:00:00Z", historical: true })).toBe(
+      "Award recorded 15 December 2026",
+    );
     expect(achievementDate({ earned: null, historical: false })).toBe("");
   });
 });

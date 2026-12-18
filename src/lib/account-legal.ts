@@ -1,10 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { legalRelease } from "@/lib/legal-release";
-import {
-  declarationIssue,
-  matchesLegalRelease,
-  type SignupDeclarations,
-} from "@/lib/signup-legal";
+import { declarationIssue, matchesLegalRelease, type SignupDeclarations } from "@/lib/signup-legal";
 
 // Narrow RPC adapter; generated Supabase files remain untouched.
 type LegalClient = {
@@ -24,10 +20,7 @@ export function hasCurrentAgreement(value: unknown): boolean {
 
 export async function readOwnAgreement() {
   const { data, error } = await client.rpc("onlybins_my_legal_status");
-  if (error)
-    throw new Error(
-      "We could not check your Terms agreement. Please try again.",
-    );
+  if (error) throw new Error("We could not check your Terms agreement. Please try again.");
   return data;
 }
 
@@ -46,9 +39,7 @@ export async function acceptCurrentAgreement(declarations: SignupDeclarations) {
     _age_18_confirmed: declarations.adult,
   });
   if (error || !hasCurrentAgreement(data))
-    throw new Error(
-      "We could not record your agreement. Refresh the page and try again.",
-    );
+    throw new Error("We could not record your agreement. Refresh the page and try again.");
   return data;
 }
 

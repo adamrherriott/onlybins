@@ -1,15 +1,21 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { z } from 'zod';
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
 
-export const Route = createFileRoute('/api/public/bin-photo/$id')({
-  server: { handlers: { GET: async ({ params, request }) => {
-    const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
-    if (!z.string().uuid().safeParse(params.id).success) return new Response(null, { status: 404, headers });
-    try {
-      const { publicBinsClient, readApprovedBin } = await import('@/lib/public-bins.server');
-      const client = publicBinsClient(process.env['SUPABASE_URL'], process.env['SUPABASE_PUBLISHABLE_KEY']);
-      const bin = await readApprovedBin(client, params.id);
-      if (!bin) return new Response(null, { status: 404, headers });
+export const Route = createFileRoute("/api/public/bin-photo/$id")({
+  server: {
+    handlers: {
+      GET: async ({ params, request }) => {
+        const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+        if (!z.string().uuid().safeParse(params.id).success)
+          return new Response(null, { status: 404, headers });
+        try {
+          const { publicBinsClient, readApprovedBin } = await import("@/lib/public-bins.server");
+          const client = publicBinsClient(
+            process.env["SUPABASE_URL"],
+            process.env["SUPABASE_PUBLISHABLE_KEY"],
+          );
+          const bin = await readApprovedBin(client, params.id);
+          if (!bin) return new Response(null, { status: 404, headers });
           if (
             import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
             /^babe1111-0000-4000-8000-00000000000[123]$/.test(params.id)
@@ -23,31 +29,36 @@ export const Route = createFileRoute('/api/public/bin-photo/$id')({
             if (image)
               return new Response(null, { status: 302, headers: { ...headers, Location: image } });
           }
-      const { readPublicBinPhoto } = await import('@/lib/public-media.server');
-      const thumbnail = new URL(request.url).searchParams.get('size') === 'thumbnail';
-      const photo = await readPublicBinPhoto(client, bin.image_path, thumbnail);
-      if (!photo) return new Response(null, { status: 404, headers });
-      // Recheck visibility and identity after fetching the object.
-      const current = await readApprovedBin(client, params.id);
-      if (current?.image_path !== bin.image_path) {
-        if (photo.body instanceof ReadableStream) await photo.body.cancel();
-        return new Response(null, { status: 404, headers });
-      }
-      const responseHeaders = new Headers(headers);
-      responseHeaders.set('Content-Type', photo.contentType);
-      if (thumbnail && photo.etag) {
-        // Revalidate with OnlyBins on each reuse so moderation always takes effect.
-        responseHeaders.set('Cache-Control', 'private, no-cache, must-revalidate');
-        responseHeaders.set('ETag', photo.etag);
-        const validators = request.headers.get('If-None-Match')?.split(',').map(tag => tag.trim().replace(/^W\//, ''));
-        if (validators?.includes(photo.etag) || validators?.includes('*')) {
-          if (photo.body instanceof ReadableStream) await photo.body.cancel();
-          return new Response(null, { status: 304, headers: responseHeaders });
+          const { readPublicBinPhoto } = await import("@/lib/public-media.server");
+          const thumbnail = new URL(request.url).searchParams.get("size") === "thumbnail";
+          const photo = await readPublicBinPhoto(client, bin.image_path, thumbnail);
+          if (!photo) return new Response(null, { status: 404, headers });
+          // Recheck visibility and identity after fetching the object.
+          const current = await readApprovedBin(client, params.id);
+          if (current?.image_path !== bin.image_path) {
+            if (photo.body instanceof ReadableStream) await photo.body.cancel();
+            return new Response(null, { status: 404, headers });
+          }
+          const responseHeaders = new Headers(headers);
+          responseHeaders.set("Content-Type", photo.contentType);
+          if (thumbnail && photo.etag) {
+            // Revalidate with OnlyBins on each reuse so moderation always takes effect.
+            responseHeaders.set("Cache-Control", "private, no-cache, must-revalidate");
+            responseHeaders.set("ETag", photo.etag);
+            const validators = request.headers
+              .get("If-None-Match")
+              ?.split(",")
+              .map((tag) => tag.trim().replace(/^W\//, ""));
+            if (validators?.includes(photo.etag) || validators?.includes("*")) {
+              if (photo.body instanceof ReadableStream) await photo.body.cancel();
+              return new Response(null, { status: 304, headers: responseHeaders });
+            }
+          }
+          return new Response(photo.body, { headers: responseHeaders });
+        } catch {
+          return new Response(null, { status: 503, headers });
         }
-      }
-      return new Response(photo.body, { headers: responseHeaders });
-    } catch {
-      return new Response(null, { status: 503, headers });
-    }
-  } } },
+      },
+    },
+  },
 });

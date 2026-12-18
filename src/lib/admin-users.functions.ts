@@ -18,22 +18,14 @@ export const getAdminUserRankings = createServerFn({ method: "GET" })
       _user_id: context.userId,
       _role: "admin",
     });
-    if (role.error || !role.data)
-      throw new Error("Administrator access required.");
-    const { supabaseAdmin } =
-      await import("@/integrations/supabase/client.server");
+    if (role.error || !role.data) throw new Error("Administrator access required.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { readBinfluencers } = await import("./binfluencers.server");
-    const rows = await readBinfluencers(
-      supabaseAdmin,
-      data.period,
-      data.sort,
-      new Date(),
-      {
-        limit: data.full ? Infinity : 5,
-        allAccounts: data.full,
-        allVotesCast: data.sort === "shared",
-      },
-    );
+    const rows = await readBinfluencers(supabaseAdmin, data.period, data.sort, new Date(), {
+      limit: data.full ? Infinity : 5,
+      allAccounts: data.full,
+      allVotesCast: data.sort === "shared",
+    });
     return rows.map(
       ({
         username,
@@ -63,10 +55,8 @@ export const getAdminWeeklyBinfluencer = createServerFn({ method: "GET" })
       _user_id: context.userId,
       _role: "admin",
     });
-    if (role.error || !role.data)
-      throw new Error("Administrator access required.");
-    const { supabaseAdmin } =
-      await import("@/integrations/supabase/client.server");
+    if (role.error || !role.data) throw new Error("Administrator access required.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { readWeeklyBinfluencer } = await import("./binfluencers.server");
     return readWeeklyBinfluencer(supabaseAdmin, data.completed);
   });

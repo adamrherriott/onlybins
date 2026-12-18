@@ -16,8 +16,9 @@ const quips: Record<string, string> = {
   "passport-oceania": "I’ve gone wheelie down under and everywhere else on the Oceania checklist.",
   "passport-world": "195 countries, one obsession. World bin domination is complete.",
   "first-swipe": "It started with a swipe. Now I’m in a committed relationship with rubbish.",
-  "first-base": "Ten loves in and we’ve already reached First Base. Things are moving wheelie fast.",
-  "cherry": "My first bin pic has been approved. There’s no going back now.",
+  "first-base":
+    "Ten loves in and we’ve already reached First Base. Things are moving wheelie fast.",
+  cherry: "My first bin pic has been approved. There’s no going back now.",
   "bin-there": "Ten approved bin pics. Bin there, done that, bought the bin bags.",
   "around-the-block": "Twenty-five bins photographed. I know my way around the block.",
   "fifty-shades": "Fifty shades of waste. Turns out my type is a well-labelled receptacle.",
@@ -29,17 +30,18 @@ const quips: Record<string, string> = {
   "right-said-fred": "A hundred swipes. I’m too sexy for my wheelie bin.",
   "bin-busy": "Five hundred swipes. Sorry, I’ve bin busy.",
   "want-me": "Fifty loves on my bins. Waste not, want me.",
-  "absolute": "A hundred loves received. Apparently my rubbish has a fan club.",
+  absolute: "A hundred loves received. Apparently my rubbish has a fan club.",
   "wheelie-catch": "Ten loves on one bin. What can I say? It’s a wheelie good catch.",
   "playing-field": "Five different bin categories. I’m keeping my recycling options open.",
-  "borders": "Three countries, one love language: rubbish.",
-  "distance": "Five countries’ worth of bins. Who says long-distance relationships don’t work?",
-  "triangle": "Three Bin Battles. Things got a little complicated between the bins and me.",
+  borders: "Three countries, one love language: rubbish.",
+  distance: "Five countries’ worth of bins. Who says long-distance relationships don’t work?",
+  triangle: "Three Bin Battles. Things got a little complicated between the bins and me.",
   "battle-bins": "Ten Bin Battles. Love really is a battlefield.",
-  "first-fight": "My bin won its first battle. Nothing says romance like a little friendly competition.",
-  "unbinnable": "Five Bin Battle wins. My rubbish is officially un-binnable.",
-  "binest": "Bin of the Week! Simply the bin-est, better than all the rest.",
-  "royalty": "Five Bin of the Week wins. Please address my rubbish as Your Majesty.",
+  "first-fight":
+    "My bin won its first battle. Nothing says romance like a little friendly competition.",
+  unbinnable: "Five Bin Battle wins. My rubbish is officially un-binnable.",
+  binest: "Bin of the Week! Simply the bin-est, better than all the rest.",
+  royalty: "Five Bin of the Week wins. Please address my rubbish as Your Majesty.",
   "wheelie-into-you": "Seven days in a row. I think I’m wheelie into this.",
   "mixed-feelings": "Loved one, dumped another. It’s complicated.",
   "date-first": "First speed date complete. The chemistry was rubbish, in the best possible way.",
@@ -50,7 +52,7 @@ const quips: Record<string, string> = {
   "date-flirt": "A thousand speed dates. Flirting with bins is practically my full-time hobby.",
   "date-rubbish": "My bin won its first date. Irresistible rubbish, apparently.",
   "date-magnet": "One of my bins has won a hundred dates. It’s an absolute bin magnet.",
-  "date-eligible": "My bin topped the weekly dating board. The most eligible rubbish around."
+  "date-eligible": "My bin topped the weekly dating board. The most eligible rubbish around.",
 };
 
 export function achievementCaption(badge: { slug: string; name: string }): string {

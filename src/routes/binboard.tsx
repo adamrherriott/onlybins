@@ -1,22 +1,37 @@
+import { AnimatedScore } from "@/components/animated-score";
+import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Heart, MapPin, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ErrorState, Loading, PageHeading } from "@/components/onlybins";
+import { ErrorState, PageHeading } from "@/components/onlybins";
 import { friendlyError, pageHead } from "@/lib/bins";
 import { binboardPeriods, parseBinboardSearch } from "@/lib/binboard";
 import { binboardQueryOptions } from "@/lib/binboard-query";
 
 import { DateBoard } from "@/components/date-board";
 import { BotwCurrent, BotwHistory } from "@/components/botw-board";
+import { BoardTabsSkeleton, RankingSkeleton } from "@/components/page-skeletons";
+import { SlidingTabs } from "@/components/sliding-tabs";
 import type { BinboardPeriod } from "@/lib/binboard";
 
 export const Route = createFileRoute("/binboard")({
   validateSearch: parseBinboardSearch,
   loaderDeps: ({ search }) => ({ period: search.period, board: search.board }),
-  loader: async ({ context, deps }) => {
-    if (deps.board === "discover")
-      await context.queryClient.ensureQueryData(binboardQueryOptions(deps.period));
+  loader: async ({ context, deps, cause }) => {
+    // Keep controls mounted on tab changes; only initial navigation waits for the ranking.
+    if (cause !== "stay" && deps.board === "discover") {
+      const options = binboardQueryOptions(deps.period);
+      const bins = await context.queryClient.ensureQueryData(options);
+      // Seed the browser with the same public results used for the server-rendered page.
+      return {
+        period: deps.period,
+        bins,
+        updatedAt: context.queryClient.getQueryState(options.queryKey)?.dataUpdatedAt,
+      };
+    }
+    return undefined;
   },
   head: () =>
     pageHead(
@@ -24,7 +39,15 @@ export const Route = createFileRoute("/binboard")({
       "The world’s most-loved bins. Explore weekly, monthly, yearly and all-time OnlyBins rankings and find your next bin crush.",
       { path: "/binboard" },
     ),
-  pendingComponent: () => <Loading label="Finding the most-loved bins…" />,
+  pendingComponent: () => (
+    <>
+      <PageHeading title="The Binboard" subtitle="Good bins. A whole lot of love." />
+      <BoardTabsSkeleton count={3} />
+      <BoardTabsSkeleton />
+      <RankingSkeleton />
+    </>
+  ),
+  pendingMinMs: 0,
   errorComponent: BinboardError,
   component: Binboard,
 });
@@ -39,12 +62,12 @@ function Binboard() {
   return (
     <>
       <PageHeading title="The Binboard" subtitle="Good bins. A whole lot of love." />
-      <div className="period-tabs" role="group" aria-label="Leaderboard">
+      <SlidingTabs label="Leaderboard" selected={board}>
         <Button
           className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
           variant={board === "botw" ? "default" : "outline"}
           aria-pressed={board === "botw"}
-          onClick={() => void navigate({ search: { period, board: "botw" } })}
+          onClick={() => void navigate({ resetScroll: false, search: { period, board: "botw" } })}
         >
           Bin of the Week
         </Button>
@@ -52,7 +75,9 @@ function Binboard() {
           className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
           variant={board === "discover" ? "default" : "outline"}
           aria-pressed={board === "discover"}
-          onClick={() => void navigate({ search: { period, board: "discover" } })}
+          onClick={() =>
+            void navigate({ resetScroll: false, search: { period, board: "discover" } })
+          }
         >
           Discover loves
         </Button>
@@ -60,45 +85,59 @@ function Binboard() {
           className="min-w-0 flex-1 whitespace-normal leading-tight sm:flex-none"
           variant={board === "dating" ? "default" : "outline"}
           aria-pressed={board === "dating"}
-          onClick={() => void navigate({ search: { period, board: "dating" } })}
+          onClick={() => void navigate({ resetScroll: false, search: { period, board: "dating" } })}
         >
           Speed Dating
         </Button>
-      </div>
+      </SlidingTabs>
       {board === "botw" ? (
         <>
-          <div className="period-tabs flex-wrap" role="group" aria-label="Bin of the Week view">
+          <SlidingTabs
+            key="botw-view"
+            label="Bin of the Week view"
+            selected={view ?? "current"}
+            className="flex-wrap"
+          >
             <Button
               variant={view === "past" ? "outline" : "default"}
               aria-pressed={view !== "past"}
-              onClick={() => void navigate({ search: { period, board: "botw" } })}
+              onClick={() =>
+                void navigate({ resetScroll: false, search: { period, board: "botw" } })
+              }
             >
               Current Binboard
             </Button>
             <Button
               variant={view === "past" ? "default" : "outline"}
               aria-pressed={view === "past"}
-              onClick={() => void navigate({ search: { period, board: "botw", view: "past" } })}
+              onClick={() =>
+                void navigate({
+                  resetScroll: false,
+                  search: { period, board: "botw", view: "past" },
+                })
+              }
             >
               Past winners
             </Button>
-          </div>
+          </SlidingTabs>
           {view === "past" ? <BotwHistory /> : <BotwCurrent />}
         </>
       ) : (
         <>
-          <div className="period-tabs" role="group" aria-label="Leaderboard period">
+          <SlidingTabs key="period" label="Leaderboard period" selected={period}>
             {binboardPeriods.map((p) => (
               <Button
                 key={p.value}
                 variant={period === p.value ? "default" : "outline"}
                 aria-pressed={period === p.value}
-                onClick={() => void navigate({ search: { period: p.value, board } })}
+                onClick={() =>
+                  void navigate({ resetScroll: false, search: { period: p.value, board } })
+                }
               >
                 {p.label}
               </Button>
             ))}
-          </div>
+          </SlidingTabs>
           {board === "dating" ? <DateBoard period={period} /> : <DiscoverBoard period={period} />}
         </>
       )}
@@ -106,14 +145,36 @@ function Binboard() {
   );
 }
 function DiscoverBoard({ period }: { period: BinboardPeriod }) {
-  const { data: bins } = useSuspenseQuery(binboardQueryOptions(period));
+  const loaded = Route.useLoaderData();
+  const initial = loaded?.period === period ? loaded : undefined;
+  const query = useQuery({
+    ...binboardQueryOptions(period),
+    ...(initial ? { initialData: initial.bins, initialDataUpdatedAt: initial.updatedAt ?? 0 } : {}),
+  });
+  const ranking = useRankingMotion(
+    "discover:" + period,
+    rankingWindow(period, new Date(query.dataUpdatedAt || Date.now())),
+    query.data?.map((bin) => bin.id),
+    query.isSuccess && !query.isFetching,
+    false,
+    query.dataUpdatedAt,
+  );
+  if (query.isPending) return <RankingSkeleton />;
+  if (!query.data)
+    return <ErrorState message={friendlyError(query.error)} onRetry={() => void query.refetch()} />;
+  const bins = query.data;
   return (
     <>
       {bins.length ? (
-        <ol className="binboard-list" aria-label="Most-loved bins">
+        <ol ref={ranking} className="binboard-list ob-content-reveal" aria-label="Most-loved bins">
           {bins.map((b) => (
-            <li key={b.id}>
-              <Link to="/bin/$id" params={{ id: b.id }} className="rank-row binboard-row">
+            <li key={b.id} data-ranking-id={b.id}>
+              <BinProfileLink
+                source="discover-board"
+                to="/bin/$id"
+                params={{ id: b.id }}
+                className="rank-row binboard-row"
+              >
                 <span className="rank-number" aria-label={`Rank ${b.rank}`}>
                   {b.rank}
                 </span>
@@ -133,10 +194,12 @@ function DiscoverBoard({ period }: { period: BinboardPeriod }) {
                 </div>
                 <span className="binboard-loves">
                   <Heart size={16} className="text-primary" />
-                  <strong>{b.loveCount.toLocaleString()}</strong>
+                  <strong>
+                    <AnimatedScore id="loves" value={b.loveCount} />
+                  </strong>
                   <span>{b.loveCount === 1 ? "Love" : "Loves"}</span>
                 </span>
-              </Link>
+              </BinProfileLink>
             </li>
           ))}
         </ol>

@@ -206,7 +206,10 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 370px) { .brand-lockup { width: 104px; } }
 .nav-link { color: var(--muted-foreground); border-radius: 999px; padding: 12px 18px; display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; }
 .nav-link svg { width: 18px; height: 18px; }
+.nav-link { transition: background-color 180ms ease-out, color 180ms ease-out; }
 .nav-link.active { color: var(--foreground); background: var(--accent); }
+.ob-skip-link { position: fixed; top: 12px; left: 12px; z-index: 100; transform: translateY(calc(-100% - 24px)); padding: 12px 16px; border-radius: 10px; background: var(--card); color: var(--foreground); }
+.ob-skip-link:focus { transform: none; outline: 3px solid var(--foreground); outline-offset: 3px; }
 .main-content { max-width: 1160px; margin: auto; padding: 38px 0 30px; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
 .page-heading h1 { font-size: 38px; line-height: 1.15; }
@@ -303,6 +306,14 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   border-radius: 23px;
   background: color-mix(in oklab, var(--primary) 17%, var(--card));
   pointer-events: none;
+  overflow: hidden;
+}
+.voting-stack-card > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity var(--preview-fade-duration, 0ms) ease-out;
 }
 .voting-card .caption {
   display: -webkit-box;
@@ -323,6 +334,20 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 .vote-feedback { min-height: 36px; padding-top: 12px; text-align: center; font-size: 13px; color: var(--muted-foreground); }
 .vote-error { text-align: center; color: var(--destructive); margin: 8px 0 16px; font-size: 14px; }
 .vote-error button { margin-top: 10px; }
+/* Native, same-document transitions: keep the photo's movement a little longer
+   than the surrounding details. Only Discover/profile navigation opts in. */
+::view-transition-group(*) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(.2,.75,.25,1);
+}
+::view-transition-group(root) {
+  animation-duration: 180ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation-duration: 0s !important; }
+}
 @keyframes photo-enter { from { opacity: 0.4; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
 @media(min-width: 768px) { .mobile-nav { display: none; } }
 @media(max-width: 1199px) { .main-content { padding-left: 30px; padding-right: 30px; } .discover-layout { grid-template-columns: 1fr 420px 1fr; gap: 26px; } .discover-note h2 { font-size: 32px; } }
@@ -489,10 +514,62 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
 }
 .notification-group[open] > summary::after { transform: rotate(225deg); }
+
+/* Use one rotating chevron for native disclosures without changing their
+   open/closed behaviour, labels, or keyboard interaction. Notifications keep
+   their existing right-aligned marker; other disclosures retain a leading one. */
+details:not(.notification-group) > summary { list-style: none; cursor: pointer; }
+details:not(.notification-group) > summary::-webkit-details-marker { display: none; }
+details:not(.notification-group) > summary::before {
+  content: "";
+  display: inline-block;
+  width: .45rem;
+  height: .45rem;
+  margin-inline-end: .55rem;
+  vertical-align: .12em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+details:not(.notification-group)[open] > summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: no-preference) {
+  details:not(.notification-group) > summary::before,
+  .notification-group > summary::after { transition: transform 180ms ease-out; }
+
+  /* Keep native disclosure semantics. Interpolate the actual content height,
+     rather than guessing a max-height or measuring it in JavaScript. */
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    details:not(.legal-menu) { interpolate-size: allow-keywords; }
+    details:not(.legal-menu)::details-content {
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: block-size 220ms ease-out, opacity 180ms ease-out, content-visibility 220ms allow-discrete;
+    }
+    details:not(.legal-menu)[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+
+  /* Older browsers still get a soft reveal. Their native close remains
+     immediate. The absolute-positioned Info menu fades without being clipped. */
+  @supports not ((interpolate-size: allow-keywords) and selector(details::details-content)) {
+    details:not(.legal-menu)[open] > :not(summary) {
+      animation: ob-disclosure-reveal 180ms ease-out both;
+    }
+  }
+  .legal-menu[open] > nav { animation: ob-disclosure-reveal 180ms ease-out both; }
+}
+
+@keyframes ob-disclosure-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .notification-panel { display: grid; gap: .65rem; min-width: 0; padding: .2rem 0 1rem; }
 .notification-choice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; padding: .55rem 0; font-size: .875rem; cursor: pointer; }
 .notification-choice small { display: block; font-size: .8rem; }
-.notification-choice input { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
 
 .date-invite,.dating-room { max-width: 54rem; margin: 0 auto 1.5rem; }
 .date-invite { display: grid; justify-items: start; gap: .65rem; padding: 1.25rem; border: 1px solid var(--primary); border-radius: 1rem; background: var(--card); }
@@ -507,6 +584,71 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 .date-card h2 { font-size:clamp(1rem,2.5vw,1.3rem); font-weight:700; overflow-wrap:anywhere; }
 .date-card p { color:var(--muted-foreground); font-size:.85rem; overflow-wrap:anywhere; }
 .date-card button { width:100%; min-height:44px; }
+/* Confirm only a saved date; transforms preserve the two-column subgrid. */
+.date-photo { position:relative; display:block; }
+.date-card[data-date-result="chosen"] {
+  position:relative;
+  z-index:1;
+  border-color:var(--primary);
+  box-shadow:0 0 0 2px var(--primary);
+  animation:date-chosen 240ms cubic-bezier(.2,.75,.25,1) both;
+}
+.date-card[data-date-result="passed"] {
+  animation:date-passed 240ms ease-out both;
+}
+.date-winner-heart {
+  position:absolute;
+  top:50%;
+  left:50%;
+  display:grid;
+  place-items:center;
+  width:clamp(2.8rem,12vw,4rem);
+  aspect-ratio:1;
+  border-radius:50%;
+  background:var(--card);
+  border:2px solid var(--primary);
+  pointer-events:none;
+  animation:date-heart-pop 240ms ease-out both;
+}
+.date-winner-heart .liquid-heart {
+  width:55%;
+  height:55%;
+  margin:0;
+}
+.date-winner-heart .liquid-heart, .date-winner-heart .liquid-heart-fill {
+  animation-duration:240ms;
+}
+.date-saved-heart {
+  display:inline-block;
+  width:1.1rem;
+  height:1.1rem;
+  color:var(--primary);
+  vertical-align:-.24rem;
+  margin-inline-end:.35rem;
+}
+.date-pair-entering { animation:date-next 140ms ease-out both; }
+@keyframes date-chosen {
+  from { transform:scale(1); }
+  70%,to { transform:scale(1.035); }
+}
+@keyframes date-passed {
+  from { transform:scale(1); opacity:1; }
+  to { transform:scale(.96); opacity:.55; }
+}
+@keyframes date-heart-pop {
+  from { opacity:0; transform:translate(-50%,-50%) scale(.65); }
+  70% { opacity:1; transform:translate(-50%,-50%) scale(1.08); }
+  to { opacity:1; transform:translate(-50%,-50%) scale(1); }
+}
+@keyframes date-next {
+  from { opacity:.65; transform:translateY(4px); }
+  to { opacity:1; transform:none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .date-card[data-date-result],.date-winner-heart,.date-pair-entering { animation:none; }
+  .date-winner-heart { transform:translate(-50%,-50%); }
+}
+
 @media(max-width:767px) { .mobile-nav .nav-link[href="/speed-dating"] span { white-space:normal; text-align:center; line-height:1; } }
 
 
@@ -543,4 +685,472 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   background: #fff9fc;
   color: #30243a;
   border-color: #ff608e;
+}
+
+/* Shared Love feedback: use the existing Lucide heart and brand primary colour. */
+.liquid-heart {
+  position: relative;
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-inline-end: .35rem;
+  vertical-align: -.3rem;
+  color: var(--primary);
+  pointer-events: none;
+  animation: liquid-heart-settle 380ms ease-out both;
+}
+.liquid-heart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.liquid-heart-fill { animation: liquid-heart-fill 380ms ease-out both; }
+@keyframes liquid-heart-fill {
+  0% { clip-path: polygon(0 108%, 25% 103%, 50% 108%, 75% 113%, 100% 108%, 100% 115%, 0 115%); }
+  45% { clip-path: polygon(0 55%, 25% 48%, 50% 55%, 75% 62%, 100% 55%, 100% 115%, 0 115%); }
+  80% { clip-path: polygon(0 -2%, 25% 4%, 50% -2%, 75% -8%, 100% -2%, 100% 115%, 0 115%); }
+  100% { clip-path: polygon(0 -8%, 25% -8%, 50% -8%, 75% -8%, 100% -8%, 100% 115%, 0 115%); }
+}
+@keyframes liquid-heart-settle {
+  0%, 55%, 100% { transform: scale(1); }
+  80% { transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-heart, .liquid-heart-fill { animation: none; }
+}
+
+
+/* Immediate acknowledgement on voting controls only, distinct from saved-vote feedback. */
+.vote-action {
+  transition-property: transform, color, background-color, border-color, box-shadow;
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
+.vote-action svg { transition:transform 100ms ease-out; }
+.vote-action:not(:disabled):active { transform:scale(.96); }
+.vote-action:not(:disabled):active svg { transform:scale(.88); }
+.vote-action[data-vote-pending="true"] {
+  opacity:1;
+  animation:vote-input-acknowledged 160ms ease-out both;
+}
+.vote-action[data-vote-pending="true"] svg {
+  animation:vote-icon-acknowledged 160ms ease-out both;
+}
+@keyframes vote-input-acknowledged {
+  from { transform:scale(.96); }
+  to { transform:none; }
+}
+@keyframes vote-icon-acknowledged {
+  from { transform:scale(.88); }
+  65% { transform:scale(1.08); }
+  to { transform:none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-action:not(:disabled):active,.vote-action:not(:disabled):active svg { transform:none; }
+  .vote-action[data-vote-pending="true"],.vote-action[data-vote-pending="true"] svg { animation:none; }
+}
+
+/* Only initial loading states use placeholders; cached results and in-flight votes stay visible. */
+.ob-skeleton {
+  background: color-mix(in oklab, var(--primary) 13%, var(--card));
+  animation: ob-skeleton-breathe 1.7s ease-in-out infinite;
+}
+.ob-discover-skeleton-card { z-index: 5; }
+.ob-discover-skeleton-card::after { display: none; }
+.ob-discover-skeleton-card .photo-info .ob-skeleton,
+.ob-discover-skeleton-card .photo-top .ob-skeleton {
+  background: color-mix(in oklab, var(--primary) 26%, var(--card));
+}
+.ob-profile-photo-skeleton { aspect-ratio: var(--ob-profile-aspect, 4 / 5); }
+.ob-date-photo-skeleton { height: clamp(10rem, 47vw, 25rem); }
+/* Numeric animation is a visual overlay; final values stay readable by assistive technology. */
+.ob-score { font-variant-numeric: tabular-nums; }
+.ob-score [data-score-visual] { display: none; }
+.ob-score[data-score-animating] { display: inline-grid; vertical-align: baseline; }
+.ob-score[data-score-animating] > span { grid-area: 1 / 1; }
+.ob-score[data-score-animating] [data-score-final] { opacity: 0; }
+.ob-score[data-score-animating] [data-score-visual] { display: inline; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .ob-score[data-score-animating] [data-score-final] { opacity: 1; }
+  .ob-score[data-score-animating] [data-score-visual] { display: none; }
+}
+/* Keep moving rows readable where their paths cross; remove the layer after the animation. */
+[data-ranking-moving] { position: relative; z-index: 1; background: var(--background); }
+[data-ranking-moving="up"] { z-index: 2; }
+tbody > [data-ranking-moving] { background: var(--card); }
+.ob-content-reveal { animation: ob-content-reveal 160ms ease-out; }
+@keyframes ob-skeleton-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .62; } }
+@keyframes ob-content-reveal { from { opacity: .78; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-skeleton, .ob-content-reveal { animation: none; }
+}
+
+/* Compact touch controls: preserve desktop sizing and never place a voting
+   button over the photograph or behind the fixed navigation. */
+@media (max-width: 767px) {
+  html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .mobile-nav {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    padding: 6px max(4px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+  }
+  .mobile-nav .nav-link {
+    min-height: 56px;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 6px 1px;
+    text-align: center;
+  }
+  .mobile-nav .nav-link svg { flex-shrink: 0; }
+  .mobile-nav .nav-link span {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.1;
+  }
+  .header-inner .brand { min-height: 44px; }
+  .header-inner .public-account-actions > :is(a, button),
+  .header-inner .account-actions > :is(button, .mobile-moderation-link),
+  .header-inner .legal-menu summary {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .header-inner .legal-menu summary {
+    line-height: 32px;
+    text-align: center;
+  }
+  .header-inner .public-account-actions > a[href="/auth"] {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .voting-feed .decision-bar,
+  .profile-vote-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .voting-feed .decision-bar { margin-top: 16px; }
+  .voting-feed .decision-bar > *,
+  .profile-vote-actions > * {
+    width: 100%;
+    min-width: 0;
+    min-height: 54px;
+    padding-inline: 12px;
+  }
+  .date-card button {
+    min-height: 48px;
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  /* Keep real and placeholder tabs aligned when a new ranking is fetched. */
+  div.period-tabs:is([aria-label="Leaderboard"], [aria-label="Leaderboard period"], [aria-label="Bin of the Week view"], [aria-label="Rank Binfluencers by"]),
+  .period-tabs.ob-tab-skeleton {
+    display: grid;
+    grid-template-columns: repeat(var(--ob-tab-columns, 4), minmax(0, 1fr));
+  }
+  .period-tabs[aria-label="Leaderboard"] { --ob-tab-columns: 3; }
+  .period-tabs[aria-label="Bin of the Week view"],
+  .period-tabs[aria-label="Rank Binfluencers by"] { --ob-tab-columns: 2; }
+  div.period-tabs[role="group"] > button,
+  .period-tabs.ob-tab-skeleton > * {
+    min-height: 44px;
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+  }
+  div.period-tabs[role="group"] > button {
+    height: auto;
+    gap: 5px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .bin-share-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .bin-share-actions > button {
+    min-height: 44px;
+    min-width: 0;
+    padding-inline: 8px;
+    white-space: normal;
+    height: auto;
+  }
+  .bin-share-actions > button:last-child { grid-column: 1 / -1; }
+  .upload-zone button,
+  .upload-location-actions button { min-height: 44px; }
+  .upload-location-actions { width: 100%; }
+  .upload-location-actions > button {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+  }
+  .form-actions > :is(button, a) {
+    width: 100%;
+    min-height: 48px;
+  }
+}
+
+/* Shared section navigation: light, separate tracks with one moving selection. */
+.period-tabs:is(.ob-sliding-tabs, .ob-tab-skeleton) {
+  --ob-tab-track: color-mix(in oklch, var(--muted) 75%, var(--background));
+  --ob-tab-inset: 4px;
+  --ob-tab-row-gap: 16px;
+  position: relative;
+  isolation: isolate;
+  padding: var(--ob-tab-inset);
+  gap: var(--ob-tab-inset);
+  border-radius: var(--radius);
+  background: var(--ob-tab-track);
+  width: fit-content;
+  max-width: 100%;
+}
+/* Adjacent selectors use the same visual spacing as separate Account strips. */
+.period-tabs:is(.ob-sliding-tabs, .ob-tab-skeleton):has(+ .period-tabs:is(.ob-sliding-tabs, .ob-tab-skeleton)) {
+  margin-bottom: 8px;
+}
+.period-tabs.ob-sliding-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.period-tabs.ob-sliding-tabs > :is(button, a) {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 36px;
+  height: auto;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  background: transparent;
+  color: var(--foreground);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.15;
+}
+/* The normal selected fill remains available before hydration or measurement. */
+.period-tabs.ob-sliding-tabs:not([data-indicator-ready]) > :is(button[aria-pressed="true"], a[aria-current="page"]) {
+  background: var(--primary);
+}
+.period-tabs.ob-sliding-tabs > :is(button, a):not([aria-pressed="true"], [aria-current="page"]):hover {
+  background: color-mix(in oklch, var(--card) 55%, transparent);
+}
+.period-tabs.ob-sliding-tabs > :is(button, a):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}
+/* Seven Account links need breathing room rather than one large solid panel. */
+.period-tabs.ob-account-tabs {
+  width: 100%;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-areas:
+    "account account account bins bins bins loved loved loved bin-type bin-type bin-type"
+    "passport passport passport passport communications communications communications communications achievements achievements achievements achievements";
+  background: transparent;
+  row-gap: var(--ob-tab-row-gap);
+  column-gap: var(--ob-tab-inset);
+}
+.ob-account-strip {
+  grid-column: 1 / -1;
+  margin: calc(-1 * var(--ob-tab-inset));
+  border-radius: var(--radius);
+  background: var(--ob-tab-track);
+  pointer-events: none;
+}
+.ob-account-strip[data-row="3"] { display: none; }
+.period-tabs.ob-account-tabs > a { padding-block: 4px; }
+.ob-tab-indicator {
+  position: absolute;
+  inset: 0 auto auto 0;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  pointer-events: none;
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1),
+    width 220ms cubic-bezier(.2,.8,.2,1), height 220ms cubic-bezier(.2,.8,.2,1);
+}
+.period-tabs.ob-tab-skeleton > * {
+  width: 6.5rem;
+  height: 36px;
+  flex: none;
+}
+@media (max-width: 767px) {
+  .period-tabs:is(.ob-sliding-tabs, .ob-tab-skeleton) {
+    width: 100%;
+    grid-auto-flow: row;
+    gap: 4px;
+  }
+  .period-tabs.ob-sliding-tabs > :is(button, a),
+  .period-tabs.ob-tab-skeleton > * {
+    min-height: 44px;
+    width: 100%;
+    max-width: none;
+  }
+  /* The four ranking options occupy two independent strips on smaller screens.
+     Absolutely positioned grid backgrounds don't take up any control cells. */
+  .period-tabs.ob-tabs-two-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(44px, auto));
+    row-gap: var(--ob-tab-row-gap);
+    background: transparent;
+  }
+  .period-tabs.ob-tabs-two-rows::before,
+  .period-tabs.ob-tabs-two-rows::after {
+    content: "";
+    position: absolute;
+    grid-column: 1 / -1;
+    inset: calc(-1 * var(--ob-tab-inset));
+    border-radius: var(--radius);
+    background: var(--ob-tab-track);
+    pointer-events: none;
+    z-index: -1;
+  }
+  .period-tabs.ob-tabs-two-rows::before { grid-row: 1 / 2; }
+  .period-tabs.ob-tabs-two-rows::after { grid-row: 2 / 3; }
+  .period-tabs.ob-account-tabs {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-areas:
+      "account account bins bins loved loved"
+      "bin-type bin-type bin-type passport passport passport"
+      "communications communications communications achievements achievements achievements";
+    row-gap: var(--ob-tab-row-gap);
+  }
+  .ob-account-strip[data-row="3"] { display: block; }
+  .period-tabs.ob-sliding-tabs > :is(button, a) {
+    gap: 5px;
+    padding-inline: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-tab-indicator { transition: none; }
+}
+
+/* Confirmed save/share feedback. One ring and a small tick settle; no layout animation. */
+.ob-confirmation-pulse {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-inline-end: .4rem;
+  vertical-align: -.28rem;
+  border-radius: 50%;
+  color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  pointer-events: none;
+}
+.ob-confirmation-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid currentColor;
+  border-radius: inherit;
+  opacity: 0;
+  animation: ob-confirmation-ring 560ms ease-out both;
+}
+.ob-confirmation-pulse svg { animation: ob-confirmation-tick 280ms ease-out both; }
+@keyframes ob-confirmation-ring {
+  from { transform: scale(.75); opacity: .85; }
+  to { transform: scale(1.65); opacity: 0; }
+}
+@keyframes ob-confirmation-tick {
+  0% { transform: scale(.65); opacity: .65; }
+  65% { transform: scale(1.12); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-confirmation-pulse::after, .ob-confirmation-pulse svg { animation: none; }
+}
+
+/* Only the duplicate photo is hidden during its hand-off; never hide the profile page. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ob-linked-phase] [data-linked-profile-photo] { visibility: hidden; }
+}
+
+/* Newly awarded achievement toast: preserve existing Sonner dismissal and action behaviour. */
+[data-sonner-toast][data-styled="true"].ob-achievement-toast {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 16px;
+  border-color: color-mix(in oklab, var(--primary) 40%, var(--border));
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--card-foreground);
+}
+[data-sonner-toast][data-styled="true"].ob-achievement-toast [data-icon] {
+  /* Reserve the whole animated badge and halo, not Sonner's default 16px icon. */
+  grid-column: 1;
+  grid-row: 1;
+  width: 76px;
+  height: 76px;
+  margin: 0;
+  justify-content: center;
+  align-items: center;
+}
+.ob-achievement-reveal {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+}
+.ob-achievement-mark { position: relative; z-index: 1; animation: ob-achievement-pop 600ms cubic-bezier(.2,.75,.25,1) both; }
+.ob-achievement-mark > svg { width: 58px; height: 58px; margin: 0 !important; }
+.ob-achievement-halo {
+  position: absolute;
+  inset: 3px;
+  border: 1.5px solid var(--primary);
+  border-radius: 21px;
+  pointer-events: none;
+  opacity: 0;
+  animation: ob-achievement-ring 640ms 100ms ease-out both;
+}
+.ob-achievement-halo-second { animation-delay: 200ms; }
+[data-sonner-toast][data-styled="true"].ob-achievement-toast [data-content] {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  animation: ob-achievement-copy 390ms 100ms ease-out both;
+}
+[data-sonner-toast][data-styled="true"].ob-achievement-toast [data-title] { color: var(--primary); font-weight: 600; }
+.ob-achievement-copy { display: grid; gap: 3px; color: var(--card-foreground); }
+.ob-achievement-copy strong { font-family: var(--font-display), sans-serif; font-size: 17px; line-height: 1.25; }
+.ob-achievement-copy > span { color: var(--muted-foreground); }
+[data-sonner-toast][data-styled="true"].ob-achievement-toast [data-button] {
+  grid-column: 3;
+  grid-row: 1;
+  min-height: 44px;
+  padding-inline: 12px;
+  margin: 0;
+}
+@media (max-width: 600px) {
+  [data-sonner-toast][data-styled="true"].ob-achievement-toast {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  [data-sonner-toast][data-styled="true"].ob-achievement-toast [data-button] {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+}
+@keyframes ob-achievement-pop {
+  0% { transform: scale(.68); opacity: .3; }
+  55% { transform: scale(1.10); opacity: 1; }
+  80% { transform: scale(.97); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes ob-achievement-ring {
+  from { transform: scale(.8); opacity: .65; }
+  to { transform: scale(1.28); opacity: 0; }
+}
+@keyframes ob-achievement-copy {
+  from { transform: translateY(5px); opacity: .45; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-achievement-mark, .ob-achievement-halo,
+  [data-sonner-toast][data-styled="true"].ob-achievement-toast [data-content] { animation: none; }
 }

@@ -1,20 +1,5 @@
-import {
-  beforeEach,
-  afterEach,
-  describe,
-  expect,
-  it,
-  vi,
-  type Mock,
-} from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  act,
-} from "@testing-library/react";
+import { beforeEach, afterEach, describe, expect, it, vi, type Mock } from "vitest";
+import { render, screen, fireEvent, waitFor, cleanup, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
@@ -95,9 +80,14 @@ afterEach(() => {
 
 describe("admin location controls", () => {
   it("shows a location action only for pending and approved uploads", async () => {
-    mock.bins.mockResolvedValue(["pending", "approved", "hidden", "rejected"].map((status) => ({
-      ...bin, title: status, id: status, moderation_status: status,
-    })));
+    mock.bins.mockResolvedValue(
+      ["pending", "approved", "hidden", "rejected"].map((status) => ({
+        ...bin,
+        title: status,
+        id: status,
+        moderation_status: status,
+      })),
+    );
     open();
     await screen.findByRole("button", { name: "Edit location for pending" });
     expect(screen.getAllByRole("button", { name: /Edit location for/ })).toHaveLength(2);
@@ -137,44 +127,36 @@ describe("moderation deletion feedback", () => {
     expect(mock.action).not.toHaveBeenCalled();
   });
   it("shows a failed deletion as pending, then allows a confirmed successful retry", async () => {
-    mock.action.mockImplementation(
-      async ({ data }: { data: { action: string } }) => {
-        if (data.action === "reject") {
-          mock.listJobs.mockResolvedValue([
-            {
-              bin_id: binId,
-              action: "reject",
-              requested_at: "2026-11-24T09:00:00Z",
-              attempts: 1,
-              last_failure: "storage",
-              lease_until: null,
-            },
-          ]);
-          return { status: "pending", failure: "storage" };
-        }
-        mock.listJobs.mockResolvedValue([]);
-        mock.bins.mockResolvedValue([]);
-        return { status: "deleted" };
-      },
-    );
+    mock.action.mockImplementation(async ({ data }: { data: { action: string } }) => {
+      if (data.action === "reject") {
+        mock.listJobs.mockResolvedValue([
+          {
+            bin_id: binId,
+            action: "reject",
+            requested_at: "2026-11-24T09:00:00Z",
+            attempts: 1,
+            last_failure: "storage",
+            lease_until: null,
+          },
+        ]);
+        return { status: "pending", failure: "storage" };
+      }
+      mock.listJobs.mockResolvedValue([]);
+      mock.bins.mockResolvedValue([]);
+      return { status: "deleted" };
+    });
     open();
     const reject = await screen.findByRole("button", {
-      name: "Reject",
+      name: "Hold to reject",
     });
     await waitFor(() => expect(reject).toBeEnabled());
     fireEvent.click(reject);
     await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "Deletion is not finished",
-      ),
+      expect(screen.getByRole("status")).toHaveTextContent("Deletion is not finished"),
     );
-    expect(screen.getByRole("status")).not.toHaveTextContent(
-      "have been deleted",
-    );
+    expect(screen.getByRole("status")).not.toHaveTextContent("have been deleted");
     fireEvent.click(screen.getByRole("button", { name: /Deletion pending/ }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Retry deletion" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Retry deletion" }));
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(
         "photo and upload record have been deleted",
@@ -188,7 +170,7 @@ describe("moderation deletion feedback", () => {
     (window.confirm as Mock).mockReturnValue(false);
     open();
     const reject = await screen.findByRole("button", {
-      name: "Reject",
+      name: "Hold to reject",
     });
     await waitFor(() => expect(reject).toBeEnabled());
     fireEvent.click(reject);
