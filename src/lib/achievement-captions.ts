@@ -52,6 +52,12 @@ const quips: Record<string, string> = {
   "date-flirt": "A thousand speed dates. Flirting with bins is practically my full-time hobby.",
   "date-rubbish": "My bin won its first date. Irresistible rubbish, apparently.",
   "date-magnet": "One of my bins has won a hundred dates. It’s an absolute bin magnet.",
+  "date-first-sight": "Love at first sight. I knew my type before the bin even blinked.",
+  "date-ghost": "Ten missed connections. Apparently I’m the ghost in this rubbish romance.",
+  "date-last-minute": "I left it until the very last moment. That’s wheelie living on the edge.",
+  "date-no-ghosts": "Twenty speed dates, zero ghostings. Every bin got its chance.",
+  "date-speed-demon":
+    "Twenty dates in under two minutes of decision time. A whirlwind rubbish romance.",
   "date-eligible": "My bin topped the weekly dating board. The most eligible rubbish around.",
 };
 

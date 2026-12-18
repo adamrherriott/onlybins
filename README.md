@@ -26,7 +26,7 @@ It's not a dating app. It's not a recycling directory. It's a dating-inspired so
 | --- | --- |
 | 💕 Discover | Swipe or vote Love or Pass on bins from around the world. |
 | 🌍 World Bin Map | Explore an interactive globe and detailed local maps showing approximate bin locations. |
-| 💘 Speed Dating | Choose between two competing bins, with up to 20 match-ups per day. |
+| 💘 Speed Dating | Choose between two competing bins in ten seconds, with up to 20 match-ups and three second chances per day. Untimed play is available. |
 | 📸 Upload | Submit photographs, descriptions, categories and locations of your favourite bins. |
 | 🏆 Binboard | Discover the most popular bins across weekly, monthly, yearly and all-time leaderboards. |
 | ⭐ Binfluencers | Bin Lover rewards uploads, Discover and Speed Dating engagement and popularity; Love Shared counts votes cast in both modes. Most Loved and Most Bins retain their original scoring. |
@@ -45,6 +45,10 @@ It's not a dating app. It's not a recycling directory. It's a dating-inspired so
 | 📰 Press & media | Learn about OnlyBins and contact hello@onlybins.app for media enquiries. |
 
 Live leaderboards remember the last viewed order on the same device, separately for each account, board, period and sort. Current rows slide into their new positions on a subsequent visit or refresh; new calendar periods start fresh. The public ranking order is stored locally, not sent to the server. Admin rankings remember order only for the tab session. Reduced-motion preferences disable the animation, and past winners remain static. Score counters similarly show changes from last-viewed values, without sending local history to the server. Approved bin profiles show all-time Discover Loves, Passes and Speed Dating wins; only aggregate counts are returned.
+
+Speed Dating starts only when the member presses **Start speed dating**. Both card backgrounds drain in ten seconds after the photos load; backgrounding the app pauses the countdown. On expiry, a member can save the pairing with one of three daily second chances or miss the date. With no chances left, the date is automatically ghosted. Missed pairings use one daily slot without affecting votes, bin exposure or rankings. The new timing badges use foreground decision time; untimed votes still score normally. The existing haptics switch and reduced-motion preferences apply.
+
+The two timed-dating database scripts in `database/engagement/021_timed_speed_dating.sql` and `022_timed_dating_admin.sql` must be applied in order before releasing the new frontend. They are backward-compatible with the previous client. The client measures foreground timing for this non-competitive game; the server enforces tokens, second chances, the daily cap and eligibility.
 
 ## Community and moderation
 

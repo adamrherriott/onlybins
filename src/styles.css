@@ -1154,3 +1154,38 @@ tbody > [data-ranking-moving] { background: var(--card); }
   .ob-achievement-mark, .ob-achievement-halo,
   [data-sonner-toast][data-styled="true"].ob-achievement-toast [data-content] { animation: none; }
 }
+
+/* Timed dates drain the card background, never the photograph itself. */
+.date-chances { display:flex; align-items:center; gap:.5rem; font-size:.85rem; margin:.65rem 0; }
+.date-chance-hearts { display:flex; gap:.25rem; color:var(--primary); }
+.date-start { margin-top:1rem; max-width:100%; }
+.date-start p { max-width:36rem; }
+.date-untimed { display:flex; align-items:center; gap:.55rem; min-height:44px; cursor:pointer; }
+.date-untimed input { accent-color:var(--primary); width:1.15rem; height:1.15rem; }
+.date-timer-heading { display:flex; align-items:center; justify-content:space-between; gap:.6rem; min-height:3.3rem; }
+.date-timer-heading .date-line { margin:0; }
+.date-seconds { display:flex; align-items:center; gap:.3rem; flex-shrink:0; font-weight:700; font-variant-numeric:tabular-nums; }
+.date-seconds svg { color:var(--primary); }
+.date-seconds[data-urgent="true"] svg { animation:date-heartbeat .6s ease-in-out infinite alternate; }
+.date-pair[data-timed="true"] .date-card { position:relative; isolation:isolate; }
+.date-pair[data-timed="true"] .date-card::before {
+  content:""; position:absolute; inset:0; border-radius:inherit; z-index:-1;
+  background:var(--accent); transform:scaleY(var(--date-fill,1)); transform-origin:bottom;
+  pointer-events:none;
+}
+.date-pair[data-timed="true"] .date-card img { background:transparent; }
+.date-pair[data-expired="true"] .date-card::before { transform:scaleY(0); }
+.date-card[data-date-result="ghosted"] { animation:date-ghost 1.25s ease-out both; }
+.date-retry { padding:1rem; margin-top:1rem; border:1px solid var(--border); border-radius:1rem; background:var(--card); }
+.date-retry h2,.date-ghost-message { display:flex; align-items:center; gap:.5rem; font-weight:700; }
+.date-retry p { margin:.5rem 0 1rem; font-size:.9rem; }
+.date-retry-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+.date-retry-actions button { min-height:44px; }
+.date-ghost-message { justify-content:center; margin:1rem 0; color:var(--foreground); }
+.date-error { display:grid; gap:.6rem; margin-top:.8rem; }
+@keyframes date-heartbeat { to { transform:scale(1.2); } }
+@keyframes date-ghost { to { opacity:.24; transform:translateY(4px); } }
+@media(prefers-reduced-motion:reduce) {
+  .date-seconds[data-urgent="true"] svg,.date-card[data-date-result="ghosted"] { animation:none; }
+  .date-card[data-date-result="ghosted"] { opacity:.5; }
+}
