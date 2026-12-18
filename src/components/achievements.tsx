@@ -117,7 +117,20 @@ export function BadgeIcon({ badge }: { badge: Pick<Badge, "symbol" | "goal" | "r
     </svg>
   );
 }
-function AchievementReveal({ badge }: { badge: Badge }) {
+function AchievementReveal({
+  badge,
+  userId,
+  awards,
+}: {
+  badge: Badge;
+  userId: string;
+  awards: Badge[];
+}) {
+  // Start feedback when the toast's badge actually mounts, not while the
+  // toast is still being scheduled. This also works with reduced motion.
+  useEffect(() => {
+    triggerAchievementHaptic(userId, awards);
+  }, [userId, awards]);
   return (
     <span className="ob-achievement-reveal" aria-hidden="true">
       <span className="ob-achievement-halo" />
@@ -274,7 +287,6 @@ export function EngagementActivity() {
       return true;
     });
     if (unannounced.length) {
-      triggerAchievementHaptic(id, unannounced);
       void qc.invalidateQueries({ queryKey: ["badge-rarity", id] });
       const b = unannounced[0]!;
       toast.success(
@@ -284,7 +296,7 @@ export function EngagementActivity() {
         {
           id: "badge-" + id + "-" + b.slug + "-" + b.earned,
           className: "ob-achievement-toast",
-          icon: <AchievementReveal badge={b} />,
+          icon: <AchievementReveal badge={b} userId={id} awards={unannounced} />,
           description: (
             <span className="ob-achievement-copy">
               <strong>{b.name}</strong>

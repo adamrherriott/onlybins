@@ -10,6 +10,11 @@ const patterns = {
 
 type HapticEvent = keyof typeof patterns;
 
+// A new vibration replaces the active pattern. Let an achievement finish
+// before ordinary action feedback can interrupt it; never queue stale pulses.
+let achievementEndsAt = -Infinity;
+const achievementDuration = patterns.achievement.reduce((total, ms) => total + ms, 0);
+
 // Honour the switch even if the browser blocks local storage.
 let temporaryPreference: boolean | undefined;
 
@@ -41,12 +46,17 @@ export function triggerHaptic(event: HapticEvent): boolean {
     !hapticsEnabled() ||
     typeof document === "undefined" ||
     document.visibilityState !== "visible" ||
-    navigator.userActivation?.hasBeenActive === false
+    navigator.userActivation?.hasBeenActive === false ||
+    (event !== "achievement" && Date.now() < achievementEndsAt)
   ) {
     return false;
   }
   try {
-    return navigator.vibrate(patterns[event]);
+    const accepted = navigator.vibrate(patterns[event]);
+    if (accepted && event === "achievement") {
+      achievementEndsAt = Date.now() + achievementDuration;
+    }
+    return accepted;
   } catch {
     // Feedback is optional; it must never interfere with a saved action.
     return false;

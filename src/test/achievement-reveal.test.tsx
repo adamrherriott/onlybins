@@ -146,6 +146,7 @@ describe("achievement ordering and reveal", () => {
     expect(title).toBe("Achievement unlocked!");
     expect(options.className).toBe("ob-achievement-toast");
     expect(options.action.label).toBe("View");
+    expect(mocks.haptic).not.toHaveBeenCalled();
     const preview = render(
       <>
         {options.icon}
@@ -191,7 +192,13 @@ describe("achievement ordering and reveal", () => {
     await waitFor(() => expect(mocks.success).toHaveBeenCalledOnce());
     const [title, options] = mocks.success.mock.calls[0]!;
     expect(title).toBe("2 new achievements!");
-    render(<>{options.description}</>);
+    expect(mocks.haptic).not.toHaveBeenCalled();
+    render(
+      <>
+        {options.icon}
+        {options.description}
+      </>,
+    );
     expect(screen.getByText("Newest")).toBeInTheDocument();
     expect(mocks.haptic).toHaveBeenCalledExactlyOnceWith(mocks.userId, [
       { ...newest, new: true },

@@ -13,7 +13,11 @@ const vibrate = vi.fn<(pattern: number | number[]) => boolean>();
 const vibrationDescriptor = Object.getOwnPropertyDescriptor(navigator, "vibrate");
 const activationDescriptor = Object.getOwnPropertyDescriptor(navigator, "userActivation");
 
+// Keep each test beyond the previous test's vibration/cooldown window.
+let testTime = Date.now();
 beforeEach(() => {
+  testTime += 60_000;
+  vi.spyOn(Date, "now").mockReturnValue(testTime);
   localStorage.clear();
   vibrate.mockReset().mockReturnValue(true);
   Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
@@ -122,6 +126,32 @@ describe("Haptic feedback", () => {
     expect(triggerHaptic("love")).toBe(false);
     vibrate.mockReturnValue(false);
     expect(triggerHaptic("pass")).toBe(false);
+  });
+
+  it("prioritises a new achievement without delaying normal confirmed actions", () => {
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    expect(triggerHaptic("love")).toBe(true);
+    clock.mockReturnValue(now + 10);
+    triggerAchievementHaptic("priority-member", [
+      { slug: "first", earned: new Date(now).toISOString(), new: true },
+    ]);
+    expect(vibrate.mock.calls).toEqual([[60], [[50, 60, 50, 60, 80]]]);
+    clock.mockReturnValue(now + 309);
+    for (const event of ["love", "pass", "date", "upload"] as const) {
+      expect(triggerHaptic(event)).toBe(false);
+    }
+    expect(vibrate).toHaveBeenCalledTimes(2);
+    clock.mockReturnValue(now + 310);
+    expect(triggerHaptic("pass")).toBe(true);
+    expect(vibrate).toHaveBeenLastCalledWith(35);
+  });
+
+  it("does not suppress action feedback if the browser rejects the achievement", () => {
+    vibrate.mockReturnValueOnce(false);
+    expect(triggerHaptic("achievement")).toBe(false);
+    expect(triggerHaptic("love")).toBe(true);
+    expect(vibrate).toHaveBeenLastCalledWith(60);
   });
 
   it("celebrates grouped achievements once and suppresses repeat or rapid successive awards", () => {
