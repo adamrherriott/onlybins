@@ -27,7 +27,7 @@ vi.mock("@tanstack/react-router", () => ({
 import { AppShell } from "@/components/onlybins";
 afterEach(cleanup);
 describe("public legal menu", () => {
-  it("provides public terms, privacy, support and contact links in the signed-out menu", () => {
+  it("provides public policies, email and social links in the signed-out menu", () => {
     render(
       <AppShell>
         <p>Page content</p>
@@ -45,10 +45,25 @@ describe("public legal menu", () => {
       "href",
       "mailto:support@onlybins.app",
     );
-    expect(nav.getByRole("link", { name: "Contact" })).toHaveAttribute(
+    expect(nav.getByRole("link", { name: "Say hello" })).toHaveAttribute(
       "href",
       "mailto:hello@onlybins.app",
     );
+    const linkedin = nav.getByRole("link", { name: "LinkedIn" });
+    expect(linkedin).toHaveAttribute("href", "https://www.linkedin.com/company/onlybins/");
+    expect(linkedin).toHaveAttribute("target", "_blank");
+    expect(linkedin).toHaveAttribute("rel", "noopener noreferrer");
+    const instagram = nav.getByRole("link", { name: "Instagram" });
+    expect(instagram).toHaveAttribute("href", "https://www.instagram.com/onlybins.app");
+    expect(instagram).toHaveAttribute("target", "_blank");
+    expect(instagram).toHaveAttribute("rel", "noopener noreferrer");
+    const footer = within(screen.getByRole("navigation", { name: "Site information" }));
+    for (const name of ["Support", "Say hello", "LinkedIn", "Instagram"]) {
+      expect(footer.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        nav.getByRole("link", { name }).getAttribute("href"),
+      );
+    }
     fireEvent.click(nav.getByRole("link", { name: "Terms of Use" }));
     expect(details).not.toHaveAttribute("open");
   });

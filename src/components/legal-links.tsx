@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Instagram, Linkedin } from "lucide-react";
 
 export function LegalLinks({ label = "Legal information" }: { label?: string }) {
   return (
@@ -8,7 +9,25 @@ export function LegalLinks({ label = "Legal information" }: { label?: string }) 
       <Link to="/terms">Terms of Use</Link>
       <Link to="/privacy">Privacy Notice</Link>
       <a href="mailto:support@onlybins.app">Support</a>
-      <a href="mailto:hello@onlybins.app">Contact</a>
+      <a href="mailto:hello@onlybins.app">Say hello</a>
+      <a
+        href="https://www.linkedin.com/company/onlybins/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap"
+      >
+        <Linkedin size={15} aria-hidden="true" />
+        LinkedIn
+      </a>
+      <a
+        href="https://www.instagram.com/onlybins.app"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap"
+      >
+        <Instagram size={15} aria-hidden="true" />
+        Instagram
+      </a>
     </nav>
   );
 }
