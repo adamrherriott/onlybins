@@ -81,8 +81,18 @@ describe("achievement ordering and reveal", () => {
     expect(earned.getByRole("button", { name: "Share badge" })).toBeInTheDocument();
     expect(earned.getByText("16.7% of Binfluencers have this badge")).toBeInTheDocument();
     const locked = within(screen.getByRole("heading", { name: lockedA.name }).closest("article")!);
-    expect(locked.getByRole("progressbar")).toBeInTheDocument();
-    expect(locked.getByText("0% of Binfluencers have this badge")).toBeInTheDocument();
+    const progress = locked.getByRole("progressbar");
+    const counter = locked.getByText("0 / 1");
+    const rarity = locked.getByText("0% of Binfluencers have this badge");
+    expect(progress.parentElement).toContainElement(counter);
+    expect(counter).toHaveClass("shrink-0", "whitespace-nowrap");
+    expect(progress).toHaveClass("min-w-0");
+    expect(progress.parentElement?.parentElement).toContainElement(rarity);
+    expect(progress.parentElement?.parentElement).toHaveClass("flex-col");
+    expect(progress.parentElement).not.toContainElement(rarity);
+    expect(earned.getByText("16.7% of Binfluencers have this badge").parentElement).toHaveClass(
+      "flex-wrap",
+    );
   });
 
   it("does not show a misleading zero if rarity is unavailable", async () => {

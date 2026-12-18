@@ -194,18 +194,24 @@ export function BadgeCollection({
               <h3 className="font-bold">{b.name}</h3>
               <p className="text-sm">{b.description}</p>
               {!publicView && (
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div
+                  className={
+                    b.earned
+                      ? "mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"
+                      : "mt-1 flex flex-col items-start gap-1"
+                  }
+                >
                   {b.earned ? (
                     <AchievementSharing badge={b} username={username} />
                   ) : (
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="mt-1 flex w-full min-w-0 items-center gap-2">
                       <progress
-                        className="achievement-progress"
+                        className="achievement-progress min-w-0"
                         aria-label={b.name}
                         max={b.goal}
                         value={b.progress}
                       />
-                      <small>
+                      <small className="shrink-0 whitespace-nowrap tabular-nums">
                         {b.progress} / {b.goal}
                       </small>
                     </div>
