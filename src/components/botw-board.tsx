@@ -1,3 +1,4 @@
+import { useRankingMotion } from "@/hooks/use-ranking-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -71,6 +72,13 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
     queryFn: () => engagementRpc<CurrentBoard>("ob_botw_current"),
   });
 
+  const ranking = useRankingMotion(
+    compact ? "admin:botw:current" : "botw:current",
+    query.data?.week ?? "",
+    (compact ? query.data?.rows.slice(0, 5) : query.data?.rows)?.map((bin) => bin.id),
+    query.isSuccess && !query.isFetching,
+    compact,
+  );
   if (query.isPending)
     return <RankingSkeleton label="Finding this week’s favourites…" preamble compact={compact} />;
   if (query.isError)
@@ -99,10 +107,11 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
         </details>
       )}
       {rows.length && compact ? (
-        <ol className="space-y-2">
+        <ol ref={ranking} className="space-y-2">
           {rows.slice(0, 5).map((bin) => (
-            <li key={bin.id}>
-              <BinProfileLink source="botw-compact"
+            <li key={bin.id} data-ranking-id={bin.id}>
+              <BinProfileLink
+                source="botw-compact"
                 to="/bin/$id"
                 params={{ id: bin.id }}
                 className={
@@ -127,10 +136,15 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
           ))}
         </ol>
       ) : rows.length ? (
-        <ol className="binboard-list">
+        <ol ref={ranking} className="binboard-list">
           {rows.map((bin) => (
-            <li key={bin.id}>
-              <BinProfileLink source="botw-current" to="/bin/$id" params={{ id: bin.id }} className="rank-row binboard-row">
+            <li key={bin.id} data-ranking-id={bin.id}>
+              <BinProfileLink
+                source="botw-current"
+                to="/bin/$id"
+                params={{ id: bin.id }}
+                className="rank-row binboard-row"
+              >
                 <span className="rank-number" aria-label={`Rank ${bin.rank}`}>
                   {bin.rank}
                 </span>
@@ -218,7 +232,8 @@ export function BotwHistory() {
                   return (
                     <li key={bin.id ?? i}>
                       {bin.id ? (
-                        <BinProfileLink source={`botw-history-${week.week}`}
+                        <BinProfileLink
+                          source={`botw-history-${week.week}`}
                           to="/bin/$id"
                           params={{ id: bin.id }}
                           className="rank-row binboard-row"

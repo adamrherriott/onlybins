@@ -757,6 +757,10 @@ details:not(.notification-group)[open] > summary::before { transform: rotate(45d
 }
 .ob-profile-photo-skeleton { aspect-ratio: var(--ob-profile-aspect, 4 / 5); }
 .ob-date-photo-skeleton { height: clamp(10rem, 47vw, 25rem); }
+/* Keep moving rows readable where their paths cross; remove the layer after the animation. */
+[data-ranking-moving] { position: relative; z-index: 1; background: var(--background); }
+[data-ranking-moving="up"] { z-index: 2; }
+tbody > [data-ranking-moving] { background: var(--card); }
 .ob-content-reveal { animation: ob-content-reveal 160ms ease-out; }
 @keyframes ob-skeleton-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .62; } }
 @keyframes ob-content-reveal { from { opacity: .78; } to { opacity: 1; } }

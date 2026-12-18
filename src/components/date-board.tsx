@@ -1,3 +1,4 @@
+import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -11,6 +12,12 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
     queryKey: ["date-board", period],
     queryFn: () => engagementRpc<DateRank[]>("ob_date_board", { p_period: period }),
   });
+  const ranking = useRankingMotion(
+    "dating:" + period,
+    rankingWindow(period, new Date(q.dataUpdatedAt || Date.now())),
+    q.data?.map((bin) => bin.id),
+    q.isSuccess && !q.isFetching,
+  );
   return (
     <section aria-label="Speed Dating rankings">
       <details className="mb-4">
@@ -32,10 +39,15 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
           </button>
         </p>
       ) : q.data.length ? (
-        <ol className="binboard-list ob-content-reveal">
+        <ol ref={ranking} className="binboard-list ob-content-reveal">
           {q.data.map((b) => (
-            <li key={b.id}>
-              <BinProfileLink source="date-board" to="/bin/$id" params={{ id: b.id }} className="rank-row binboard-row">
+            <li key={b.id} data-ranking-id={b.id}>
+              <BinProfileLink
+                source="date-board"
+                to="/bin/$id"
+                params={{ id: b.id }}
+                className="rank-row binboard-row"
+              >
                 <span
                   className="rank-number"
                   aria-label={b.appearances < 3 ? "Provisional" : "Rank " + b.place}

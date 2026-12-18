@@ -1,10 +1,11 @@
+import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ResponsiveContainer, LineChart, Line, Tooltip, Legend, XAxis, YAxis } from "recharts";
 import { engagementRpc } from "@/lib/engagement";
-import { binboardPeriods } from "@/lib/binboard";
+import { binboardPeriods, type BinboardPeriod } from "@/lib/binboard";
 import { type DateRank, successRate } from "@/lib/date-ranks";
 import { Button } from "./ui/button";
 
@@ -56,9 +57,10 @@ function Member({ name }: { name: string | null }) {
   );
 }
 export function DateAdmin() {
-  const [period, setPeriod] = useState("all"),
+  const [period, setPeriod] = useState<BinboardPeriod>("all"),
     [search, setSearch] = useState(""),
     [page, setPage] = useState(0);
+  const [resultsOpen, setResultsOpen] = useState(false);
   const client = useQueryClient();
   const q = useQuery({
     queryKey: ["date-admin", period, search, page],
@@ -74,6 +76,13 @@ export function DateAdmin() {
     onSuccess: () => client.invalidateQueries({ queryKey: ["date-admin"] }),
   });
   const d = q.data;
+  const ranking = useRankingMotion<HTMLTableSectionElement>(
+    "admin:dating:" + period,
+    rankingWindow(period, new Date(q.dataUpdatedAt || Date.now())),
+    d?.bins.map((bin) => bin.id),
+    resultsOpen && !search && q.isSuccess && !q.isFetching,
+    true,
+  );
   return (
     <section className="space-y-4 rounded-2xl border bg-card p-4">
       <h2>Speed Dating</h2>
@@ -83,7 +92,7 @@ export function DateAdmin() {
           <select
             value={period}
             onChange={(e) => {
-              setPeriod(e.target.value);
+              setPeriod(e.target.value as BinboardPeriod);
               setPage(0);
             }}
           >
@@ -148,7 +157,7 @@ export function DateAdmin() {
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <details>
+          <details onToggle={(event) => setResultsOpen(event.currentTarget.open)}>
             <summary>Bin results and exposure</summary>
             <div className="overflow-x-auto">
               <table>
@@ -159,9 +168,9 @@ export function DateAdmin() {
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody ref={ranking}>
                   {d.bins.map((b) => (
-                    <tr key={b.id}>
+                    <tr key={b.id} data-ranking-id={b.id}>
                       <td>
                         <BinLink id={b.id} title={b.title} />
                       </td>

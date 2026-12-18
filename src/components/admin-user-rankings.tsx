@@ -1,3 +1,4 @@
+import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { adminDetailsQuery } from "@/lib/admin-details";
 import { previousBinfluencerWeek, binfluencersWindow } from "@/lib/binfluencers";
 import { useQuery } from "@tanstack/react-query";
@@ -48,6 +49,14 @@ export function AdminUserRankings({
       lover: row.score,
     }[sort],
   }));
+
+  const ranking = useRankingMotion<HTMLTableSectionElement>(
+    "admin:users:" + (full ? "all:" : "top:") + sort + ":" + period,
+    rankingWindow(period, new Date(query.dataUpdatedAt || Date.now())),
+    result?.map((row) => row.username),
+    query.isSuccess && !query.isFetching,
+    true,
+  );
 
   return (
     <section className="min-w-0 rounded-2xl border bg-card p-4 sm:p-5">
@@ -107,9 +116,13 @@ export function AdminUserRankings({
                   <th className="text-right">{adminRankingLabels[sort]}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={ranking}>
                 {result.map((row) => (
-                  <tr key={row.username} className="border-b last:border-0">
+                  <tr
+                    key={row.username}
+                    data-ranking-id={row.username}
+                    className="border-b last:border-0"
+                  >
                     <td className="py-2 tabular-nums">{row.rank || "—"}</td>
                     <td className="break-all">@{row.username}</td>
                     <td className="text-right tabular-nums">{number.format(row.total)}</td>

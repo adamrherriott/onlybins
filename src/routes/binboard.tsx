@@ -1,3 +1,4 @@
+import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -149,6 +150,12 @@ function DiscoverBoard({ period }: { period: BinboardPeriod }) {
     ...binboardQueryOptions(period),
     ...(initial ? { initialData: initial.bins, initialDataUpdatedAt: initial.updatedAt ?? 0 } : {}),
   });
+  const ranking = useRankingMotion(
+    "discover:" + period,
+    rankingWindow(period, new Date(query.dataUpdatedAt || Date.now())),
+    query.data?.map((bin) => bin.id),
+    query.isSuccess && !query.isFetching,
+  );
   if (query.isPending) return <RankingSkeleton />;
   if (!query.data)
     return <ErrorState message={friendlyError(query.error)} onRetry={() => void query.refetch()} />;
@@ -156,9 +163,9 @@ function DiscoverBoard({ period }: { period: BinboardPeriod }) {
   return (
     <>
       {bins.length ? (
-        <ol className="binboard-list ob-content-reveal" aria-label="Most-loved bins">
+        <ol ref={ranking} className="binboard-list ob-content-reveal" aria-label="Most-loved bins">
           {bins.map((b) => (
-            <li key={b.id}>
+            <li key={b.id} data-ranking-id={b.id}>
               <BinProfileLink
                 source="discover-board"
                 to="/bin/$id"
