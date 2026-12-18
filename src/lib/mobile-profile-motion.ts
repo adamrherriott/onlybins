@@ -86,6 +86,13 @@ export function installMobileProfileMotion(router: Pick<AnyRouter, "subscribe">)
     animations.push(animation);
   }
 
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", (event) => {
+    if (event.matches) {
+      pending = undefined;
+      cancel();
+    }
+  });
+
   router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
     cancel();
     pending = undefined;

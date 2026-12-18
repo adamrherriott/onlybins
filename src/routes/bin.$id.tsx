@@ -2,7 +2,13 @@ import { BinProfileScores } from "@/components/bin-profile-scores";
 import BinProfileMap from "@/components/bin-profile-map";
 import { BinHonours } from "@/components/battles";
 import { AccountAgreementGate } from "@/components/account-agreement";
-import { createFileRoute, Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useNavigate,
+  useRouter,
+  useRouterState,
+} from "@tanstack/react-router";
 import {
   useMutation,
   useQuery,
@@ -19,14 +25,11 @@ import { BinProfileSkeleton } from "@/components/page-skeletons";
 import { ErrorState, StatusPill } from "@/components/onlybins";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { getBin } from "@/lib/bins-api";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
 import { getPublicBin } from "@/lib/public-bin.functions";
-import {
-  publicBinUrl,
-  publicBinPhotoUrl,
-  isShareableBin,
-} from "@/lib/bin-sharing";
+import { publicBinUrl, publicBinPhotoUrl, isShareableBin } from "@/lib/bin-sharing";
 import { BinSharing } from "@/components/bin-sharing";
 import { LiquidHeart } from "@/components/liquid-heart";
 import { submitVote } from "@/lib/voting.functions";
@@ -41,13 +44,9 @@ import {
 } from "@/lib/bin-profile-transition";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { SITE_URL } from '@/lib/seo';
+import { SITE_URL } from "@/lib/seo";
 import type { z } from "zod";
-import {
-  moderationBinTab,
-  useModerationAction,
-  useModerationJobs,
-} from "@/hooks/use-moderation";
+import { moderationBinTab, useModerationAction, useModerationJobs } from "@/hooks/use-moderation";
 
 type BinSearch = { moderation?: z.infer<typeof moderationBinTab> | undefined; from?: "map" };
 
@@ -62,23 +61,38 @@ export const Route = createFileRoute("/bin/$id")({
     moderation: moderationBinTab.safeParse(search["moderation"]).data,
     ...(search["from"] === "map" ? { from: "map" } : {}),
   }),
-  loader: ({ params, context }) =>
-    context.queryClient.fetchQuery(publicBinQuery(params.id)),
+  loader: ({ params, context }) => context.queryClient.fetchQuery(publicBinQuery(params.id)),
   head: ({ loaderData: bin, params }) => {
     if (!isShareableBin(bin) || !bin)
-      return pageHead('Bin unavailable', 'This bin is not currently publicly available on OnlyBins.', { noindex: true });
-    const location = [bin.city, bin.country].filter(Boolean).join(', ');
-    const description = `${categoryLabel(bin.category)}${location ? ` in ${location}` : ''}. ${bin.caption || 'View this bin photo, share it with friends and vote Love or Pass on OnlyBins.'}`.replace(/\s+/g, ' ').slice(0, 160);
-    const imageAlt = `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ''}`;
-    return pageHead(`${bin.title}${location ? ` – ${location}` : ''}`, description, {
+      return pageHead(
+        "Bin unavailable",
+        "This bin is not currently publicly available on OnlyBins.",
+        { noindex: true },
+      );
+    const location = [bin.city, bin.country].filter(Boolean).join(", ");
+    const description =
+      `${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}. ${bin.caption || "View this bin photo, share it with friends and vote Love or Pass on OnlyBins."}`
+        .replace(/\s+/g, " ")
+        .slice(0, 160);
+    const imageAlt = `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}`;
+    return pageHead(`${bin.title}${location ? ` – ${location}` : ""}`, description, {
       path: `/bin/${encodeURIComponent(bin.id)}`,
       image: { url: publicBinPhotoUrl(bin.id), alt: imageAlt },
       jsonLd: {
-        '@context': 'https://schema.org', '@type': 'WebPage', '@id': `${publicBinUrl(bin.id)}#page`,
-        url: publicBinUrl(bin.id), name: bin.title, description, inLanguage: 'en-GB',
-        isPartOf: { '@id': `${SITE_URL}/#website` },
-        mainEntity: { '@type': 'ImageObject', name: bin.title, contentUrl: publicBinPhotoUrl(bin.id),
-          caption: bin.caption || imageAlt, ...(location ? { contentLocation: { '@type': 'Place', name: location } } : {}),
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": `${publicBinUrl(bin.id)}#page`,
+        url: publicBinUrl(bin.id),
+        name: bin.title,
+        description,
+        inLanguage: "en-GB",
+        isPartOf: { "@id": `${SITE_URL}/#website` },
+        mainEntity: {
+          "@type": "ImageObject",
+          name: bin.title,
+          contentUrl: publicBinPhotoUrl(bin.id),
+          caption: bin.caption || imageAlt,
+          ...(location ? { contentLocation: { "@type": "Place", name: location } } : {}),
         },
       },
     });
@@ -90,7 +104,8 @@ export const Route = createFileRoute("/bin/$id")({
 function BinProfilePending() {
   const { id } = Route.useParams();
   const entry = useRouterState({
-    select: (state) => matchingDiscoverProfile(state.location.state.onlybinsDiscoverProfile, id) ??
+    select: (state) =>
+      matchingDiscoverProfile(state.location.state.onlybinsDiscoverProfile, id) ??
       linkedOriginForRenderedBin(id, state.location),
   });
   return <BinProfileSkeleton width={entry?.width} height={entry?.height} />;
@@ -106,13 +121,22 @@ function BinDetail() {
   });
   const router = useRouter();
   const linkedBack = linkedEntry && router.history.canGoBack();
-  const backLabel = linkedEntry?.origin === "/map" ? "Back to map" :
-    linkedEntry?.origin === "/binboard" ? "Back to Binboard" :
-    linkedEntry?.origin === "/my-onlybins" ? "Back to My OnlyBins" :
-    linkedEntry?.origin === "/speed-dating" ? "Back to Speed Dating" :
-    linkedEntry?.origin === "/admin" ? "Back to Admin" :
-    linkedEntry?.origin === "/" ? "Back to Discover" : "Back to bins";
+  const backLabel =
+    linkedEntry?.origin === "/map"
+      ? "Back to map"
+      : linkedEntry?.origin === "/binboard"
+        ? "Back to Binboard"
+        : linkedEntry?.origin === "/my-onlybins"
+          ? "Back to My OnlyBins"
+          : linkedEntry?.origin === "/speed-dating"
+            ? "Back to Speed Dating"
+            : linkedEntry?.origin === "/admin"
+              ? "Back to Admin"
+              : linkedEntry?.origin === "/"
+                ? "Back to Discover"
+                : "Back to bins";
   const { user, ready, isAdmin } = useAuth();
+  const isMobile = useIsMobile();
   const { moderation, from } = Route.useSearch();
   const moderationTab = user && isAdmin ? moderation : undefined;
   const publicQuery = useSuspenseQuery(publicBinQuery(id));
@@ -130,20 +154,18 @@ function BinDetail() {
     const { error } = await supabase
       .from("reports")
       .insert({ bin_id: id, reporter_id: user.id, reason: reason.trim() });
-    setMsg(
-      error ? friendlyError(error) : "Thanks — a moderator will take a look.",
-    );
+    setMsg(error ? friendlyError(error) : "Thanks — a moderator will take a look.");
     if (!error) setReason("");
   }
   if (!publicQuery.data && (!ready || (user && q.isPending)))
-    return <BinProfileSkeleton width={discoverEntry?.width ?? linkedEntry?.width} height={discoverEntry?.height ?? linkedEntry?.height} />;
-  if (!publicQuery.data && user && q.isError)
     return (
-      <ErrorState
-        message={friendlyError(q.error)}
-        onRetry={() => void q.refetch()}
+      <BinProfileSkeleton
+        width={discoverEntry?.width ?? linkedEntry?.width}
+        height={discoverEntry?.height ?? linkedEntry?.height}
       />
     );
+  if (!publicQuery.data && user && q.isError)
+    return <ErrorState message={friendlyError(q.error)} onRetry={() => void q.refetch()} />;
   const publicBin = publicQuery.data;
   const bin = publicBin
     ? {
@@ -177,29 +199,29 @@ function BinDetail() {
           <ArrowLeft /> {backLabel}
         </Button>
       ) : (
-      <Button variant="ghost" asChild className="mb-5">
-        {moderationTab ? (
-          <Link to="/moderation" search={{ tab: moderationTab }}>
-            <ArrowLeft /> Back to moderation
-          </Link>
-        ) : from === "map" ? (
-          <Link to="/map" search={{ bin: id }}>
-            <ArrowLeft /> Back to map
-          </Link>
-        ) : (
-          <Link to="/" viewTransition={!!discoverEntry && !!publicBin && canAnimateBinProfile()}>
-            <ArrowLeft /> Back to Discover
-          </Link>
-        )}
-      </Button>
+        <Button variant="ghost" asChild className="mb-5">
+          {moderationTab ? (
+            <Link to="/moderation" search={{ tab: moderationTab }}>
+              <ArrowLeft /> Back to moderation
+            </Link>
+          ) : from === "map" ? (
+            <Link to="/map" search={{ bin: id }}>
+              <ArrowLeft /> Back to map
+            </Link>
+          ) : (
+            <Link to="/" viewTransition={!!discoverEntry && !!publicBin && canAnimateBinProfile()}>
+              <ArrowLeft /> Back to Discover
+            </Link>
+          )}
+        </Button>
       )}
-            <div className="grid md:grid-cols-2 gap-8 items-start">
+      <div className="grid md:grid-cols-2 gap-8 items-start">
         <div className="min-w-0">
           {bin.imageUrl && (
             <div className="relative" data-linked-photo-host={linkedEntry ? "" : undefined}>
               <img
                 src={bin.imageUrl}
-                alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(', ')}`}
+                alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(", ")}`}
                 className="w-full rounded-2xl"
                 data-bin-transition-photo={publicBin && discoverEntry ? id : undefined}
                 data-linked-profile-photo={linkedEntry ? id : undefined}
@@ -213,8 +235,8 @@ function BinDetail() {
             </div>
           )}
           <div className="hidden md:block">
-  {publicBin && <BinProfileMap id={id} />}
-</div>
+            {publicBin && !isMobile && <BinProfileMap id={id} />}
+          </div>
         </div>
         <div
           className="min-w-0"
@@ -224,39 +246,37 @@ function BinDetail() {
           <StatusPill status={bin.moderation_status} />
           <h1 className="text-4xl mt-5 break-words">{bin.title}</h1>
           {publicBin && <BinHonours id={id} />}
-          {publicBin && <BinProfileScores key={id} id={id} scores={publicBin.scores ?? null} revision={publicQuery.dataUpdatedAt} settled={publicQuery.isSuccess && !publicQuery.isFetching} />}
+          {publicBin && (
+            <BinProfileScores
+              key={id}
+              id={id}
+              scores={publicBin.scores ?? null}
+              revision={publicQuery.dataUpdatedAt}
+              settled={publicQuery.isSuccess && !publicQuery.isFetching}
+            />
+          )}
           <p className="flex gap-1 items-center text-sm text-muted-foreground mt-3">
             <MapPin size={15} />
             {[bin.city, bin.country].filter(Boolean).join(", ")}
           </p>
           <p className="text-sm mt-5">{categoryLabel(bin.category)}</p>
           <p className="mt-5 leading-relaxed break-words">{bin.caption}</p>
-        {bin.username && (
-  <p className="text-sm text-muted-foreground mt-5">
-    Submitted by @{bin.username}
-  </p>
-)}
+          {bin.username && (
+            <p className="text-sm text-muted-foreground mt-5">Submitted by @{bin.username}</p>
+          )}
 
-<div className="md:hidden">
-  {publicBin && <BinProfileMap id={id} />}
-</div>
+          <div className="md:hidden">{publicBin && isMobile && <BinProfileMap id={id} />}</div>
           {user && isAdmin && bin.moderation_status === "pending" && (
-            <ProfileModeration
-              key={bin.id}
-              binId={bin.id}
-              tab={moderationTab ?? "pending"}
-            />
+            <ProfileModeration key={bin.id} binId={bin.id} tab={moderationTab ?? "pending"} />
           )}
           {bin.moderation_status === "approved" && user && (
             <AccountAgreementGate>
-              <BinVote
-                key={`${bin.id}:${user.id}`}
-                binId={bin.id}
-                userId={user.id}
-              />
+              <BinVote key={`${bin.id}:${user.id}`} binId={bin.id} userId={user.id} />
             </AccountAgreementGate>
           )}
-          {publicBin && isShareableBin(publicBin) && <BinSharing key={publicBin.id} bin={publicBin} />}
+          {publicBin && isShareableBin(publicBin) && (
+            <BinSharing key={publicBin.id} bin={publicBin} />
+          )}
           {user && bin.moderation_status === "approved" && (
             <form onSubmit={report} className="mt-6">
               <label className="field full">
@@ -304,10 +324,7 @@ function ProfileModeration({
   return (
     <section className="mt-6" aria-label="Moderation decision">
       <div className="flex flex-wrap gap-3">
-        <Button
-          disabled={disabled}
-          onClick={() => action.submit({ binId, action: "approve" })}
-        >
+        <Button disabled={disabled} onClick={() => action.submit({ binId, action: "approve" })}>
           Approve
         </Button>
         <HoldToConfirm
@@ -337,11 +354,7 @@ function ProfileModeration({
           <p role="alert" className="text-sm">
             {friendlyError(jobs.error)}
           </p>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void jobs.refetch()}
-          >
+          <Button size="sm" variant="outline" onClick={() => void jobs.refetch()}>
             Try again
           </Button>
         </div>
@@ -374,8 +387,7 @@ function BinVote({ binId, userId }: { binId: string; userId: string }) {
     staleTime: 0,
   });
   const mutation = useMutation({
-    mutationFn: (decision: "love" | "pass") =>
-      saveVote({ data: { binId, decision } }),
+    mutationFn: (decision: "love" | "pass") => saveVote({ data: { binId, decision } }),
     onSuccess: async (result, decision) => {
       if (result.status === "saved") {
         client.setQueryData(queryKey, decision);
@@ -400,14 +412,8 @@ function BinVote({ binId, userId }: { binId: string; userId: string }) {
         </p>
       ) : vote.isError ? (
         <div role="alert">
-          <p className="text-sm">
-            Couldn’t check your vote: {friendlyError(vote.error)}
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => void vote.refetch()}
-            className="mt-2"
-          >
+          <p className="text-sm">Couldn’t check your vote: {friendlyError(vote.error)}</p>
+          <Button variant="outline" onClick={() => void vote.refetch()} className="mt-2">
             Try again
           </Button>
         </div>
@@ -421,9 +427,7 @@ function BinVote({ binId, userId }: { binId: string; userId: string }) {
         </p>
       ) : (
         <>
-          <p className="text-sm font-medium mb-3">
-            What do you think of this bin?
-          </p>
+          <p className="text-sm font-medium mb-3">What do you think of this bin?</p>
           <div className="profile-vote-actions flex flex-wrap gap-3">
             <VoteActionButton
               variant="pass"

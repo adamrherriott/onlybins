@@ -187,6 +187,10 @@ export function installLinkedProfileMotion(router: Pick<AnyRouter, "subscribe">)
     timeout = setTimeout(land, DURATION + 100);
   }
 
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", (event) => {
+    if (event.matches) cancel();
+  });
+
   router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
     cancel();
     if (!enabled()) return;

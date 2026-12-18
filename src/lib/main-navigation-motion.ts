@@ -27,6 +27,10 @@ export function installMainNavigationMotion(router: Pick<AnyRouter, "subscribe">
     animation?.cancel();
     animation = undefined;
   };
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", (event) => {
+    if (event.matches) cancel();
+  });
+
   router.subscribe("onBeforeNavigate", cancel);
   router.subscribe("onRendered", ({ fromLocation, toLocation }) => {
     cancel();

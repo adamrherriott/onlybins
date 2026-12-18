@@ -3,6 +3,7 @@ import { AuthContext } from "@/hooks/use-auth";
 
 const prefix = "onlybins:score-motion:v1:";
 const duration = 550;
+const formatters = new Map<number, Intl.NumberFormat>();
 const subscribe = (listener: () => void) => {
   document.addEventListener("visibilitychange", listener);
   return () => document.removeEventListener("visibilitychange", listener);
@@ -12,11 +13,12 @@ const serverVisible = () => false;
 
 export function formatScore(value: number, digits = 0, suffix = "") {
   const rounded = Number(value.toFixed(digits));
-  return (
-    (Object.is(rounded, -0) ? 0 : rounded).toLocaleString("en-GB", {
-      maximumFractionDigits: digits,
-    }) + suffix
-  );
+  let formatter = formatters.get(digits);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("en-GB", { maximumFractionDigits: digits });
+    formatters.set(digits, formatter);
+  }
+  return formatter.format(Object.is(rounded, -0) ? 0 : rounded) + suffix;
 }
 export function scoreAt(from: number, to: number, fraction: number) {
   const t = Math.max(0, Math.min(1, fraction));

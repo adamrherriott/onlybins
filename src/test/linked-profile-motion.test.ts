@@ -200,6 +200,33 @@ describe("linked bin profile motion", () => {
     expect(document.querySelector("canvas[data-linked-photo-snapshot]")).toBeNull();
   });
 
+  it("cancels a running return animation immediately when reduced motion is enabled", () => {
+    vi.useFakeTimers();
+    let changed: ((event: MediaQueryListEvent) => void) | undefined;
+    vi.spyOn(window, "matchMedia").mockReturnValue({
+      matches: false,
+      addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+        changed = listener;
+      },
+    } as MediaQueryList);
+    const motion = rig();
+    photo(rect(10, 100, 350, 400));
+    motion.fire("onBeforeNavigate", profile, board);
+    const overlay = document.querySelector<HTMLCanvasElement>(
+      "canvas[data-linked-photo-snapshot]",
+    )!;
+    document.body.replaceChildren(overlay);
+    const target = photo(rect(20, 80, 60, 60), "botw-history-2026-11-30");
+    motion.fire("onResolved", profile, board);
+    motion.paint();
+    expect(target.style.visibility).toBe("hidden");
+    changed?.({ matches: true } as MediaQueryListEvent);
+    expect(flight.cancel).toHaveBeenCalled();
+    expect(target.style.visibility).toBe("");
+    expect(overlay.isConnected).toBe(false);
+    expect(document.documentElement).not.toHaveAttribute("data-ob-linked-phase");
+  });
+
   it("respects reduced motion", () => {
     vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
     const motion = rig();

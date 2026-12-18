@@ -295,6 +295,19 @@ function Account() {
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
+      <a
+        href="#main-content"
+        className="ob-skip-link"
+        onClick={(event) => {
+          const main = document.getElementById("main-content");
+          if (main) {
+            event.preventDefault();
+            main.focus();
+          }
+        }}
+      >
+        Skip to main content
+      </a>
       <header className="app-header">
         <div className="header-inner">
           <Link to="/" className="brand" aria-label="OnlyBins home">
@@ -310,7 +323,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Account />
         </div>
       </header>
-      <main className="main-content">
+      <main className="main-content" id="main-content" tabIndex={-1}>
         {import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" && (
           <aside className="legal-draft" aria-label="Test app">
             Test app — accounts and uploads are separate from OnlyBins.

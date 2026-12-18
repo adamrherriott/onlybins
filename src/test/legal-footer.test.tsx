@@ -70,6 +70,17 @@ describe("public legal menu", () => {
 });
 
 describe("compact navigation", () => {
+  it("lets keyboard users skip directly to main content", () => {
+    render(
+      <AppShell>
+        <p>Page content</p>
+      </AppShell>,
+    );
+    const link = screen.getByRole("link", { name: "Skip to main content" });
+    expect(link).toHaveAttribute("href", "#main-content");
+    fireEvent.click(link);
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
   it("keeps the seven routes in order with full accessible names", () => {
     render(
       <AppShell>
