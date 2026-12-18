@@ -78,8 +78,10 @@ describe("achievement ordering and reveal", () => {
     mount(<BadgeCollection username="test" />);
     await screen.findByText("16.7% of Binfluencers have this badge");
     const earned = within(screen.getByRole("heading", { name: "Newest" }).closest("article")!);
-    expect(earned.getByRole("button", { name: "Share badge" })).toBeInTheDocument();
-    expect(earned.getByText("16.7% of Binfluencers have this badge")).toBeInTheDocument();
+    const share = earned.getByRole("button", { name: "Share badge" });
+    const earnedRarity = earned.getByText("16.7% of Binfluencers have this badge");
+    expect(earnedRarity.parentElement).toHaveClass("flex-col");
+    expect(earnedRarity.nextElementSibling).toBe(share);
     const locked = within(screen.getByRole("heading", { name: lockedA.name }).closest("article")!);
     const progress = locked.getByRole("progressbar");
     const counter = locked.getByText("0 / 1");
@@ -90,9 +92,7 @@ describe("achievement ordering and reveal", () => {
     expect(progress.parentElement?.parentElement).toContainElement(rarity);
     expect(progress.parentElement?.parentElement).toHaveClass("flex-col");
     expect(progress.parentElement).not.toContainElement(rarity);
-    expect(earned.getByText("16.7% of Binfluencers have this badge").parentElement).toHaveClass(
-      "flex-wrap",
-    );
+    expect(progress.parentElement?.nextElementSibling).toBe(rarity);
   });
 
   it("does not show a misleading zero if rarity is unavailable", async () => {

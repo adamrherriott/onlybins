@@ -194,16 +194,8 @@ export function BadgeCollection({
               <h3 className="font-bold">{b.name}</h3>
               <p className="text-sm">{b.description}</p>
               {!publicView && (
-                <div
-                  className={
-                    b.earned
-                      ? "mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"
-                      : "mt-1 flex flex-col items-start gap-1"
-                  }
-                >
-                  {b.earned ? (
-                    <AchievementSharing badge={b} username={username} />
-                  ) : (
+                <div className="mt-1 flex flex-col items-start gap-1">
+                  {!b.earned && (
                     <div className="mt-1 flex w-full min-w-0 items-center gap-2">
                       <progress
                         className="achievement-progress min-w-0"
@@ -224,6 +216,7 @@ export function BadgeCollection({
                       {badgeRarityLabel(rarity.data?.[b.slug])}
                     </span>
                   )}
+                  {b.earned && <AchievementSharing badge={b} username={username} />}
                 </div>
               )}
             </div>
