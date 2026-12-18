@@ -1,3 +1,5 @@
+import { AnimatedScore } from "@/components/animated-score";
+import { useScoreGroup } from "@/hooks/use-score-motion";
 import { useCallback, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -38,12 +40,13 @@ export function MyBinType({ userId, username }: { userId: string; username: stri
     staleTime: 0,
     gcTime: 0,
   });
+  const scores = useScoreGroup<HTMLElement>("my:bin-type", query.dataUpdatedAt, query.isSuccess && !query.isFetching, true);
   if (query.isPending) return <Loading label="Finding your bin type…" />;
   if (query.isError) return <ErrorState message="Couldn’t work out your bin type. Please try again." onRetry={() => void query.refetch()} />;
   const data = query.data;
   const result = analyseBinType(data);
   return (
-    <section aria-labelledby="my-bin-type-heading" className="space-y-5">
+    <section ref={scores} aria-labelledby="my-bin-type-heading" className="space-y-5">
       <h2 id="my-bin-type-heading" className="text-2xl">My Bin Type</h2>
       {!result.unlocked ? (
         <div className="space-y-4 rounded-2xl border bg-accent p-5 text-center">
@@ -51,7 +54,7 @@ export function MyBinType({ userId, username }: { userId: string; username: stri
           <h3 className="text-xl">Still playing hard to get?</h3>
           <p>We need a little more rubbish romance to work out your type. Cast {result.remaining} more Discover {result.remaining === 1 ? "vote" : "votes"} (Love or Pass) to unlock your bin personality.</p>
           <progress className="achievement-progress w-full" value={data.discoverTotal} max={UNLOCK_VOTES} aria-label="Votes towards unlocking your bin type" />
-          <p className="text-sm font-medium">{data.discoverTotal} / {UNLOCK_VOTES} votes</p>
+          <p className="text-sm font-medium"><AnimatedScore id="discover-total" value={data.discoverTotal} /> / {UNLOCK_VOTES} votes</p>
           <Button asChild><Link to="/">Find my next bin crush</Link></Button>
         </div>
       ) : (
@@ -59,15 +62,15 @@ export function MyBinType({ userId, username }: { userId: string; username: stri
           <PersonalityCard type={result.key} username={username} />
           <p className="rounded-xl bg-accent p-3 text-sm">Tastes change, and so does your bin type. Every new Love, Pass and Speed Dating choice can help us get to know you better. Your result updates as you keep voting and dating.</p>
           <div className="grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-xl border bg-card p-3"><strong className="block text-xl">{data.discoverTotal}</strong><span className="text-sm">Discover votes</span></div>
-            <div className="rounded-xl border bg-card p-3"><strong className="block text-xl">{data.dateTotal}</strong><span className="text-sm">Cross-category dates counted</span></div>
+            <div className="rounded-xl border bg-card p-3"><strong className="block text-xl"><AnimatedScore id="discover-total" value={data.discoverTotal} /></strong><span className="text-sm">Discover votes</span></div>
+            <div className="rounded-xl border bg-card p-3"><strong className="block text-xl"><AnimatedScore id="date-total" value={data.dateTotal} /></strong><span className="text-sm">Cross-category dates counted</span></div>
           </div>
           <h3 className="text-xl">Your bin attraction profile</h3>
           {result.scores.map((s) => (
             <div key={s.key} className="space-y-1">
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span>{s.label}</span>
-                <strong>{s.sample >= CATEGORY_MIN && s.score !== null ? Math.round(100 * s.score) + "%" : "Not enough votes yet"}</strong>
+                <strong>{s.sample >= CATEGORY_MIN && s.score !== null ? <AnimatedScore id={s.key + ":attraction"} value={Math.round(100 * s.score)} suffix="%" /> : "Not enough votes yet"}</strong>
               </div>
               <progress className="achievement-progress w-full" value={s.sample >= CATEGORY_MIN ? (s.score ?? 0) * 100 : 0} max={100} aria-label={s.label + " attraction score"} />
               <p className="text-xs text-muted-foreground">{s.loves + s.passes} Discover votes · {s.wins + s.losses} informative dates</p>

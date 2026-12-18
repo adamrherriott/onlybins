@@ -44,7 +44,7 @@ It's not a dating app. It's not a recycling directory. It's a dating-inspired so
 | 🎉 Easter eggs | Discover hidden surprises and seasonal messages. |
 | 📰 Press & media | Learn about OnlyBins and contact hello@onlybins.app for media enquiries. |
 
-Live leaderboards remember the last viewed order on the same device, separately for each account, board, period and sort. Current rows slide into their new positions on a subsequent visit or refresh; new calendar periods start fresh. The public ranking order is stored locally, not sent to the server. Admin rankings remember order only for the tab session. Reduced-motion preferences disable the animation, and past winners remain static.
+Live leaderboards remember the last viewed order on the same device, separately for each account, board, period and sort. Current rows slide into their new positions on a subsequent visit or refresh; new calendar periods start fresh. The public ranking order is stored locally, not sent to the server. Admin rankings remember order only for the tab session. Reduced-motion preferences disable the animation, and past winners remain static. Score counters similarly show changes from last-viewed values, without sending local history to the server. Approved bin profiles show all-time Discover Loves, Passes and Speed Dating wins; only aggregate counts are returned.
 
 ## Community and moderation
 

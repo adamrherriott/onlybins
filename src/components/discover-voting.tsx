@@ -118,6 +118,9 @@ export function DiscoverVoting({ userId }: { userId: string }) {
       );
       void client.invalidateQueries({ queryKey });
       void client.invalidateQueries({ queryKey: ["binboard"] });
+      void client.invalidateQueries({ queryKey: ["binfluencers"] });
+      void client.invalidateQueries({ queryKey: ["botw-current"] });
+      void client.invalidateQueries({ queryKey: ["public-bin", bin?.id] });
       void client.invalidateQueries({ queryKey: ["my-bin-type", userId] });
       void client.invalidateQueries({ queryKey: ["love-book", userId] });
     },

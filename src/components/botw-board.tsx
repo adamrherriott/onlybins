@@ -1,3 +1,4 @@
+import { AnimatedScore } from "@/components/animated-score";
 import { useRankingMotion } from "@/hooks/use-ranking-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { Link } from "@tanstack/react-router";
@@ -78,6 +79,7 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
     (compact ? query.data?.rows.slice(0, 5) : query.data?.rows)?.map((bin) => bin.id),
     query.isSuccess && !query.isFetching,
     compact,
+    query.dataUpdatedAt,
   );
   if (query.isPending)
     return <RankingSkeleton label="Finding this week’s favourites…" preamble compact={compact} />;
@@ -125,10 +127,12 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
                 </span>
                 <span className="text-right text-sm">
                   <strong>
-                    {bin.score} {bin.score === 1 ? "point" : "points"}
+                    <AnimatedScore id="points" value={bin.score} />{" "}
+                    {bin.score === 1 ? "point" : "points"}
                   </strong>
                   <span className="block text-muted-foreground">
-                    {bin.loves} loves · {bin.wins} wins
+                    <AnimatedScore id="loves" value={bin.loves} /> loves ·{" "}
+                    <AnimatedScore id="wins" value={bin.wins} /> wins
                   </span>
                 </span>
               </BinProfileLink>
@@ -152,13 +156,17 @@ export function BotwCurrent({ compact = false }: { compact?: boolean }) {
                 <div className="min-w-0">
                   <BinName bin={bin} />
                   <p>
-                    {bin.loves} {bin.loves === 1 ? "Love" : "Loves"} · {bin.wins}{" "}
+                    <AnimatedScore id="loves" value={bin.loves} />{" "}
+                    {bin.loves === 1 ? "Love" : "Loves"} ·{" "}
+                    <AnimatedScore id="wins" value={bin.wins} />{" "}
                     {bin.wins === 1 ? "date won" : "dates won"}
                   </p>
                 </div>
                 <span className="binboard-loves">
                   <Trophy size={16} className="text-primary" />
-                  <strong>{bin.score.toLocaleString("en-GB")}</strong>
+                  <strong>
+                    <AnimatedScore id="points" value={bin.score} />
+                  </strong>
                   <span>{bin.score === 1 ? "Point" : "Points"}</span>
                 </span>
               </BinProfileLink>

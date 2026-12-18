@@ -1,3 +1,4 @@
+import { AnimatedScore } from "@/components/animated-score";
 import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { adminDetailsQuery } from "@/lib/admin-details";
 import { previousBinfluencerWeek, binfluencersWindow } from "@/lib/binfluencers";
@@ -56,6 +57,7 @@ export function AdminUserRankings({
     result?.map((row) => row.username),
     query.isSuccess && !query.isFetching,
     true,
+    query.dataUpdatedAt,
   );
 
   return (
@@ -125,7 +127,13 @@ export function AdminUserRankings({
                   >
                     <td className="py-2 tabular-nums">{row.rank || "—"}</td>
                     <td className="break-all">@{row.username}</td>
-                    <td className="text-right tabular-nums">{number.format(row.total)}</td>
+                    <td className="text-right tabular-nums">
+                      <AnimatedScore
+                        id="total"
+                        value={row.total}
+                        digits={sort === "lover" ? 1 : 0}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>

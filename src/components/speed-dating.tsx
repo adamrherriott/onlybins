@@ -236,6 +236,11 @@ function DatingRoom({ userId }: { userId: string }) {
           : "Your dates have changed. Here’s where you are now.",
       );
       void qc.invalidateQueries({ queryKey: ["date-board"] });
+      if (data.accepted) {
+        void qc.invalidateQueries({ queryKey: ["botw-current"] });
+        void qc.invalidateQueries({ queryKey: ["binfluencers"] });
+        void qc.invalidateQueries({ queryKey: ["public-bin"], refetchType: "none" });
+      }
       void qc.invalidateQueries({ queryKey: ["my-badges", userId] });
       void qc.invalidateQueries({ queryKey: ["my-bin-type", userId] });
     },

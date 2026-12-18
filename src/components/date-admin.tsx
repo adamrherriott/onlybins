@@ -1,3 +1,5 @@
+import { AnimatedScore } from "@/components/animated-score";
+import { useScoreGroup } from "@/hooks/use-score-motion";
 import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { useState } from "react";
@@ -6,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ResponsiveContainer, LineChart, Line, Tooltip, Legend, XAxis, YAxis } from "recharts";
 import { engagementRpc } from "@/lib/engagement";
 import { binboardPeriods, type BinboardPeriod } from "@/lib/binboard";
-import { type DateRank, successRate } from "@/lib/date-ranks";
+import { type DateRank } from "@/lib/date-ranks";
 import { Button } from "./ui/button";
 
 type DateHistory = {
@@ -82,6 +84,14 @@ export function DateAdmin() {
     d?.bins.map((bin) => bin.id),
     resultsOpen && !search && q.isSuccess && !q.isFetching,
     true,
+    q.dataUpdatedAt,
+  );
+  const metricsRef = useScoreGroup<HTMLDListElement>(
+    "admin:dating:metrics:" + period,
+    q.dataUpdatedAt,
+    q.isSuccess && !q.isFetching,
+    true,
+    rankingWindow(period, new Date(q.dataUpdatedAt || Date.now())),
   );
   return (
     <section className="space-y-4 rounded-2xl border bg-card p-4">
@@ -122,7 +132,7 @@ export function DateAdmin() {
         <p role="status">{q.isError ? "Couldn’t load Speed Dating results." : "Loading dates…"}</p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <dl ref={metricsRef} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
               ["Votes / completed match-ups", d.votes],
               ["Participating members", d.users],
@@ -132,7 +142,9 @@ export function DateAdmin() {
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className="text-sm">{k}</dt>
-                <dd className="text-xl font-bold">{v}</dd>
+                <dd className="text-xl font-bold">
+                  {typeof v === "number" ? <AnimatedScore id={String(k)} value={v} /> : v}
+                </dd>
               </div>
             ))}
           </dl>
@@ -174,10 +186,26 @@ export function DateAdmin() {
                       <td>
                         <BinLink id={b.id} title={b.title} />
                       </td>
-                      <td>{b.wins}</td>
-                      <td>{b.appearances - b.wins}</td>
-                      <td>{b.appearances}</td>
-                      <td>{successRate(b.wins, b.appearances)}</td>
+                      <td>
+                        <AnimatedScore id="wins" value={b.wins} />
+                      </td>
+                      <td>
+                        <AnimatedScore id="losses" value={b.appearances - b.wins} />
+                      </td>
+                      <td>
+                        <AnimatedScore id="appearances" value={b.appearances} />
+                      </td>
+                      <td>
+                        {b.appearances ? (
+                          <AnimatedScore
+                            id="success"
+                            value={Math.round((b.wins * 100) / b.appearances)}
+                            suffix="%"
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -1,3 +1,4 @@
+import { BinProfileScores } from "@/components/bin-profile-scores";
 import BinProfileMap from "@/components/bin-profile-map";
 import { BinHonours } from "@/components/battles";
 import { AccountAgreementGate } from "@/components/account-agreement";
@@ -223,6 +224,7 @@ function BinDetail() {
           <StatusPill status={bin.moderation_status} />
           <h1 className="text-4xl mt-5 break-words">{bin.title}</h1>
           {publicBin && <BinHonours id={id} />}
+          {publicBin && <BinProfileScores key={id} id={id} scores={publicBin.scores ?? null} revision={publicQuery.dataUpdatedAt} settled={publicQuery.isSuccess && !publicQuery.isFetching} />}
           <p className="flex gap-1 items-center text-sm text-muted-foreground mt-3">
             <MapPin size={15} />
             {[bin.city, bin.country].filter(Boolean).join(", ")}
@@ -382,6 +384,8 @@ function BinVote({ binId, userId }: { binId: string; userId: string }) {
       // Returning to Discover must not briefly re-show a bin already voted on.
       await removeVotedBinFromDiscoverCache(client, userId, binId);
       void client.invalidateQueries({ queryKey: ["binboard"] });
+      void client.invalidateQueries({ queryKey: ["botw-current"] });
+      void client.invalidateQueries({ queryKey: ["public-bin", binId] });
       void client.invalidateQueries({ queryKey: ["binfluencers"] });
       void client.invalidateQueries({ queryKey: ["my-bin-type", userId] });
       void client.invalidateQueries({ queryKey: ["love-book", userId] });

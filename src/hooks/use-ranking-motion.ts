@@ -1,4 +1,5 @@
 import { useContext, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useScoreMotion } from "@/hooks/use-score-motion";
 import { AuthContext } from "@/hooks/use-auth";
 import { binfluencersWindow } from "@/lib/binfluencers";
 import type { BinboardPeriod } from "@/lib/binboard";
@@ -81,6 +82,7 @@ export function useRankingMotion<T extends HTMLElement = HTMLOListElement>(
   ids: readonly string[] | undefined,
   settled: boolean,
   privateView = false,
+  revision = 0,
 ) {
   const auth = useContext(AuthContext);
   const owner = auth?.user?.id ?? "guest";
@@ -170,5 +172,6 @@ export function useRankingMotion<T extends HTMLElement = HTMLOListElement>(
     };
   }, [board, windowKey, signature, settled, owner, ready, pageVisible, privateView]);
 
+  useScoreMotion(list, board, windowKey, revision, settled, privateView);
   return list;
 }

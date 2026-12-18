@@ -1,3 +1,4 @@
+import { AnimatedScore } from "@/components/animated-score";
 import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { Link } from "@tanstack/react-router";
@@ -17,6 +18,8 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
     rankingWindow(period, new Date(q.dataUpdatedAt || Date.now())),
     q.data?.map((bin) => bin.id),
     q.isSuccess && !q.isFetching,
+    false,
+    q.dataUpdatedAt,
   );
   return (
     <section aria-label="Speed Dating rankings">
@@ -63,13 +66,22 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
                 <div className="min-w-0">
                   <h2>{b.title}</h2>
                   <p>
-                    {b.wins} won · {b.appearances}{" "}
+                    <AnimatedScore id="wins" value={b.wins} /> won ·{" "}
+                    <AnimatedScore id="appearances" value={b.appearances} />{" "}
                     {b.appearances === 1 ? "appearance" : "appearances"}
                   </p>
                   {b.appearances < 3 && <small>Still mingling · provisional</small>}
                 </div>
                 <strong aria-label={successRate(b.wins, b.appearances) + " success rate"}>
-                  {successRate(b.wins, b.appearances)}
+                  {b.appearances ? (
+                    <AnimatedScore
+                      id="success"
+                      value={Math.round((100 * b.wins) / b.appearances)}
+                      suffix="%"
+                    />
+                  ) : (
+                    "—"
+                  )}
                 </strong>
               </BinProfileLink>
             </li>

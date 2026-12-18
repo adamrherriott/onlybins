@@ -1,3 +1,5 @@
+import { AnimatedScore } from "@/components/animated-score";
+import { useScoreGroup } from "@/hooks/use-score-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { useCallback, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -14,10 +16,11 @@ export function BinPassport({ username, own = false }: { username: string; own?:
   if(q.isPending) return <Loading label="Stamping the passport…" />;
   if(q.isError) return <ErrorState message="Couldn’t load the bin passport." onRetry={()=>void q.refetch()} />;
   if(!q.data) return null;
-  return <PassportContents key={username} passport={q.data} own={own} />;
+  return <PassportContents key={username} passport={q.data} own={own} revision={q.dataUpdatedAt} settled={q.isSuccess && !q.isFetching} />;
 }
-function PassportContents({passport,own}:{passport:Passport;own:boolean}) {
+function PassportContents({passport,own,revision,settled}:{passport:Passport;own:boolean;revision:number;settled:boolean}) {
   const [selected,setSelected]=useState<string|null>(null);
+  const scores=useScoreGroup<HTMLElement>("passport:"+passport.username, revision, settled, own);
   const summary=passportSummary(passport);
   const title=passportTitle(passport.stamps.length);
   const description=summary.countries+" / "+summary.total+" checklist countries · "+summary.continents+" / 6 populated continents · "+passport.totalBins+" approved bins";
@@ -26,7 +29,7 @@ function PassportContents({passport,own}:{passport:Passport;own:boolean}) {
     return generatePassportCard(passport);
   },[passport]);
   const selectedStamp=passport.stamps.find(s=>s.code===selected);
-  return <section className="space-y-5" aria-label="Bin Passport">
+  return <section ref={scores} className="space-y-5" aria-label="Bin Passport">
     <div className="space-y-2 rounded-2xl border bg-[#30243a] p-6 text-center text-white">
       <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" className="mx-auto h-20 w-20" aria-hidden="true">
         <rect x="2" y="2" width="60" height="60" rx="16" fill="#ffe6ef"/>
@@ -38,7 +41,7 @@ function PassportContents({passport,own}:{passport:Passport;own:boolean}) {
       <h3 className="text-xl text-white">{title}</h3>
     </div>
     <div className="grid grid-cols-3 gap-2 text-center">
-      {[{n:passport.stamps.length,l:"Stamps"},{n:summary.cities,l:"Towns & cities"},{n:passport.totalBins,l:"Approved bins"}].map(s=><div key={s.l} className="rounded-xl border bg-card p-2"><strong className="block text-2xl">{s.n}</strong><span className="text-xs">{s.l}</span></div>)}
+      {[{n:passport.stamps.length,l:"Stamps"},{n:summary.cities,l:"Towns & cities"},{n:passport.totalBins,l:"Approved bins"}].map(s=><div key={s.l} className="rounded-xl border bg-card p-2"><strong className="block text-2xl"><AnimatedScore id={s.l} value={s.n} /></strong><span className="text-xs">{s.l}</span></div>)}
     </div>
     {!passport.stamps.length && <div className="empty-state"><Stamp size={36} className="text-primary"/><h3>Passport looking a little lonely?</h3><p>{own?"Send us your first bin pic. An approved upload earns your first stamp.":"No recognised country stamps yet."}</p>{own&&<Button asChild><Link to="/upload">Put a bin on the map</Link></Button>}</div>}
     {!!passport.stamps.length && <>
@@ -51,7 +54,7 @@ function PassportContents({passport,own}:{passport:Passport;own:boolean}) {
     {!!passport.unrecognised&&<p className="text-sm text-muted-foreground">{passport.unrecognised} approved {passport.unrecognised===1?"bin has":"bins have"} a country we couldn’t match to the passport. {own?"Check the location in My Bins.":""}</p>}
     <div className="space-y-3 rounded-xl border bg-card p-4">
       <h3 className="text-xl">World domination</h3>
-      <p className="text-sm">{summary.countries} / {summary.total} checklist countries · {summary.continents} / 6 populated continents</p>
+      <p className="text-sm"><AnimatedScore id="countries" value={summary.countries} /> / {summary.total} checklist countries · <AnimatedScore id="continents" value={summary.continents} /> / 6 populated continents</p>
       <progress className="achievement-progress passport-progress" value={summary.countries} max={summary.total} aria-label="World checklist progress"/>
       {summary.progress.map(p=><details key={p.key} className="space-y-1 border-t pt-2"><summary className="cursor-pointer text-sm font-medium">{p.label} — {p.count}/{p.total}{p.count===p.total?" · Complete!":p.visited?" · Bin there!":""}<progress className="achievement-progress passport-progress mt-2 mb-1" value={p.count} max={p.total} aria-label={p.label+" country checklist"}/></summary>{p.missing.length>0&&<p className="text-xs text-muted-foreground">Still to spot: {p.missing.map(c=>c.name).join(", ")}</p>}</details>)}
       <p className="text-sm">Antarctica bonus: {summary.antarctica?"Stamped!":"Not yet stamped"}</p>

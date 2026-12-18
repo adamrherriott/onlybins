@@ -1,3 +1,4 @@
+import { AnimatedScore } from "@/components/animated-score";
 import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
@@ -155,6 +156,8 @@ function DiscoverBoard({ period }: { period: BinboardPeriod }) {
     rankingWindow(period, new Date(query.dataUpdatedAt || Date.now())),
     query.data?.map((bin) => bin.id),
     query.isSuccess && !query.isFetching,
+    false,
+    query.dataUpdatedAt,
   );
   if (query.isPending) return <RankingSkeleton />;
   if (!query.data)
@@ -191,7 +194,9 @@ function DiscoverBoard({ period }: { period: BinboardPeriod }) {
                 </div>
                 <span className="binboard-loves">
                   <Heart size={16} className="text-primary" />
-                  <strong>{b.loveCount.toLocaleString()}</strong>
+                  <strong>
+                    <AnimatedScore id="loves" value={b.loveCount} />
+                  </strong>
                   <span>{b.loveCount === 1 ? "Love" : "Loves"}</span>
                 </span>
               </BinProfileLink>

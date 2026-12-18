@@ -1,3 +1,5 @@
+import { AnimatedScore } from "@/components/animated-score";
+import { useScoreGroup } from "@/hooks/use-score-motion";
 import { EngagementAdmin } from "@/components/engagement-admin";
 import {
   AdminAttention,
@@ -154,7 +156,9 @@ function Admin() {
       {view === "approvals" && (
         <AdminApprovals
           tab={status}
-          setTab={(next) => void navigate({ resetScroll: false, search: { view: "approvals", status: next } })}
+          setTab={(next) =>
+            void navigate({ resetScroll: false, search: { view: "approvals", status: next } })
+          }
         />
       )}
       {view === "push" && (
@@ -196,6 +200,12 @@ function OverviewPanel({
     },
   });
 
+  const scores = useScoreGroup<HTMLDListElement>(
+    "admin:overview",
+    query.dataUpdatedAt,
+    query.isSuccess && !query.isFetching,
+    true,
+  );
   if (query.isPending) return <Loading label="Loading admin statistics…" />;
   if (query.isError && (query.error as { code?: string }).code === "42501") {
     return <ErrorState message="This area is for OnlyBins administrators only." />;
@@ -231,7 +241,7 @@ function OverviewPanel({
   return (
     <div className="space-y-4">
       <AdminAttention userId={userId} />
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl ref={scores} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { label: "Registered accounts", value: stats.registered },
           { label: "Active in the last 7 days", value: last?.weekly ?? 0 },
@@ -240,7 +250,9 @@ function OverviewPanel({
         ].map(({ label, value }) => (
           <div className="rounded-2xl border bg-card p-4" key={label}>
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-2xl font-bold tabular-nums">{number.format(value)}</dd>
+            <dd className="text-2xl font-bold tabular-nums">
+              <AnimatedScore id={label} value={value} />
+            </dd>
           </div>
         ))}
       </dl>

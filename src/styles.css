@@ -757,6 +757,17 @@ details:not(.notification-group)[open] > summary::before { transform: rotate(45d
 }
 .ob-profile-photo-skeleton { aspect-ratio: var(--ob-profile-aspect, 4 / 5); }
 .ob-date-photo-skeleton { height: clamp(10rem, 47vw, 25rem); }
+/* Numeric animation is a visual overlay; final values stay readable by assistive technology. */
+.ob-score { font-variant-numeric: tabular-nums; }
+.ob-score [data-score-visual] { display: none; }
+.ob-score[data-score-animating] { display: inline-grid; vertical-align: baseline; }
+.ob-score[data-score-animating] > span { grid-area: 1 / 1; }
+.ob-score[data-score-animating] [data-score-final] { opacity: 0; }
+.ob-score[data-score-animating] [data-score-visual] { display: inline; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .ob-score[data-score-animating] [data-score-final] { opacity: 1; }
+  .ob-score[data-score-animating] [data-score-visual] { display: none; }
+}
 /* Keep moving rows readable where their paths cross; remove the layer after the animation. */
 [data-ranking-moving] { position: relative; z-index: 1; background: var(--background); }
 [data-ranking-moving="up"] { z-index: 2; }

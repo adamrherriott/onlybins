@@ -1,3 +1,4 @@
+import { AnimatedScore } from "@/components/animated-score";
 import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -107,6 +108,8 @@ function Binfluencers() {
     rankingWindow(period, new Date(query.dataUpdatedAt || Date.now())),
     people?.map((person) => person.username),
     query.isSuccess && !query.isFetching,
+    false,
+    query.dataUpdatedAt,
   );
   return (
     <>
@@ -194,17 +197,23 @@ function Binfluencers() {
                 <>
                   <span className="binfluencer-stat">
                     <Heart size={15} aria-hidden="true" />
-                    <strong>{person.votedLoveCount.toLocaleString()}</strong>
+                    <strong>
+                      <AnimatedScore id="loved" value={person.votedLoveCount} />
+                    </strong>
                     <span>Loved</span>
                   </span>
                   <span className="binfluencer-stat">
                     <HeartHandshake size={15} aria-hidden="true" />
-                    <strong>{person.votedPassCount.toLocaleString()}</strong>
+                    <strong>
+                      <AnimatedScore id="passed" value={person.votedPassCount} />
+                    </strong>
                     <span>Passed</span>
                   </span>
                   <span className="binfluencer-stat">
                     <HeartHandshake size={15} aria-hidden="true" />
-                    <strong>{person.dateCount.toLocaleString()}</strong>
+                    <strong>
+                      <AnimatedScore id="dates" value={person.dateCount} />
+                    </strong>
                     <span>Dates</span>
                   </span>
                 </>
@@ -212,23 +221,26 @@ function Binfluencers() {
                 <>
                   <span className="binfluencer-stat">
                     <Trash2 size={15} aria-hidden="true" />
-                    <strong>{person.binCount.toLocaleString()}</strong>
+                    <strong>
+                      <AnimatedScore id="bins" value={person.binCount} />
+                    </strong>
                     <span>Bins</span>
                   </span>
                   <span className="binfluencer-stat">
                     <HeartHandshake size={15} aria-hidden="true" />
                     <strong>
-                      {(
-                        person.votedLoveCount +
-                        person.votedPassCount +
-                        person.dateCount
-                      ).toLocaleString()}
+                      <AnimatedScore
+                        id="votes"
+                        value={person.votedLoveCount + person.votedPassCount + person.dateCount}
+                      />
                     </strong>
                     <span>Voted</span>
                   </span>
                   <span className="binfluencer-stat">
                     <Trophy size={15} aria-hidden="true" />
-                    <strong>{person.score.toLocaleString()}</strong>
+                    <strong>
+                      <AnimatedScore id="points" value={person.score} digits={1} />
+                    </strong>
                     <span>Points</span>
                   </span>
                 </>
@@ -236,12 +248,16 @@ function Binfluencers() {
                 <>
                   <span className="binfluencer-stat">
                     <Trash2 size={15} aria-hidden="true" />
-                    <strong>{person.binCount.toLocaleString()}</strong>
+                    <strong>
+                      <AnimatedScore id="bins" value={person.binCount} />
+                    </strong>
                     <span>{person.binCount === 1 ? "Bin" : "Bins"}</span>
                   </span>
                   <span className="binfluencer-stat">
                     <Heart size={15} aria-hidden="true" />
-                    <strong>{person.loveCount.toLocaleString()}</strong>
+                    <strong>
+                      <AnimatedScore id="loves" value={person.loveCount} />
+                    </strong>
                     <span>{person.loveCount === 1 ? "Love" : "Loves"}</span>
                   </span>
                 </>
