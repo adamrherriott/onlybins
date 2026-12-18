@@ -22,6 +22,9 @@ begin
  s:=public.ob_date_game();
  if (s->>'chances')::int<>3 or (s->>'used')::int<>0 then raise exception 'Initial allowance: %',s;end if;
  first_pair:=array[(s->'sides'->0->>'id')::uuid,(s->'sides'->1->>'id')::uuid];
+ prev:=s;
+ s:=public.ob_date_game((s->>'token')::uuid,first_pair[1],'pick',5000);
+ if s->>'accepted'<>'false' or s->>'token'<>prev->>'token' then raise exception 'Five-second timeout bound';end if;
  for i in 1..3 loop
   prev:=s;
   s:=public.ob_date_game((s->>'token')::uuid,null,'expire');
@@ -42,7 +45,7 @@ begin
  if (select count(*) from ob_engagement.dates)<>old_votes or (select coalesce(sum(appearances),0) from ob_engagement.date_exposure)<>old_exposure then raise exception 'Ghost affected rankings';end if;
  for i in 2..20 loop
   winner:=(s->'sides'->0->>'id')::uuid;
-  s:=public.ob_date_game((s->>'token')::uuid,winner,'pick',case when i=2 then 1000 else 8000 end);
+  s:=public.ob_date_game((s->>'token')::uuid,winner,'pick',case when i=2 then 1000 else 4000 end);
   if s->>'outcome'<>'picked' or (s->>'used')::int<>i then raise exception 'Pick %: %',i,s;end if;
  end loop;
  if s->>'state'<>'full' or (select count(*) from ob_engagement.dates where voter=who)<>19 then raise exception 'Daily cap or vote accounting';end if;

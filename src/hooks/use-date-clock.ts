@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DATE_DURATION_MS } from "@/lib/date-phrases";
+import { DATE_DURATION_MS, DATE_WARNING_SECONDS } from "@/lib/date-phrases";
 
 function savedElapsed(key: string, token: string) {
   try {
@@ -27,7 +27,7 @@ export function useDateClock(
   const pairRef = useRef<HTMLDivElement>(null);
   const expireRef = useRef(onExpire);
   const warnRef = useRef(onWarning);
-  const warned = useRef(initial >= 7000);
+  const warned = useRef(initial >= DATE_DURATION_MS - DATE_WARNING_SECONDS * 1000);
   useEffect(() => {
     expireRef.current = onExpire;
     warnRef.current = onWarning;
@@ -40,7 +40,7 @@ export function useDateClock(
       const next = Math.ceil(left / 1000);
       pairRef.current?.style.setProperty(
         "--date-fill",
-        String(media.matches ? next / 10 : left / DATE_DURATION_MS),
+        String(media.matches ? next / (DATE_DURATION_MS / 1000) : left / DATE_DURATION_MS),
       );
       setSeconds(next);
       return next;
@@ -72,7 +72,7 @@ export function useDateClock(
           expireRef.current();
           return;
         }
-        if (!warned.current && seconds <= 3) {
+        if (!warned.current && seconds <= DATE_WARNING_SECONDS) {
           warned.current = true;
           warnRef.current();
         }

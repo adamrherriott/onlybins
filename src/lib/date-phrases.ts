@@ -91,8 +91,9 @@ export const datePhrases = {
 } as const;
 
 export type DatePhraseStage = keyof typeof datePhrases;
-export const DATE_DURATION_MS = 10_000;
-export const QUICK_DATE_MS = 2_000;
+export const DATE_DURATION_MS = 5_000;
+export const QUICK_DATE_MS = 1_000;
+export const DATE_WARNING_SECONDS = 2;
 // Random starting offset + sequential selection prevents repeated phrases in
 // adjacent dates, including a retried pairing.
 export function datePhrase(stage: DatePhraseStage, offset: number, sequence: number) {

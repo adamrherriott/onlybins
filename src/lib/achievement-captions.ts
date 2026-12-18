@@ -57,7 +57,7 @@ const quips: Record<string, string> = {
   "date-last-minute": "I left it until the very last moment. That’s wheelie living on the edge.",
   "date-no-ghosts": "Twenty speed dates, zero ghostings. Every bin got its chance.",
   "date-speed-demon":
-    "Twenty dates in under two minutes of decision time. A whirlwind rubbish romance.",
+    "Twenty dates in under one minute of decision time. A whirlwind rubbish romance.",
   "date-eligible": "My bin topped the weekly dating board. The most eligible rubbish around.",
 };
 

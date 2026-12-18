@@ -292,7 +292,7 @@ describe("Speed Dating", () => {
   it("starts only after explicit start and both photographs load, then offers a second chance", async () => {
     localStorage.setItem(
       "onlybins:date-clock:test-member",
-      JSON.stringify({ token: "offer-1", elapsed: 9950 }),
+      JSON.stringify({ token: "offer-1", elapsed: 4950 }),
     );
     const expired = { ...initial, expired: true, accepted: true, outcome: "expired" };
     const retried = {
@@ -324,11 +324,12 @@ describe("Speed Dating", () => {
       p_elapsed_ms: null,
     });
     expect(screen.queryByText("Time’s up!")).toBeNull();
+    expect(screen.getByLabelText("5 seconds remaining")).toBeVisible();
   });
   it("automatically ghosts a date with no second chances and advances without a vote", async () => {
     localStorage.setItem(
       "onlybins:date-clock:test-member",
-      JSON.stringify({ token: "offer-1", elapsed: 9950 }),
+      JSON.stringify({ token: "offer-1", elapsed: 4950 }),
     );
     fixture.rpc.mockResolvedValueOnce({ ...initial, chances: 0 }).mockResolvedValueOnce({
       ...initial,

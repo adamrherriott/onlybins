@@ -13,7 +13,12 @@ import { AccountAgreementGate } from "./account-agreement";
 import { LiquidHeart } from "./liquid-heart";
 import { VoteActionButton } from "./vote-action-button";
 import { DatingSkeleton } from "./page-skeletons";
-import { datePhrase, DATE_DURATION_MS, QUICK_DATE_MS } from "@/lib/date-phrases";
+import {
+  datePhrase,
+  DATE_DURATION_MS,
+  QUICK_DATE_MS,
+  DATE_WARNING_SECONDS,
+} from "@/lib/date-phrases";
 import { useDateClock } from "@/hooks/use-date-clock";
 
 type Side = { id: string; title: string; city: string; country: string };
@@ -358,7 +363,7 @@ function DatingRoom({ userId }: { userId: string }) {
         <div className="date-invite date-start">
           <HeartHandshake className="text-primary" size={36} aria-hidden="true" />
           <h2>{line}</h2>
-          <p>Two bins. Ten seconds. Pick the one you’d take home before time runs out.</p>
+          <p>Two bins. Five seconds. Pick the one you’d take home before time runs out.</p>
           <p>
             Get three second chances each day. Miss a date and it uses one of your {d.limit} daily
             dates, but neither bin gets a vote.
@@ -465,7 +470,7 @@ function ActiveDate({
     () => triggerHaptic("date-warning"),
   );
   const rememberImage = (id: string) => setLoaded((old) => (old.includes(id) ? old : [...old, id]));
-  const stage = seconds <= 3 ? "late" : seconds <= 6 ? "middle" : "early";
+  const stage = seconds <= DATE_WARNING_SECONDS ? "late" : seconds <= 3 ? "middle" : "early";
   const sequence = round.used + 3 - (round.chances ?? 3);
   const ghosted = !!celebration && !celebration.pick;
   const canPick = ready && !busy && !failed && !round.expired && (!timed || seconds > 0);
@@ -490,7 +495,7 @@ function ActiveDate({
         {timed && !round.expired && !ghosted && (
           <span
             className="date-seconds"
-            data-urgent={seconds <= 3 && ready}
+            data-urgent={seconds <= DATE_WARNING_SECONDS && ready}
             aria-label={seconds + " seconds remaining"}
           >
             <Heart size={19} fill="currentColor" aria-hidden="true" /> {seconds}s
