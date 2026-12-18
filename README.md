@@ -165,7 +165,7 @@ bun run test:watch
 bun run format
 ```
 
-Equivalent npm scripts are available in package.json.
+Equivalent npm scripts are available in package.json. To automatically fix source formatting, run `bun run lint --fix`. The Code quality GitHub Actions workflow checks lint and formatting on pull requests and pushes to main without deploying the app.
 
 ## Development workflow
 
