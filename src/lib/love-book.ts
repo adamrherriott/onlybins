@@ -14,7 +14,9 @@ export function filterLovedBins(
   { country, category, sort }: { country: string; category: string; sort: LoveBookSort },
 ): LovedBin[] {
   return bins
-    .filter((bin) => (!country || bin.country === country) && (!category || bin.category === category))
+    .filter(
+      (bin) => (!country || bin.country === country) && (!category || bin.category === category),
+    )
     .sort((a, b) => {
       const difference =
         sort === "alphabetical"

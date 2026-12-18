@@ -3,11 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { SignupLegalFields } from "@/components/signup-legal-fields";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  acceptCurrentAgreement,
-  hasCurrentAgreement,
-  readOwnAgreement,
-} from "@/lib/account-legal";
+import { acceptCurrentAgreement, hasCurrentAgreement, readOwnAgreement } from "@/lib/account-legal";
 import { legalRelease } from "@/lib/legal-release";
 
 export function AccountAgreementGate({
@@ -56,9 +52,7 @@ function AccountAgreementState({
       void qc.invalidateQueries({ queryKey: key });
     },
     onError: () =>
-      setMessage(
-        "Your agreement was not recorded. Refresh and try again, or contact support.",
-      ),
+      setMessage("Your agreement was not recorded. Refresh and try again, or contact support."),
   });
   if (!ready) return <p role="status">Checking sign-in…</p>;
   if (!user) return <>{children}</>;
@@ -91,21 +85,14 @@ function AccountAgreementState({
   return (
     <>
       {allowRead && children}
-      <section
-        className="agreement-panel"
-        aria-labelledby="account-agreement-title"
-      >
+      <section className="agreement-panel" aria-labelledby="account-agreement-title">
         <h2 id="account-agreement-title">Before your next upload or vote</h2>
         <p>
-          Please review the launch Terms and confirm you are 18 or over. We
-          record your agreement now; it is not backdated to beta testing.
+          Please review the launch Terms and confirm you are 18 or over. We record your agreement
+          now; it is not backdated to beta testing.
         </p>
         <form onSubmit={submit}>
-          <SignupLegalFields
-            context="rollout"
-            value={declarations}
-            onChange={setDeclarations}
-          />
+          <SignupLegalFields context="rollout" value={declarations} onChange={setDeclarations} />
           <Button
             type="submit"
             disabled={
@@ -120,8 +107,8 @@ function AccountAgreementState({
         </form>
         {message && <p role="alert">{message}</p>}
         <p>
-          You can still read your account details and request account closure
-          through <a href="mailto:support@onlybins.app">support</a>.
+          You can still read your account details and request account closure through{" "}
+          <a href="mailto:support@onlybins.app">support</a>.
         </p>
         <Button type="button" variant="link" onClick={() => void signOut()}>
           Sign out

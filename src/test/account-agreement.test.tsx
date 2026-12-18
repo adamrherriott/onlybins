@@ -1,10 +1,4 @@
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,8 +23,7 @@ vi.mock("@/lib/legal-release", () => ({ legalRelease: m.release }));
 vi.mock("@/lib/account-legal", () => ({
   readOwnAgreement: m.read,
   acceptCurrentAgreement: m.accept,
-  hasCurrentAgreement: (v: unknown) =>
-    (v as { accepted?: boolean } | null)?.accepted === true,
+  hasCurrentAgreement: (v: unknown) => (v as { accepted?: boolean } | null)?.accepted === true,
 }));
 import { AccountAgreementGate } from "@/components/account-agreement";
 function wrapper({ children }: { children: ReactNode }) {
@@ -80,22 +73,16 @@ describe("member agreement panel", () => {
       name: "Before your next upload or vote",
     });
     expect(screen.queryByText("Voting controls")).not.toBeInTheDocument();
-    for (const checkbox of screen.getAllByRole("checkbox"))
-      expect(checkbox).not.toBeChecked();
+    for (const checkbox of screen.getAllByRole("checkbox")) expect(checkbox).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Agree and continue" })).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Agree and continue" }),
-    ).toBeDisabled();
-    expect(
-      screen.getByText(
-        /Calendars, merchandise and paid ads need separate permission/,
-      ),
+      screen.getByText(/Calendars, merchandise and paid ads need separate permission/),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /Read the Terms/ }),
-    ).toHaveAttribute("href", "/terms");
-    expect(
-      screen.getByRole("link", { name: /Privacy Notice/ }),
-    ).toHaveAttribute("href", "/privacy");
+    expect(screen.getByRole("link", { name: /Read the Terms/ })).toHaveAttribute("href", "/terms");
+    expect(screen.getByRole("link", { name: /Privacy Notice/ })).toHaveAttribute(
+      "href",
+      "/privacy",
+    );
   });
   it("unlocks interactive content only after the server confirms acceptance", async () => {
     m.accept.mockImplementation(async () => {
@@ -111,8 +98,7 @@ describe("member agreement panel", () => {
     await screen.findByRole("heading", {
       name: "Before your next upload or vote",
     });
-    for (const checkbox of screen.getAllByRole("checkbox"))
-      fireEvent.click(checkbox);
+    for (const checkbox of screen.getAllByRole("checkbox")) fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole("button", { name: "Agree and continue" }));
     await screen.findByText("Voting controls");
     expect(m.accept).toHaveBeenCalledWith({ terms: true, adult: true });
@@ -128,8 +114,7 @@ describe("member agreement panel", () => {
     await screen.findByRole("heading", {
       name: "Before your next upload or vote",
     });
-    for (const checkbox of screen.getAllByRole("checkbox"))
-      fireEvent.click(checkbox);
+    for (const checkbox of screen.getAllByRole("checkbox")) fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole("button", { name: "Agree and continue" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("not recorded");
     expect(screen.queryByText("Voting controls")).not.toBeInTheDocument();
@@ -141,9 +126,7 @@ describe("member agreement panel", () => {
       </AccountAgreementGate>,
       { wrapper },
     );
-    expect(
-      screen.getByText("Account details and deletion request"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Account details and deletion request")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
     expect(m.signOut).toHaveBeenCalledOnce();
   });
@@ -155,9 +138,7 @@ describe("member agreement panel", () => {
       </AccountAgreementGate>,
       { wrapper },
     );
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "could not check",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("could not check");
     expect(screen.queryByText("Voting controls")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
   });
@@ -171,8 +152,7 @@ describe("member agreement panel", () => {
     await screen.findByRole("heading", {
       name: "Before your next upload or vote",
     });
-    for (const checkbox of screen.getAllByRole("checkbox"))
-      fireEvent.click(checkbox);
+    for (const checkbox of screen.getAllByRole("checkbox")) fireEvent.click(checkbox);
     m.user = { id: "member-2" };
     view.rerender(
       <AccountAgreementGate>
@@ -180,8 +160,7 @@ describe("member agreement panel", () => {
       </AccountAgreementGate>,
     );
     await waitFor(() => {
-      for (const checkbox of screen.getAllByRole("checkbox"))
-        expect(checkbox).not.toBeChecked();
+      for (const checkbox of screen.getAllByRole("checkbox")) expect(checkbox).not.toBeChecked();
     });
   });
 });

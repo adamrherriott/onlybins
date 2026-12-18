@@ -19,19 +19,12 @@ self.addEventListener("push", (event) => {
   }
 
   const title =
-    typeof payload?.title === "string" && payload.title.trim()
-      ? payload.title
-      : "OnlyBins";
-  const body =
-    typeof payload?.body === "string"
-      ? payload.body
-      : "Open OnlyBins for the latest.";
+    typeof payload?.title === "string" && payload.title.trim() ? payload.title : "OnlyBins";
+  const body = typeof payload?.body === "string" ? payload.body : "Open OnlyBins for the latest.";
 
   const url = notificationUrl(payload?.path);
   const destination = new URL(url);
-  const bin = /^\/bin\/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(
-    destination.pathname,
-  );
+  const bin = /^\/bin\/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(destination.pathname);
 
   event.waitUntil(
     self.registration.showNotification(title, {
@@ -39,10 +32,8 @@ self.addEventListener("push", (event) => {
       icon: "/icon-192.png",
       ...(bin
         ? {
-            image: new URL(
-              `/api/public/bin-photo/${bin[1]}?size=thumbnail`,
-              self.location.origin,
-            ).href,
+            image: new URL(`/api/public/bin-photo/${bin[1]}?size=thumbnail`, self.location.origin)
+              .href,
           }
         : {}),
       data: { url },

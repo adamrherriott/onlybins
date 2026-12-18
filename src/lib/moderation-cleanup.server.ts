@@ -2,11 +2,7 @@ import "@tanstack/react-start/server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database, Json } from "@/integrations/supabase/types";
-import {
-  pendingCleanup,
-  type ModerationAction,
-  type ModerationResult,
-} from "./moderation-cleanup";
+import { pendingCleanup, type ModerationAction, type ModerationResult } from "./moderation-cleanup";
 
 type Client = SupabaseClient<Database>;
 // Add just the reviewed RPC signatures locally; never edit generated DB types.
@@ -36,8 +32,7 @@ type CleanupDatabase = Omit<Database, "public"> & {
     };
   };
 };
-const cleanupClient = (client: Client) =>
-  client as unknown as SupabaseClient<CleanupDatabase>;
+const cleanupClient = (client: Client) => client as unknown as SupabaseClient<CleanupDatabase>;
 const claimSchema = z.discriminatedUnion("state", [
   z
     .object({
@@ -52,14 +47,10 @@ const claimSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("blocked") }).strict(),
 ]);
 
-export async function verifyModerator(
-  client: Client,
-  userId: string,
-): Promise<void> {
+export async function verifyModerator(client: Client, userId: string): Promise<void> {
   // Unlike a signature-only JWT check, this also checks the current Auth user.
   const user = await client.auth.getUser();
-  if (user.error || user.data.user?.id !== userId)
-    throw new Error("Please sign in again.");
+  if (user.error || user.data.user?.id !== userId) throw new Error("Please sign in again.");
   const role = await client.rpc("has_role", {
     _user_id: userId,
     _role: "admin",
@@ -70,9 +61,7 @@ export async function verifyModerator(
 
 export async function readPendingCleanups(client: Client, userId: string) {
   await verifyModerator(client, userId);
-  const result = await cleanupClient(client).rpc(
-    "onlybins_pending_bin_cleanups",
-  );
+  const result = await cleanupClient(client).rpc("onlybins_pending_bin_cleanups");
   if (result.error)
     throw new Error(
       "Could not load pending deletions. Check that the cleanup SQL is installed, then refresh.",
@@ -107,10 +96,10 @@ export async function moderateWithCleanup(
     return { status: "updated" };
   }
   if (input.action !== "retry") {
-    const requested = await cleanupClient(client).rpc(
-      "onlybins_request_bin_cleanup",
-      { _bin_id: input.binId, _action: input.action },
-    );
+    const requested = await cleanupClient(client).rpc("onlybins_request_bin_cleanup", {
+      _bin_id: input.binId,
+      _action: input.action,
+    });
     if (requested.error)
       throw new Error(
         "Could not start deletion. Check that the cleanup SQL is installed, then refresh Moderation.",
@@ -134,20 +123,13 @@ export async function moderateWithCleanup(
     if (claimed.error) throw new Error("Claim failed");
     const claim = claimSchema.parse(claimed.data);
     if (claim.state === "busy") return { status: "pending", failure: "busy" };
-    if (claim.state === "blocked")
-      return { status: "pending", failure: "reference" };
+    if (claim.state === "blocked") return { status: "pending", failure: "reference" };
     if (claim.state === "missing") {
-      const row = await client
-        .from("bins")
-        .select("id")
-        .eq("id", input.binId)
-        .maybeSingle();
-      if (row.error || row.data)
-        return { status: "pending", failure: "database" };
+      const row = await client.from("bins").select("id").eq("id", input.binId).maybeSingle();
+      if (row.error || row.data) return { status: "pending", failure: "database" };
       return { status: "deleted" };
     }
-    if (claim.bin_id !== input.binId)
-      throw new Error("Unexpected cleanup target");
+    if (claim.bin_id !== input.binId) throw new Error("Unexpected cleanup target");
     leaseToken = claim.lease_token;
 
     failure = "configuration";
@@ -157,8 +139,7 @@ export async function moderateWithCleanup(
       !bucket.data ||
       bucket.data.id !== "bin-images" ||
       bucket.data.public ||
-      (bucket.data.versioning_status !== undefined &&
-        bucket.data.versioning_status !== "DISABLED")
+      (bucket.data.versioning_status !== undefined && bucket.data.versioning_status !== "DISABLED")
     ) {
       // Versioned/suspended buckets need a separate all-versions deletion flow.
       throw new Error("Unsupported storage configuration");
@@ -170,11 +151,9 @@ export async function moderateWithCleanup(
     const storage = service.storage.from("bin-images");
     // The exact path is from the protected DB job, never from the browser.
     const removed = await storage.remove([claim.image_path]);
-    if (removed.error && !missingObject(removed.error))
-      throw new Error("Storage removal failed");
+    if (removed.error && !missingObject(removed.error)) throw new Error("Storage removal failed");
     const check = await storage.info(claim.image_path);
-    if (check.data || !missingObject(check.error))
-      throw new Error("Storage absence not confirmed");
+    if (check.data || !missingObject(check.error)) throw new Error("Storage absence not confirmed");
 
     failure = "database";
     const finished = await admin.rpc("onlybins_finish_bin_cleanup", {

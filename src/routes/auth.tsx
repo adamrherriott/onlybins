@@ -26,7 +26,11 @@ export const Route = createFileRoute("/auth")({
       search.redirect = redirect;
     return search;
   },
-  head: () => pageHead("Sign in", "Sign in or join OnlyBins to share the world’s hottest bins.", { path: '/auth', noindex: true }),
+  head: () =>
+    pageHead("Sign in", "Sign in or join OnlyBins to share the world’s hottest bins.", {
+      path: "/auth",
+      noindex: true,
+    }),
   component: AuthPage,
 });
 function AuthPage() {
@@ -86,7 +90,9 @@ function AuthPage() {
       }
       if (error && (!error.status || error.status >= 500)) throw error;
       setCooldown(true);
-      setMsg("If an account is waiting for verification at that address, a new link is on its way. Check your inbox and junk folder.");
+      setMsg(
+        "If an account is waiting for verification at that address, a new link is on its way. Check your inbox and junk folder.",
+      );
     } catch {
       setErr("We couldn’t request a new link right now. Please try again.");
     } finally {
@@ -176,10 +182,20 @@ function AuthPage() {
           </p>
           <form onSubmit={resendVerification} className="space-y-4">
             {field("email", "Email", "email")}
-            {err && <p role="alert" className="text-destructive text-sm">{err}</p>}
-            <p role="status" className="text-sm">{msg}</p>
+            {err && (
+              <p role="alert" className="text-destructive text-sm">
+                {err}
+              </p>
+            )}
+            <p role="status" className="text-sm">
+              {msg}
+            </p>
             <Button type="submit" disabled={busy || cooldown}>
-              {busy ? "Requesting…" : cooldown ? "Try again in a minute" : "Resend verification email"}
+              {busy
+                ? "Requesting…"
+                : cooldown
+                  ? "Try again in a minute"
+                  : "Resend verification email"}
             </Button>
           </form>
           <Button type="button" variant="link" disabled={busy} onClick={() => changeMode("in")}>

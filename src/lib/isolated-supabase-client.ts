@@ -9,9 +9,7 @@ if (
   typeof window !== "undefined" &&
   ["onlybins.app", "www.onlybins.app"].includes(window.location.hostname)
 ) {
-  throw new Error(
-    "An isolated test build cannot run on the live OnlyBins domain.",
-  );
+  throw new Error("An isolated test build cannot run on the live OnlyBins domain.");
 }
 export const supabase = createClient<Database>(url, publicKey, {
   auth: {

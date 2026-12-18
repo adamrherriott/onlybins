@@ -12,9 +12,7 @@ export function SignupLegalFields({
 }) {
   return (
     <fieldset className="signup-legal">
-      <legend>
-        {context === "signup" ? "Before you join" : "Your agreement"}
-      </legend>
+      <legend>{context === "signup" ? "Before you join" : "Your agreement"}</legend>
       {legalRelease.status === "draft" && (
         <p className="legal-draft" role="status">
           {context === "signup"
@@ -23,10 +21,9 @@ export function SignupLegalFields({
         </p>
       )}
       <p className="signup-privacy">
-        The Terms allow OnlyBins to feature approved bin photos and usernames in
-        our own LinkedIn and Instagram highlights. You can opt out by emailing
-        support@onlybins.app and keep using the app. Calendars, merchandise and
-        paid ads need separate permission.
+        The Terms allow OnlyBins to feature approved bin photos and usernames in our own LinkedIn
+        and Instagram highlights. You can opt out by emailing support@onlybins.app and keep using
+        the app. Calendars, merchandise and paid ads need separate permission.
       </p>
       <div className="legal-check">
         <input
@@ -35,9 +32,7 @@ export function SignupLegalFields({
           type="checkbox"
           required
           checked={value.terms}
-          onChange={(event) =>
-            onChange({ ...value, terms: event.target.checked })
-          }
+          onChange={(event) => onChange({ ...value, terms: event.target.checked })}
         />
         <div>
           <label htmlFor="signup-terms">I agree to the Terms of Use.</label>{" "}
@@ -53,9 +48,7 @@ export function SignupLegalFields({
           type="checkbox"
           required
           checked={value.adult}
-          onChange={(event) =>
-            onChange({ ...value, adult: event.target.checked })
-          }
+          onChange={(event) => onChange({ ...value, adult: event.target.checked })}
         />
         <label htmlFor="signup-adult">I confirm that I am 18 or over.</label>
       </div>
@@ -64,8 +57,8 @@ export function SignupLegalFields({
         <a href="/privacy" target="_blank" rel="noopener noreferrer">
           Privacy Notice (opens in a new tab)
         </a>{" "}
-        explains how we use your information. We send essential account and
-        security messages. We do not send promotional emails at launch.
+        explains how we use your information. We send essential account and security messages. We do
+        not send promotional emails at launch.
       </p>
     </fieldset>
   );

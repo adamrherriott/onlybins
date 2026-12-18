@@ -2,10 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { cleanupMessage, moderationAction } from "@/lib/moderation-cleanup";
-import {
-  moderateWithCleanup,
-  readPendingCleanups,
-} from "@/lib/moderation-cleanup.server";
+import { moderateWithCleanup, readPendingCleanups } from "@/lib/moderation-cleanup.server";
 
 const binId = "00000000-0000-4000-8000-000000000001";
 const userId = "00000000-0000-4000-8000-000000000002";
@@ -39,8 +36,7 @@ function fixture() {
         error: null,
       };
     if (name === "onlybins_finish_bin_cleanup") {
-      if (state.finishFails)
-        return { data: null, error: { message: "simulated failure" } };
+      if (state.finishFails) return { data: null, error: { message: "simulated failure" } };
       state.binExists = false;
     }
     return { data: null, error: null };
@@ -164,9 +160,7 @@ describe("admin upload cleanup", () => {
     f.state.finishFails = false;
     expect(await f.run("retry")).toEqual({ status: "deleted" });
     expect(
-      f.rpc.mock.calls.filter(
-        ([name]) => name === "onlybins_request_bin_cleanup",
-      ),
+      f.rpc.mock.calls.filter(([name]) => name === "onlybins_request_bin_cleanup"),
     ).toHaveLength(1);
   });
   it("does not touch Storage for a busy or unsafe shared/path reference", async () => {
@@ -228,10 +222,7 @@ describe("admin upload cleanup", () => {
       { ownerId: binId },
       { lease_token: lease },
     ]) {
-      expect(
-        moderationAction.safeParse({ binId, action: "reject", ...extra })
-          .success,
-      ).toBe(false);
+      expect(moderationAction.safeParse({ binId, action: "reject", ...extra }).success).toBe(false);
     }
   });
   it("does not return private file paths from the pending list", async () => {
@@ -255,9 +246,7 @@ describe("admin upload cleanup", () => {
             error: null,
           } as never),
     );
-    await expect(readPendingCleanups(f.client, userId)).rejects.toThrow(
-      /image_path/,
-    );
+    await expect(readPendingCleanups(f.client, userId)).rejects.toThrow(/image_path/);
     expect(f.rpc).toHaveBeenCalledWith("onlybins_pending_bin_cleanups");
   });
 });

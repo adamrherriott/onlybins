@@ -11,11 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { listByStatus } from "@/lib/bins-api";
 import { categoryLabel, friendlyError } from "@/lib/bins";
 import { cleanupIsBusy } from "@/lib/moderation-cleanup";
-import {
-  moderationTab,
-  useModerationAction,
-  useModerationJobs,
-} from "@/hooks/use-moderation";
+import { moderationTab, useModerationAction, useModerationJobs } from "@/hooks/use-moderation";
 import type { z } from "zod";
 
 export type ApprovalStatus = z.infer<typeof moderationTab>;
@@ -33,8 +29,7 @@ export function AdminApprovals({
   const q = useQuery({
     queryKey: ["mod", tab],
     enabled: isAdmin && tab !== "deletions",
-    queryFn: () =>
-      tab === "deletions" ? Promise.resolve([]) : listByStatus(tab),
+    queryFn: () => (tab === "deletions" ? Promise.resolve([]) : listByStatus(tab)),
   });
   const reports = useQuery({
     queryKey: ["mod-reports"],
@@ -51,10 +46,7 @@ export function AdminApprovals({
   });
   const act = useModerationAction(setMsg, setMsg);
   if (!ready) return <Loading />;
-  if (!isAdmin)
-    return (
-      <ErrorState message="This area is for OnlyBins administrators only." />
-    );
+  if (!isAdmin) return <ErrorState message="This area is for OnlyBins administrators only." />;
   const disabled = act.isPending || jobs.isPending || jobs.isError;
   // The timestamp changes on each poll even when the job data is unchanged,
   // so an abandoned attempt's retry button unlocks when its lease expires.
@@ -64,22 +56,16 @@ export function AdminApprovals({
 
   return (
     <div>
-      <div
-        className="period-tabs flex-wrap"
-        role="group"
-        aria-label="Moderation views"
-      >
-        {(["pending", "approved", "rejected", "hidden"] as const).map(
-          (status) => (
-            <Button
-              key={status}
-              variant={tab === status ? "default" : "ghost"}
-              onClick={() => setTab(status)}
-            >
-              {status}
-            </Button>
-          ),
-        )}
+      <div className="period-tabs flex-wrap" role="group" aria-label="Moderation views">
+        {(["pending", "approved", "rejected", "hidden"] as const).map((status) => (
+          <Button
+            key={status}
+            variant={tab === status ? "default" : "ghost"}
+            onClick={() => setTab(status)}
+          >
+            {status}
+          </Button>
+        ))}
         <Button
           variant={tab === "deletions" ? "default" : "ghost"}
           onClick={() => setTab("deletions")}
@@ -91,16 +77,13 @@ export function AdminApprovals({
         {msg}
       </p>
       {jobs.isError && (
-        <ErrorState
-          message={friendlyError(jobs.error)}
-          onRetry={() => void jobs.refetch()}
-        />
+        <ErrorState message={friendlyError(jobs.error)} onRetry={() => void jobs.refetch()} />
       )}
       {tab === "deletions" ? (
         <>
           <p className="text-sm text-muted-foreground my-3">
-            These uploads are hidden while deletion finishes. Retry a failed
-            deletion here. A stopped attempt can be retried after two minutes.
+            These uploads are hidden while deletion finishes. Retry a failed deletion here. A
+            stopped attempt can be retried after two minutes.
           </p>
           {jobs.isPending ? (
             <Loading />
@@ -108,15 +91,12 @@ export function AdminApprovals({
             <p className="empty-state">No pending deletions.</p>
           ) : (
             jobs.data.map((job) => (
-              <div
-                key={job.bin_id}
-                className="rank-row moderation-deletion-row"
-              >
+              <div key={job.bin_id} className="rank-row moderation-deletion-row">
                 <div className="moderation-copy">
                   <h3>Upload {job.bin_id.slice(0, 8)}</h3>
                   <p>
-                    {job.action === "reject" ? "Rejection" : "Removal"} ·{" "}
-                    {job.attempts} {job.attempts === 1 ? "attempt" : "attempts"}
+                    {job.action === "reject" ? "Rejection" : "Removal"} · {job.attempts}{" "}
+                    {job.attempts === 1 ? "attempt" : "attempts"}
                   </p>
                   <p>
                     {job.last_failure === "reference"
@@ -131,9 +111,7 @@ export function AdminApprovals({
                 <Button
                   size="sm"
                   disabled={disabled || cleanupIsBusy(job, checkedAt)}
-                  onClick={() =>
-                    act.submit({ binId: job.bin_id, action: "retry" })
-                  }
+                  onClick={() => act.submit({ binId: job.bin_id, action: "retry" })}
                 >
                   Retry deletion
                 </Button>
@@ -142,24 +120,21 @@ export function AdminApprovals({
           )}
           {jobs.data?.length === 100 && (
             <p className="text-sm mt-3">
-              Showing the first 100 pending deletions. Complete these to see the
-              next ones.
+              Showing the first 100 pending deletions. Complete these to see the next ones.
             </p>
           )}
         </>
       ) : q.isPending || jobs.isPending ? (
         <Loading />
       ) : q.isError ? (
-        <ErrorState
-          message={friendlyError(q.error)}
-          onRetry={() => void q.refetch()}
-        />
+        <ErrorState message={friendlyError(q.error)} onRetry={() => void q.refetch()} />
       ) : !bins.length ? (
         <p className="empty-state">Nothing here.</p>
       ) : (
         bins.map((bin) => (
           <div key={bin.id} className="rank-row moderation-row">
-            <BinProfileLink source="admin-approval"
+            <BinProfileLink
+              source="admin-approval"
               className="rank-photo-placeholder"
               to="/bin/$id"
               params={{ id: bin.id }}
@@ -170,7 +145,8 @@ export function AdminApprovals({
             </BinProfileLink>
             <div className="moderation-copy">
               <h3>
-                <BinProfileLink source="admin-approval"
+                <BinProfileLink
+                  source="admin-approval"
                   to="/bin/$id"
                   params={{ id: bin.id }}
                   search={{ moderation: tab }}
@@ -180,8 +156,7 @@ export function AdminApprovals({
                 </BinProfileLink>
               </h3>
               <p>
-                {bin.city}, {bin.country} · {categoryLabel(bin.category)} · @
-                {bin.username}
+                {bin.city}, {bin.country} · {categoryLabel(bin.category)} · @{bin.username}
               </p>
               <p>{bin.caption}</p>
             </div>
@@ -191,9 +166,7 @@ export function AdminApprovals({
                 <Button
                   size="sm"
                   disabled={disabled}
-                  onClick={() =>
-                    act.submit({ binId: bin.id, action: "approve" })
-                  }
+                  onClick={() => act.submit({ binId: bin.id, action: "approve" })}
                 >
                   Approve
                 </Button>
@@ -231,12 +204,11 @@ export function AdminApprovals({
         ))
       )}
       <div className="side-rule" />
-      <h2 id="open-reports" className="text-2xl">Open reports</h2>
+      <h2 id="open-reports" className="text-2xl">
+        Open reports
+      </h2>
       {reports.isError ? (
-        <ErrorState
-          message={friendlyError(reports.error)}
-          onRetry={() => void reports.refetch()}
-        />
+        <ErrorState message={friendlyError(reports.error)} onRetry={() => void reports.refetch()} />
       ) : reports.data?.length ? (
         reports.data.map((report) => (
           <p key={report.id} className="text-sm mt-2">

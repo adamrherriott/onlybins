@@ -11,11 +11,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
 
-function fitCrop(
-  width: number,
-  height: number,
-  ratio: number | null,
-): ImageCrop {
+function fitCrop(width: number, height: number, ratio: number | null): ImageCrop {
   const w = ratio ? Math.min(width, height * ratio) : width;
   const h = ratio ? w / ratio : height;
   return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
@@ -87,9 +83,7 @@ export function BinPhotoCrop({
     const previous = pointers.current.get(event.pointerId);
     if (!previous) return;
     const next = point(event);
-    const other = [...pointers.current].find(
-      ([id]) => id !== event.pointerId,
-    )?.[1];
+    const other = [...pointers.current].find(([id]) => id !== event.pointerId)?.[1];
     pointers.current.set(event.pointerId, next);
     const resize = resizing.current;
     setArea((crop) => {
@@ -112,23 +106,11 @@ export function BinPhotoCrop({
       if (resize) {
         return {
           ...crop,
-          width: clamp(
-            crop.width + next.x - previous.x,
-            minWidth,
-            size.width - crop.x,
-          ),
-          height: clamp(
-            crop.height + next.y - previous.y,
-            minHeight,
-            size.height - crop.y,
-          ),
+          width: clamp(crop.width + next.x - previous.x, minWidth, size.width - crop.x),
+          height: clamp(crop.height + next.y - previous.y, minHeight, size.height - crop.y),
         };
       }
-      return moveCrop(
-        crop,
-        crop.x + next.x - previous.x,
-        crop.y + next.y - previous.y,
-      );
+      return moveCrop(crop, crop.x + next.x - previous.x, crop.y + next.y - previous.y);
     });
   }
 
@@ -137,9 +119,7 @@ export function BinPhotoCrop({
       ? fitCrop(size.width, size.height, area.width / area.height)
       : full;
   const zoomLevel = area ? zoomFrame.width / area.width : 1;
-  const maxZoom = area
-    ? Math.min(zoomFrame.width / minWidth, zoomFrame.height / minHeight)
-    : 1;
+  const maxZoom = area ? Math.min(zoomFrame.width / minWidth, zoomFrame.height / minHeight) : 1;
   const previewScale = area ? Math.min(0.83 / area.width, 1 / area.height) : 0;
   const previewWidth = area ? ((area.width * previewScale) / 0.83) * 100 : 0;
   const previewHeight = area ? area.height * previewScale * 100 : 0;
@@ -157,11 +137,7 @@ export function BinPhotoCrop({
       <h2 id="bin-crop-title" className="text-xl font-bold">
         Adjust photo
       </h2>
-      <div
-        className="my-3 flex flex-wrap gap-2"
-        aria-label="Crop shape"
-        role="group"
-      >
+      <div className="my-3 flex flex-wrap gap-2" aria-label="Crop shape" role="group">
         {(Object.keys(ratios) as Mode[]).map((option) => (
           <Button
             key={option}
@@ -180,8 +156,7 @@ export function BinPhotoCrop({
       </div>
       <p className="mb-2 text-sm text-muted-foreground">
         Drag the frame to reposition it. Pinch or use the slider to zoom.
-        {mode === "Free-form" &&
-          " Drag the bottom-right handle to resize the frame."}
+        {mode === "Free-form" && " Drag the bottom-right handle to resize the frame."}
       </p>
       <div
         className="relative mx-auto w-fit touch-none select-none overflow-hidden rounded-md"
@@ -198,13 +173,7 @@ export function BinPhotoCrop({
           const offset = offsets[event.key];
           if (!area || !offset) return;
           event.preventDefault();
-          setArea(
-            moveCrop(
-              area,
-              area.x + offset.x * size.width,
-              area.y + offset.y * size.height,
-            ),
-          );
+          setArea(moveCrop(area, area.x + offset.x * size.width, area.y + offset.y * size.height));
         }}
         onPointerDown={(event) => {
           if (!area || event.button !== 0 || pointers.current.size >= 2) return;
@@ -226,8 +195,7 @@ export function BinPhotoCrop({
           draggable={false}
           className="block max-h-[36dvh] max-w-full"
           onLoad={(event) => {
-            const { naturalWidth: width, naturalHeight: height } =
-              event.currentTarget;
+            const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
             setSize({ width, height });
             setArea(applied?.area ?? fitCrop(width, height, ratios.Discover));
           }}
@@ -309,22 +277,13 @@ export function BinPhotoCrop({
             Use original
           </Button>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => setArea(full)}
-          disabled={!area}
-        >
+        <Button type="button" variant="ghost" onClick={() => setArea(full)} disabled={!area}>
           Reset
         </Button>
         <Button type="button" variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button
-          type="button"
-          disabled={!area}
-          onClick={() => area && onApply({ mode, area })}
-        >
+        <Button type="button" disabled={!area} onClick={() => area && onApply({ mode, area })}>
           Use this crop
         </Button>
       </div>

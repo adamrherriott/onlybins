@@ -9,22 +9,20 @@ describe("anonymous discovery projection", () => {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
-      limit: vi
-        .fn()
-        .mockResolvedValue({
-          data: [
-            {
-              id: "approved-id",
-              owner_id: "private-account-id",
-              title: "A good bin",
-              city: "London",
-              country: "UK",
-              category: "recycling",
-              image_path: "private-storage-path",
-            },
-          ],
-          error: null,
-        }),
+      limit: vi.fn().mockResolvedValue({
+        data: [
+          {
+            id: "approved-id",
+            owner_id: "private-account-id",
+            title: "A good bin",
+            city: "London",
+            country: "UK",
+            category: "recycling",
+            image_path: "private-storage-path",
+          },
+        ],
+        error: null,
+      }),
     };
     const profiles = {
       select: vi.fn().mockReturnThis(),

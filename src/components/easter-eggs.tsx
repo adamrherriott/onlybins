@@ -9,7 +9,8 @@ const publicPages = new Set(["/", "/about", "/map", "/speed-dating", "/binboard"
 
 export function SeasonalSurprise() {
   const pathname = useLocation({ select: (location) => location.pathname });
-  const eligible = publicPages.has(pathname) || pathname.startsWith("/bin/") || pathname.startsWith("/profile/");
+  const eligible =
+    publicPages.has(pathname) || pathname.startsWith("/bin/") || pathname.startsWith("/profile/");
   const [visible, setVisible] = useState<SeasonalEgg | null>(null);
   const seenThisMount = useRef<string | null>(null);
   const dismissed = useRef<string | null>(null);
@@ -50,36 +51,65 @@ export function SeasonalSurprise() {
 
   if (!eligible || !visible) return null;
   return (
-    <aside aria-label="OnlyBins surprise" className="mb-4 flex items-start gap-3 rounded-xl border bg-accent p-3 text-sm text-accent-foreground">
+    <aside
+      aria-label="OnlyBins surprise"
+      className="mb-4 flex items-start gap-3 rounded-xl border bg-accent p-3 text-sm text-accent-foreground"
+    >
       <Heart className="mt-0.5 shrink-0 text-primary" size={18} aria-hidden="true" />
-      <p className="min-w-0 flex-1" role="status">{visible.message}</p>
-      <button type="button" aria-label="Dismiss surprise" className="shrink-0 rounded p-1 focus-visible:outline-2" onClick={() => {
-        dismissed.current = visible.key;
-        setVisible(null);
-      }}><X size={18} aria-hidden="true" /></button>
+      <p className="min-w-0 flex-1" role="status">
+        {visible.message}
+      </p>
+      <button
+        type="button"
+        aria-label="Dismiss surprise"
+        className="shrink-0 rounded p-1 focus-visible:outline-2"
+        onClick={() => {
+          dismissed.current = visible.key;
+          setVisible(null);
+        }}
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
     </aside>
   );
 }
 
 // Ordinary button activation also works with a keyboard. No navigation or account action is intercepted.
-export function SecretTap({ children, taps, message, label, className }: {
-  children: ReactNode; taps: number; message: string; label: string; className?: string;
+export function SecretTap({
+  children,
+  taps,
+  message,
+  label,
+  className,
+}: {
+  children: ReactNode;
+  taps: number;
+  message: string;
+  label: string;
+  className?: string;
 }) {
   const count = useRef(0);
   return (
-    <button type="button" aria-label={label} className={className} onClick={() => {
-      count.current++;
-      if (count.current === taps) {
-        count.current = 0;
-        toast("You found an Easter egg!", {
-          description: message,
-          duration: 8000,
-          position: "top-center",
-          closeButton: true,
-          icon: <Heart size={28} fill="currentColor" aria-hidden="true" />,
-          className: "onlybins-secret-toast",
-        });
-      }
-    }}>{children}</button>
+    <button
+      type="button"
+      aria-label={label}
+      className={className}
+      onClick={() => {
+        count.current++;
+        if (count.current === taps) {
+          count.current = 0;
+          toast("You found an Easter egg!", {
+            description: message,
+            duration: 8000,
+            position: "top-center",
+            closeButton: true,
+            icon: <Heart size={28} fill="currentColor" aria-hidden="true" />,
+            className: "onlybins-secret-toast",
+          });
+        }
+      }}
+    >
+      {children}
+    </button>
   );
 }

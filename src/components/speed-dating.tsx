@@ -110,7 +110,8 @@ function DateCard({
 }) {
   return (
     <article className="date-card" data-date-result={result}>
-      <BinProfileLink source="speed-dating"
+      <BinProfileLink
+        source="speed-dating"
         to="/bin/$id"
         params={{ id: side.id }}
         aria-label={"View " + side.title}

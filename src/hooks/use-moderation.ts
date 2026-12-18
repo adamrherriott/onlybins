@@ -1,21 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { friendlyError } from "@/lib/bins";
-import {
-  cleanupMessage,
-  type ModerationAction,
-} from "@/lib/moderation-cleanup";
-import {
-  listPendingDeletions,
-  moderateSubmission,
-} from "@/lib/moderation-cleanup.functions";
+import { cleanupMessage, type ModerationAction } from "@/lib/moderation-cleanup";
+import { listPendingDeletions, moderateSubmission } from "@/lib/moderation-cleanup.functions";
 
-export const moderationBinTab = z.enum([
-  "pending",
-  "approved",
-  "rejected",
-  "hidden",
-]);
+export const moderationBinTab = z.enum(["pending", "approved", "rejected", "hidden"]);
 export const moderationTab = moderationBinTab.or(z.literal("deletions"));
 
 export function useModerationJobs(enabled: boolean) {
@@ -51,9 +40,7 @@ export function useModerationAction(
     if (mutation.isPending) return;
     if (
       data.action === "reject" &&
-      !window.confirm(
-        "Reject this upload and permanently delete its photo and upload record?",
-      )
+      !window.confirm("Reject this upload and permanently delete its photo and upload record?")
     )
       return;
     mutation.mutate(data);
