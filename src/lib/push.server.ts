@@ -77,19 +77,39 @@ export async function runPushBatch() {
   const { data: batch, error } = await db.rpc("onlybins_take_push_batch").maybeSingle<PushBatch>();
   if (error) throw new Error("Could not claim a push batch.");
   if (!batch) return;
-  const message = JSON.stringify({ title: batch.title, body: batch.body, path: batch.path });
+  // Receipt capabilities are available only to the trusted sender and encrypted push recipient.
+  let tokens = new Map<string, string>();
+  if (batch.admins_only) {
+    const { data, error } = await db
+      .from("push_campaign_devices")
+      .select("subscription_id,receipt_token")
+      .eq("batch_id", batch.batch_id);
+    if (error) throw new Error("Could not load admin receipt tokens.");
+    tokens = new Map(data.map((row) => [row.subscription_id, row.receipt_token]));
+  }
   const results = await Promise.all(
-    batch.subscription_ids.map(async (subscriptionId) => ({
-      subscription_id: subscriptionId,
-      state: await deliverPush(
+    batch.subscription_ids.map(async (subscriptionId) => {
+      const receipt = tokens.get(subscriptionId);
+      const message = JSON.stringify({
+        title: batch.title,
+        body: batch.body,
+        path: batch.path,
+        ...(receipt ? { notificationId: batch.campaign_id, receipt } : {}),
+      });
+      let retryAfter = 0;
+      const state = await deliverPush(
         db,
         subscriptionId,
         message,
         vapid,
         batch.admins_only,
         batch.campaign_id,
-      ),
-    })),
+        (seconds) => {
+          retryAfter = seconds;
+        },
+      );
+      return { subscription_id: subscriptionId, state, retry_after_seconds: retryAfter };
+    }),
   );
   const finished = await db.rpc("onlybins_finish_push_batch", {
     batch: batch.batch_id,

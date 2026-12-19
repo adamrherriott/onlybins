@@ -30,6 +30,7 @@ export async function deliverPush(
   vapid: { publicKey: string; privateKey: string; subject: string },
   adminsOnly: boolean,
   campaign: string,
+  retryAfter?: (seconds: number) => void,
 ) {
   // Re-read the subscription immediately before sending, including after opt-outs.
   const current = await db
@@ -39,7 +40,7 @@ export async function deliverPush(
       admin_required: adminsOnly,
     })
     .maybeSingle<{ endpoint: string; p256dh: string; auth: string }>();
-  if (current.error) return "failed";
+  if (current.error) return adminsOnly ? "retry" : "failed";
   if (!current.data) return "skipped";
   const { endpoint, p256dh, auth } = current.data;
   if (!isPushEndpoint(endpoint)) return "failed";
@@ -47,12 +48,18 @@ export async function deliverPush(
   let request;
   try {
     request = await buildPushPayload(
-      { data: message, options: { ttl: 300 } },
+      { data: message, options: { ttl: adminsOnly ? 86400 : 300 } },
       { endpoint, expirationTime: null, keys: { p256dh, auth } },
       vapid,
     );
   } catch {
     return "failed";
+  }
+
+  if (adminsOnly) {
+    const headers = new Headers(request.headers);
+    headers.set("Urgency", "high");
+    request = { ...request, headers };
   }
 
   let response;
@@ -71,6 +78,15 @@ export async function deliverPush(
   if (response.status === 404 || response.status === 410) {
     await db.from("push_subscriptions").delete().eq("id", subscriptionId);
     return "expired";
+  }
+  // Retry explicit transient provider rejections; do not retry ambiguous timeouts.
+  if (adminsOnly && (response.status === 429 || response.status >= 500)) {
+    const value = response.headers.get("Retry-After");
+    if (value) {
+      const seconds = /^\d+$/.test(value) ? Number(value) : (Date.parse(value) - Date.now()) / 1000;
+      if (Number.isFinite(seconds)) retryAfter?.(Math.max(0, Math.min(86400, Math.ceil(seconds))));
+    }
+    return "retry";
   }
   return "failed";
 }
