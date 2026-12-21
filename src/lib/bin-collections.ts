@@ -1,0 +1,39 @@
+import { normalisePlace, resolveCountries, type MapBin } from "./map-places";
+export type CollectionKind = "countries" | "cities" | "types";
+export type BinCollection = { kind: CollectionKind; slug: string; name: string; country?: string; bins: MapBin[] };
+export const collectionKinds = ["countries", "cities", "types"] as const;
+export function collectionPath(c: Pick<BinCollection,"kind"|"slug">) {
+  return "/collections/" + c.kind + "/" + encodeURIComponent(c.slug);
+}
+export function collectionIndexable(c: BinCollection) {
+  return c.bins.length >= (c.kind === "countries" ? 3 : 5);
+}
+// Same region labels and aliases as the globe, without loading the town gazetteer.
+const labels = new Intl.DisplayNames(["en-GB"], {type:"region", fallback:"none"});
+const names: Record<string,string> = {};
+for (const a of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") for (const b of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
+  const code = a+b;
+  const name = labels.of(code);
+  if (name && name !== code) names[code] = name;
+}
+export function buildCollections(bins: MapBin[]) {
+  const groups = new Map<string, BinCollection>();
+  function add(kind: CollectionKind, slug: string, name: string, bin: MapBin, country?: string) {
+    const key = kind + ":" + slug;
+    let group = groups.get(key);
+    if (!group) {
+      group = { kind, slug, name, bins: [], ...(country ? { country } : {}) };
+      groups.set(key, group);
+    }
+    if (!group.bins.some(b => b.id === bin.id)) group.bins.push(bin);
+  }
+  for (const {bin,code,country,key} of resolveCountries(bins,names)) {
+    add("countries",code.toLowerCase(),country,bin);
+    const city = key.slice(3);
+    if (city) add("cities",code.toLowerCase()+"-"+city.replace(/ /g,"-"),normalisePlace(bin.city) === city ? bin.city.trim() : city.replace(/(^| )\p{L}/gu,s=>s.toUpperCase()),bin,country);
+  }
+  for (const bin of bins) {
+    if (normalisePlace(bin.category)) add("types",bin.category,bin.category,bin);
+  }
+  return [...groups.values()].sort((a,b)=>b.bins.length-a.bins.length || a.name.localeCompare(b.name,"en-GB") || a.slug.localeCompare(b.slug));
+}
