@@ -96,7 +96,13 @@ jobs:
               status, headers, body = get(path)
               assert status == 200, (path,status)
               assert 'noindex' in headers.get('X-Robots-Tag','').lower(), path
-              print(path, status, 'noindex confirmed')
+              if path == '/':
+                  assert b'Tinder for bins | Bin spotting and photos' in body, 'Homepage search title missing'
+                  assert b'funny, unusual and interesting bins' in body, 'Homepage search copy missing'
+                  assert b'Explore bins around the world by country, city or bin type.' in body, 'Homepage collection discovery link missing'
+              else:
+                  assert b'What is bin spotting?' in body, 'About bin spotting explanation missing'
+              print(path, status, 'noindex and search content confirmed')
           status, headers, body = get('/indexnow-key.txt')
           assert status == 404, status
           print('Preview IndexNow key unavailable as expected')
@@ -109,6 +115,7 @@ jobs:
               status, headers, body = get(urlsplit(canonical).path)
               assert status == 200, (canonical,status)
               assert canonical.encode() in body and b'/bin/' in body, 'Collection canonical or bin links missing'
+              assert b'bin spotting finds' in body or b'Browse community finds' in body, 'Collection introduction missing'
               assert 'noindex' in headers.get('X-Robots-Tag','').lower()
           print('Collection sitemap, SSR map links and collection profiles confirmed:',len(collections))
           synthetic = [u for u in bins if '/bin/f17e0000-' in u.findtext('s:loc',default='',namespaces=ns)]
