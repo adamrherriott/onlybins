@@ -48,7 +48,7 @@ export const Route = createFileRoute("/api/public/bin-photo/$id")({
           }
           const responseHeaders = new Headers(headers);
           responseHeaders.set("Content-Type", photo.contentType);
-          if (thumbnail && photo.etag) {
+          if (photo.etag) {
             // Revalidate with OnlyBins on each reuse so moderation always takes effect.
             responseHeaders.set("Cache-Control", "private, no-cache, must-revalidate");
             responseHeaders.set("ETag", photo.etag);
