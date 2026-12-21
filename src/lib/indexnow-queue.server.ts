@@ -3,7 +3,7 @@ import { submitIndexNow } from "./indexnow.server";
 type Entry = { bin_id: string; revision: string };
 type Queue = {
   batch: () => Promise<Entry[]>;
-  finish: (entry: Entry, accepted: boolean) => Promise<void>;
+  finish: (entries: Entry[], accepted: boolean) => Promise<void>;
 };
 export async function processIndexNowQueue(
   queue: Queue,
@@ -14,6 +14,6 @@ export async function processIndexNowQueue(
   if (!entries.length) return { processed: 0, status: "empty" as const };
   const status = await submit(entries.map(entry => entry.bin_id), requestUrl);
   if (status !== "accepted" && status !== "retry") return { processed: 0, status };
-  for (const entry of entries) await queue.finish(entry, status === "accepted");
+  await queue.finish(entries, status === "accepted");
   return { processed: entries.length, status };
 }
