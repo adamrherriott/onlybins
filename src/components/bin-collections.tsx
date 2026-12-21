@@ -1,14 +1,19 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { buildCollections, collectionKinds, type CollectionKind } from "@/lib/bin-collections";
 import { normalisePlace, type MapBin } from "@/lib/map-places";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Search, X } from "lucide-react";
 import { categoryLabel } from "@/lib/bins";
-export function CollectionBrowser({bins}: {bins: MapBin[]}) {
-  const [kind,setKind] = useState<CollectionKind>("countries");
-  const [query,setQuery] = useState("");
-  const [sort,setSort] = useState("count");
-  const [page,setPage] = useState(1);
+export type CollectionBrowserState = {kind:CollectionKind;query:string;sort:string;page:number};
+export const initialCollectionBrowserState:CollectionBrowserState = {kind:"countries",query:"",sort:"count",page:1};
+export function CollectionBrowser({bins,state,setState}: {bins: MapBin[];state?:CollectionBrowserState;setState?:Dispatch<SetStateAction<CollectionBrowserState>>}) {
+  const [local,setLocal] = useState(initialCollectionBrowserState);
+  const {kind,query,sort,page}=state??local;
+  const update=setState??setLocal;
+  const setKind=(kind:CollectionKind)=>update(s=>({...s,kind}));
+  const setQuery=(query:string)=>update(s=>({...s,query}));
+  const setSort=(sort:string)=>update(s=>({...s,sort}));
+  const setPage=(page:number|((p:number)=>number))=>update(s=>({...s,page:typeof page==="function"?page(s.page):page}));
   const collections = useMemo(()=>buildCollections(bins),[bins]);
   const rows = collections.filter(c=>c.kind===kind).map(c=>({...c,label:c.kind==="types"?categoryLabel(c.name):c.name})).filter(c=>normalisePlace(c.label+" "+(c.country??"")).includes(normalisePlace(query)));
   if(sort==="name") rows.sort((a,b)=>a.label.localeCompare(b.label,"en-GB"));
