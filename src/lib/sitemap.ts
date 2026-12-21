@@ -20,9 +20,10 @@ function escapeXml(value: string) {
   );
 }
 
-export function buildSitemap(bins: { id: string; updated_at: string }[]) {
+export function buildSitemap(bins: { id: string; updated_at: string }[], collectionPaths: string[] = []) {
   const urls = [
     ...sitemapPages.map((path) => `<url><loc>${SITE_URL}${path}</loc></url>`),
+    ...collectionPaths.map(path => `<url><loc>${escapeXml(SITE_URL + path)}</loc></url>`),
     ...bins.map((bin) => {
       const date = Date.parse(bin.updated_at);
       const modified = Number.isNaN(date)
