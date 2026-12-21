@@ -173,5 +173,16 @@ jobs:
             await page.locator('a.meet-bin').click();
             await page.waitForURL('**/bin/**');
             console.log('Blind Date, local map/globe switching and selected bin navigation passed');
+            const submitted=page.getByText(/^Submitted by @[a-z0-9_]+$/i);
+            await submitted.waitFor({timeout:30000});
+            const username=(await submitted.innerText()).replace(/^Submitted by @/,'').trim();
+            assert.match(username,/^[a-z0-9_]{3,30}$/);
+            await page.goto(base+'/map?passport='+encodeURIComponent(username),{waitUntil:'domcontentloaded',timeout:60000});
+            await page.getByRole('heading',{name:'@'+username+'’s bin map'}).waitFor({timeout:90000});
+            assert.equal(await page.getByRole('region',{name:'Explore bin collections'}).count(),0,'Passport must not expose global collections');
+            await page.getByRole('link',{name:'View passport',exact:true}).waitFor();
+            await page.getByRole('link',{name:'Explore all bins',exact:true}).click();
+            await page.getByRole('region',{name:'Explore bin collections'}).waitFor({timeout:90000});
+            console.log('Passport map, scoped navigation and return to global collections passed');
           } finally { await browser.close(); }
           JS
