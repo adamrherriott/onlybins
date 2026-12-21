@@ -28,12 +28,19 @@ jobs:
           import urllib.request, urllib.error, time, xml.etree.ElementTree as ET
           base = 'https://dev-seo-improvements-onlybins.adamrherriott.workers.dev'
           def get(path):
+              started = time.monotonic()
+              print('HTTP request start', path, flush=True)
               try:
                   with urllib.request.urlopen(urllib.request.Request(base + path, headers={'User-Agent':'OnlyBins-SEO-Validation/1.0','Accept':'*/*'}), timeout=30) as r:
-                      return r.status, r.headers, r.read()
+                      body = r.read()
+                      print('HTTP request complete', path, r.status, round(time.monotonic()-started,3), 'seconds', flush=True)
+                      return r.status, r.headers, body
               except urllib.error.HTTPError as e:
                   print('HTTP failure', path, e.code, 'server:', e.headers.get('Server'), 'cf-ray:', e.headers.get('CF-Ray'), 'mitigated:', e.headers.get('cf-mitigated'))
                   return e.code, e.headers, e.read()
+              except (TimeoutError, urllib.error.URLError) as e:
+                  print('HTTP transport failure', path, type(e).__name__, round(time.monotonic()-started,3), 'seconds', flush=True)
+                  raise
           for attempt in range(6):
               status, headers, body = get('/sitemap.xml')
               if status == 200 and b'http://www.google.com/schemas/sitemap-image/1.1' in body:
