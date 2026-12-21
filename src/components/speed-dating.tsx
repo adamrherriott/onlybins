@@ -363,7 +363,7 @@ function DatingRoom({ userId }: { userId: string }) {
         <div className="date-invite date-start">
           <HeartHandshake className="text-primary" size={36} aria-hidden="true" />
           <h2>{line}</h2>
-          <p>Two bins. Five seconds. Pick the one you’d take home before time runs out.</p>
+          <p>Five seconds. Two bins. One heart. Pick the one you’d take home before time runs out.</p>
           <p>
             Get three second chances each day. Miss a date and it uses one of your {d.limit} daily
             dates, but neither bin gets a vote.
