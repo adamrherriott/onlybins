@@ -59,7 +59,7 @@ export default {
       }
       if (import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
           new URL(request.url).pathname === "/__preview_revision") {
-        return new Response(import.meta.env.VITE_ONLYBINS_PREVIEW_REVISION || "", {
+        return new Response(import.meta.env["VITE_ONLYBINS_PREVIEW_REVISION"] || "", {
           headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Type": "text/plain" },
         });
       }
