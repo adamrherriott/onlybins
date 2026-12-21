@@ -16,6 +16,8 @@ export type Database = {
           country: string;
           created_at: string;
           id: string;
+          image_width: number | null;
+          image_height: number | null;
           image_path: string;
           moderation_status: Database["public"]["Enums"]["moderation_status"];
           owner_id: string;
@@ -42,6 +44,8 @@ export type Database = {
           country?: string;
           created_at?: string;
           id?: string;
+          image_width?: number | null;
+          image_height?: number | null;
           image_path?: string;
           moderation_status?: Database["public"]["Enums"]["moderation_status"];
           owner_id?: string;
