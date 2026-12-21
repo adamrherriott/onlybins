@@ -1189,3 +1189,144 @@ tbody > [data-ranking-moving] { background: var(--card); }
   .date-seconds[data-urgent="true"] svg,.date-card[data-date-result="ghosted"] { animation:none; }
   .date-card[data-date-result="ghosted"] { opacity:.5; }
 }
+
+/* Speed Dating is a five-second game: give its photos and actions the available
+   mobile viewport, not a fixed width-based photo height. Keep the footer below
+   the game and allow normal scrolling on very short screens or with large text. */
+@media (max-width: 767px) {
+  .date-page-header { height: 60px; }
+  .date-page-header .header-inner { padding-inline: 12px; gap: 8px; }
+  .date-page-main { padding: 0 12px calc(105px + env(safe-area-inset-bottom)); }
+  .date-page-viewport {
+    display: flex;
+    flex-direction: column;
+    gap: .45rem;
+    padding-block: .5rem;
+    height: calc(100dvh - 60px - 80px - env(safe-area-inset-bottom));
+    min-height: min-content;
+  }
+  .date-page-viewport > .legal-draft {
+    flex: none;
+    padding: .3rem .55rem;
+    font-size: .75rem;
+    line-height: 1.25;
+  }
+  .date-page-viewport > [aria-label="OnlyBins surprise"] {
+    margin: 0;
+    padding: .4rem .55rem;
+    font-size: .75rem;
+  }
+  .date-page-viewport .page-heading { flex: none; margin: 0; }
+  .date-page-viewport .page-heading h1 { font-size: 1.55rem; }
+  .date-page-viewport .page-heading p { display: none; }
+  .date-page-viewport .dating-room {
+    width: 100%;
+    margin: 0 auto;
+  }
+  .date-page-viewport .dating-room[data-date-playing] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: .4rem;
+    min-height: min-content;
+  }
+  .date-page-viewport .date-progress {
+    flex: none;
+    font-size: .8rem;
+    gap: .2rem .5rem;
+  }
+  .date-page-viewport .date-progress progress { height: .4rem; }
+  .date-page-viewport .date-chances {
+    flex: none;
+    font-size: .8rem;
+    margin: 0;
+    gap: .4rem;
+  }
+  .date-page-viewport .date-chance-hearts { gap: .18rem; }
+  .date-page-viewport .date-chance-hearts svg { width: 1rem; height: 1rem; }
+  .date-page-viewport .date-start {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    margin: .25rem 0 0;
+    padding: .75rem;
+  }
+  .date-page-viewport .date-start > svg { width: 1.7rem; height: 1.7rem; }
+  .date-page-viewport .date-start h2 { font-size: 1.1rem; line-height: 1.2; }
+  .date-page-viewport .date-start > :is(p, label, button) { grid-column: 1 / -1; }
+  .date-page-viewport .date-start p { font-size: .9rem; line-height: 1.4; }
+  .date-page-viewport .date-start button { width: 100%; min-height: 44px; }
+  .date-page-viewport .date-untimed { font-size: .85rem; }
+  .date-page-viewport [data-date-playing="true"] .date-feedback-region { order: 1; flex: none; }
+  .date-page-viewport .date-feedback {
+    min-height: 2.5em;
+    font-size: .78rem;
+    line-height: 1.25;
+  }
+  .date-page-viewport .date-timer-heading { flex: none; min-height: 2.4rem; gap: .4rem; }
+  .date-page-viewport .date-timer-heading .date-line {
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+  .date-page-viewport .date-seconds { font-size: 1rem; }
+  .date-page-viewport [data-date-playing="true"] .date-pair {
+    flex: 1;
+    grid-template-rows: minmax(5.5rem, 1fr) auto auto auto;
+    gap: .25rem .5rem;
+    min-height: min-content;
+  }
+  .date-page-viewport [data-date-playing="true"] .date-card { padding: .35rem; border-radius: .8rem; }
+  .date-page-viewport [data-date-playing="true"] .date-photo { min-height: 5.5rem; }
+  .date-page-viewport [data-date-playing="true"] .date-photo img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: contain;
+  }
+  .date-page-viewport [data-date-playing="true"] .date-card h2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: .9rem;
+    line-height: 1.15;
+    min-height: 2.3em;
+  }
+  .date-page-viewport [data-date-playing="true"] .date-card p {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: .75rem;
+    line-height: 1.2;
+  }
+  .date-page-viewport [data-date-playing="true"] .date-card button {
+    min-height: 48px;
+    border-radius: .6rem;
+  }
+  .date-page-viewport [data-date-playing="true"] .date-pair[data-expired="true"] {
+    grid-template-rows: minmax(4rem, 1fr) auto auto;
+  }
+  .date-page-viewport .date-pair[data-expired="true"] .date-card { grid-row: span 3; }
+  .date-page-viewport .date-pair[data-expired="true"] .date-photo { min-height: 4rem; }
+  .date-page-viewport .date-pair[data-expired="true"] .date-card button { display: none; }
+  .date-page-viewport .date-retry {
+    flex: none;
+    margin: 0;
+    padding: .5rem;
+  }
+  .date-page-viewport .date-retry h2 { font-size: .95rem; line-height: 1.2; }
+  .date-page-viewport .date-retry p { margin: .25rem 0 .4rem; font-size: .75rem; line-height: 1.3; }
+  .date-page-viewport .date-retry-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+  .date-page-viewport .date-retry-actions button {
+    min-width: 0;
+    height: auto;
+    min-height: 44px;
+    white-space: normal;
+    line-height: 1.15;
+    padding: .25rem .35rem;
+    font-size: .8rem;
+  }
+  .date-page-viewport .date-ghost-message { margin: 0; font-size: .85rem; }
+  .date-page-viewport .date-error { margin-top: 0; font-size: .85rem; }
+}

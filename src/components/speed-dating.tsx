@@ -153,8 +153,10 @@ function DateCard({
           </span>
         )}
       </BinProfileLink>
-      <h2>{side.title}</h2>
-      <p>{[side.city, side.country].filter(Boolean).join(", ")}</p>
+      <h2 title={side.title}>{side.title}</h2>
+      <p title={[side.city, side.country].filter(Boolean).join(", ")}>
+        {[side.city, side.country].filter(Boolean).join(", ")}
+      </p>
       {children}
     </article>
   );
@@ -339,7 +341,11 @@ function DatingRoom({ userId }: { userId: string }) {
     vote.mutate({ token: d.token, action, pick, elapsed, round: d });
   }
   return (
-    <section className="dating-room ob-content-reveal" aria-label="Your daily dates">
+    <section
+      className="dating-room ob-content-reveal"
+      data-date-playing={started && shown.state === "ready"}
+      aria-label="Your daily dates"
+    >
       <div className="date-progress">
         <label htmlFor="dates-today">
           {d.used} of {d.limit} dates completed
@@ -363,10 +369,12 @@ function DatingRoom({ userId }: { userId: string }) {
         <div className="date-invite date-start">
           <HeartHandshake className="text-primary" size={36} aria-hidden="true" />
           <h2>{line}</h2>
-          <p>Five seconds. Two bins. One heart. Pick the one you’d take home before time runs out.</p>
           <p>
-            Get three second chances each day. Miss a date and it uses one of your {d.limit} daily
-            dates, but neither bin gets a vote.
+            Five seconds. Two bins. One heart. Pick the one you’d take home before time runs out.
+          </p>
+          <p>
+            Three second chances a day. Missed dates use one of your {d.limit} slots, but neither
+            bin gets a vote.
           </p>
           <label className="date-untimed">
             <input type="checkbox" checked={!timed} onChange={(e) => setTimed(!e.target.checked)} />{" "}
@@ -378,7 +386,7 @@ function DatingRoom({ userId }: { userId: string }) {
         </div>
       ) : (
         <>
-          <div aria-live="polite" aria-atomic="true">
+          <div className="date-feedback-region" aria-live="polite" aria-atomic="true">
             <p className="date-feedback">
               {confirmed && !celebration && (
                 <Heart className="date-saved-heart" fill="currentColor" aria-hidden="true" />
@@ -547,10 +555,7 @@ function ActiveDate({
           <h2>
             <Timer aria-hidden="true" size={20} /> Give love a second chance?
           </h2>
-          <p>
-            Use one of your remaining second chances to restart the same date, or move on. A missed
-            date uses your daily allowance.
-          </p>
+          <p>Retry these two bins, or miss the date and use one daily slot.</p>
           <div className="date-retry-actions">
             <Button disabled={busy || failed || !round.chances} onClick={() => onAction("retry")}>
               <RotateCcw aria-hidden="true" /> Second chance ({round.chances} left)

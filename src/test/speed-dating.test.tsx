@@ -91,8 +91,17 @@ describe("Speed Dating", () => {
     await waitFor(() => expect(fixture.rpc).toHaveBeenCalled());
     await act(async () => resolveDates(initial));
     expect(await screen.findByRole("button", { name: "Start speed dating" })).toBeEnabled();
+    expect(screen.getByRole("region", { name: "Your daily dates" })).toHaveAttribute(
+      "data-date-playing",
+      "false",
+    );
+    expect(screen.getByText(/Five seconds\. Two bins\. One heart\./)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Pick First bin" })).toBeNull();
     await start();
+    expect(screen.getByRole("region", { name: "Your daily dates" })).toHaveAttribute(
+      "data-date-playing",
+      "true",
+    );
     expect(await screen.findByRole("button", { name: "Pick First bin" })).toBeEnabled();
     expect(container.querySelector("[data-loading-skeleton]")).toBeNull();
   });
