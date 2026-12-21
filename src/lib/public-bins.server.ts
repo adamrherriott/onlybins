@@ -8,12 +8,22 @@ export function publicBinsClient(url: string | undefined, key: string | undefine
   return createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
     global: {
-      fetch: (input, init) => {
+      fetch: async (input, init) => {
         const headers = new Headers(init?.headers);
         if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`)
           headers.delete("Authorization");
         headers.set("apikey", key);
-        return fetch(input, { ...init, headers });
+        const started = performance.now();
+        const diagnostic = import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true";
+        const resource = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url).pathname;
+        try {
+          const response = await fetch(input, { ...init, headers });
+          if (diagnostic) console.info("SEO preview upstream", { resource, status: response.status, elapsedMs: Math.round(performance.now() - started) });
+          return response;
+        } catch (error) {
+          if (diagnostic) console.error("SEO preview upstream failed", { resource, elapsedMs: Math.round(performance.now() - started), kind: error instanceof Error ? error.name : "unknown" });
+          throw error;
+        }
       },
     },
   });
