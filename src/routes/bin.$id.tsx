@@ -1,3 +1,4 @@
+import { buildCollections, collectionPath } from "@/lib/bin-collections";
 import { BinProfileScores } from "@/components/bin-profile-scores";
 import BinProfileMap from "@/components/bin-profile-map";
 import { BinHonours } from "@/components/battles";
@@ -246,6 +247,7 @@ function BinDetail() {
         >
           <StatusPill status={bin.moderation_status} />
           <h1 className="text-4xl mt-5 break-words">{bin.title}</h1>
+          {publicBin && <nav aria-label="Related bin collections" className="flex flex-wrap gap-2 mt-3">{buildCollections([publicBin]).map(c=><a key={c.kind} href={collectionPath(c)} className="rounded-full border px-3 py-1 text-sm underline">{c.kind === "types" ? categoryLabel(c.name) : c.name}</a>)}</nav>}
           {publicBin && <BinHonours id={id} />}
           {publicBin && (
             <BinProfileScores
