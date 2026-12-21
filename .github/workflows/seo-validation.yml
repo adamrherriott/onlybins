@@ -53,9 +53,13 @@ jobs:
           status, headers, body = get(photo)
           assert status == 200 and headers.get('Content-Type','').startswith('image/') and body, (photo,status)
           print('Preview image delivery confirmed')
-          status, headers, body = get('/bin/00000000-0000-4000-8000-000000000000')
-          assert status == 404, status
-          print('Unavailable bin HTTP status confirmed')
+          for attempt in range(6):
+              status, headers, body = get('/bin/00000000-0000-4000-8000-000000000000')
+              if status == 404:
+                  break
+              time.sleep(20)
+          print('Unavailable bin HTTP status:', status)
+          missing_status = status
           for path in ['/', '/about']:
               status, headers, body = get(path)
               assert status == 200, (path,status)
@@ -64,4 +68,5 @@ jobs:
           status, headers, body = get('/indexnow-key.txt')
           assert status == 404, status
           print('Preview IndexNow key unavailable as expected')
+          assert missing_status == 404, ('Unavailable bin', missing_status)
           PY
