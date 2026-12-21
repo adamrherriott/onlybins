@@ -16,6 +16,13 @@ export const Route = createFileRoute("/api/public/bin-photo/$id")({
           );
           const bin = await readApprovedBin(client, params.id);
           if (!bin) return new Response(null, { status: 404, headers });
+          // Synthetic stress fixtures reference existing preview photos without sharing storage paths.
+          if (import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" && process.env["SUPABASE_URL"] === "https://kblmoatoltkyqwkbhryp.supabase.co" && /^f17e0000-0000-4000-8000-/.test(params.id)) {
+            const source = /^stress-fixtures\/([0-9a-f-]{36})\/[0-9a-f-]{36}$/.exec(bin.image_path)?.[1];
+            if (source && z.string().uuid().safeParse(source).success && !source.startsWith("f17e0000-")) {
+              return new Response(null, { status: 302, headers: { ...headers, Location: "/api/public/bin-photo/" + source + new URL(request.url).search } });
+            }
+          }
           if (
             import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
             /^babe1111-0000-4000-8000-00000000000[123]$/.test(params.id)
