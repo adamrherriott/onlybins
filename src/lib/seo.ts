@@ -1,7 +1,7 @@
 export const SITE_URL = "https://onlybins.app";
 export const SITE_DESCRIPTION =
-  "OnlyBins is the free, ad-free global community for bin lovers and bin spotters. Discover bin photos, vote Love or Pass, explore the map and share your own finds.";
-export const HOME_TITLE = "OnlyBins – Spot, share and swipe on bins";
+  "Discover funny, unusual and interesting bins around the world. Share bin photos, swipe Love or Pass and explore the free, ad-free OnlyBins community.";
+export const HOME_TITLE = "OnlyBins – Tinder for bins | Bin spotting and photos";
 
 type PageHeadOptions = {
   path?: string;
