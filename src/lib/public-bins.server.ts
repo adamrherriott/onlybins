@@ -32,7 +32,7 @@ export function publicBinsClient(url: string | undefined, key: string | undefine
 export async function readApprovedBin(client: ReturnType<typeof publicBinsClient>, id: string) {
   const { data, error } = await client
     .from("bins")
-    .select("id, owner_id, title, caption, city, country, category, image_path, moderation_status")
+    .select("id, owner_id, title, caption, city, country, category, image_path, image_width, image_height, moderation_status")
     .eq("id", id)
     .eq("moderation_status", "approved")
     .maybeSingle();
