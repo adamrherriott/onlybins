@@ -9,6 +9,7 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 import type { ConfigEnv } from "vite";
 
 const ciBranch = process.env["WORKERS_CI_BRANCH"];
@@ -17,6 +18,11 @@ if (ciBranch === "main" && forceIsolated) {
   throw new Error("Refusing to build an isolated test client for the production branch.");
 }
 const isolatedTest = forceIsolated || (!!ciBranch && ciBranch !== "main");
+
+let previewRevision = "";
+if (isolatedTest) {
+  try { previewRevision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(); } catch { /* local builds without git */ }
+}
 
 const appConfig = defineConfig({
   plugins: [
@@ -54,6 +60,7 @@ const appConfig = defineConfig({
         : [],
     },
     define: {
+      "import.meta.env.VITE_ONLYBINS_PREVIEW_REVISION": JSON.stringify(previewRevision),
       "import.meta.env.VITE_ONLYBINS_ISOLATED_TEST": JSON.stringify(
         isolatedTest ? "true" : "false",
       ),
