@@ -1,4 +1,5 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { BinProfileLink } from "@/components/bin-profile-link";
 import { getMapBins } from "@/lib/bin-map.functions";
 import { buildCollections, collectionIndexable, collectionPath, type BinCollection } from "@/lib/bin-collections";
 import { categoryLabel, pageHead } from "@/lib/bins";
@@ -29,10 +30,10 @@ function CollectionGallery({c}:{c:BinCollection}){
     <Link to="/map" search={{}} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline"><ArrowLeft size={18} aria-hidden="true"/> World Bin Map</Link>
     <header className="space-y-1"><h1 className="break-words text-2xl font-bold sm:text-3xl">{title(c)}</h1><p className="text-sm text-muted-foreground">{c.bins.length} {c.bins.length===1?"bin":"bins"} · Ready to mingle</p></header>
     <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
-      {c.bins.slice(0,limit).map(b=><Link key={b.id} to="/bin/$id" params={{id:b.id}} className="min-w-0 overflow-hidden rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-2">
+      {c.bins.slice(0,limit).map(b=><BinProfileLink key={b.id} to="/bin/$id" params={{id:b.id}} source="collection-gallery" className="min-w-0 overflow-hidden rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-2">
         <img className="aspect-square w-full bg-muted object-cover" loading="lazy" decoding="async" src={"/api/public/bin-photo/"+encodeURIComponent(b.id)+"?size=thumbnail"} alt={b.title+" – "+categoryLabel(b.category)}/>
         <div className="space-y-1 p-2 sm:p-3"><strong className="block break-words text-sm leading-snug">{b.title}</strong><p className="flex items-start gap-1 break-words text-xs text-muted-foreground"><MapPin size={13} className="mt-0.5 shrink-0" aria-hidden="true"/><span className="min-w-0">{[b.city,b.country].filter(Boolean).join(", ")}</span></p></div>
-      </Link>)}
+      </BinProfileLink>)}
     </div>
     {c.bins.length>limit&&<button type="button" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border font-semibold" onClick={()=>setLimit(n=>n+24)}>Show more bins <ChevronDown size={17} aria-hidden="true"/></button>}
   </section>;
