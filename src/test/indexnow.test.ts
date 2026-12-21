@@ -35,7 +35,7 @@ describe("IndexNow HTTP safeguards", () => {
     expect(await submitIndexNow([id, id, "invalid"], "https://onlybins.app", send))
       .toBe(status === 200 || status === 202 ? "accepted" : "retry");
     expect(send).toHaveBeenCalledTimes(1);
-    const payload = JSON.parse(String(send.mock.calls[0][1]?.body));
+    const payload = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
     expect(payload.urlList).toEqual(["https://onlybins.app/bin/" + id]);
   });
   it.each([
