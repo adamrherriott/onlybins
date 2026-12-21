@@ -1,0 +1,24 @@
+name: SEO validation
+on:
+  push:
+    branches: ['dev/seo-improvements']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ONLYBINS_ISOLATED_TEST: 'true'
+      VITE_ONLYBINS_ISOLATED_TEST: 'true'
+      WORKERS_CI_BRANCH: dev/seo-improvements
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
