@@ -79,7 +79,7 @@ export const Route = createFileRoute("/bin/$id")({
     const imageAlt = `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}`;
     return pageHead(`${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}`, description, {
       path: `/bin/${encodeURIComponent(bin.id)}`,
-      image: { url: publicBinPhotoUrl(bin.id), alt: imageAlt },
+      image: { url: publicBinPhotoUrl(bin.id), alt: imageAlt, ...(bin.image_width && bin.image_height ? { width: bin.image_width, height: bin.image_height } : {}) },
       jsonLd: {
         "@context": "https://schema.org",
         "@type": "WebPage",
@@ -95,6 +95,7 @@ export const Route = createFileRoute("/bin/$id")({
           name: bin.title,
           "@id": `${publicBinUrl(bin.id)}#photo`,
           representativeOfPage: true,
+          ...(bin.image_width && bin.image_height ? { width: bin.image_width, height: bin.image_height } : {}),
           contentUrl: publicBinPhotoUrl(bin.id),
           caption: bin.caption || imageAlt,
           ...(location ? { contentLocation: { "@type": "Place", name: location } } : {}),
