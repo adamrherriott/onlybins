@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { getMapBins } from "@/lib/bin-map.functions";
-import { buildCollections, collectionIndexable, collectionPath } from "@/lib/bin-collections";
+import { buildCollections, collectionIndexable, collectionPath, type BinCollection } from "@/lib/bin-collections";
 import { categoryLabel, pageHead } from "@/lib/bins";
 import { useState } from "react";
 export const Route = createFileRoute("/collections/$kind/$slug")({
@@ -12,10 +12,10 @@ export const Route = createFileRoute("/collections/$kind/$slug")({
   head: ({loaderData:c})=>c?pageHead(title(c),description(c),{path:collectionPath(c),noindex:!collectionIndexable(c)}):pageHead("Collection unavailable","This collection is not available.",{noindex:true}),
   component: CollectionPage,
 });
-function title(c: NonNullable<ReturnType<typeof Route.useLoaderData>>) {
+function title(c: BinCollection) {
   return c.kind==="types"?categoryLabel(c.name):"Bins in "+c.name+(c.country?", "+c.country:"");
 }
-function description(c: NonNullable<ReturnType<typeof Route.useLoaderData>>) {
+function description(c: BinCollection) {
   return "Explore "+c.bins.length+" bin photos in the "+title(c)+" collection on OnlyBins. Meet the bins and share your own finds.";
 }
 function CollectionPage(){
