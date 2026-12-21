@@ -29,7 +29,7 @@ export async function submitIndexNow(
       body: JSON.stringify({
         host: new URL(PUBLIC_APP_URL).hostname,
         key,
-        keyLocation: `${PUBLIC_APP_URL}/${key}.txt`,
+        keyLocation: `${PUBLIC_APP_URL}/indexnow-key.txt`,
         urlList: urls,
       }),
       signal: AbortSignal.timeout(5000),
