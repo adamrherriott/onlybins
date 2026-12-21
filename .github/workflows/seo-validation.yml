@@ -128,13 +128,22 @@ jobs:
           const browser = await chromium.launch({headless:true});
           try {
             const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+            page.on('pageerror',e=>console.log('Browser error:',e.message));
+            page.on('requestfailed',r=>console.log('Request failed:',new URL(r.url()).pathname,r.failure()?.errorText));
+            page.on('response',r=>{if(r.status()>=400) console.log('Browser HTTP',r.status(),new URL(r.url()).pathname)});
             const base='https://dev-seo-improvements-onlybins.adamrherriott.workers.dev';
             await page.goto(base+'/map',{waitUntil:'domcontentloaded',timeout:60000});
             const panel=page.getByRole('region',{name:'Explore bin collections'});
             await panel.waitFor({timeout:60000});
             const cities=panel.getByRole('button',{name:'Cities',exact:true});
-            await cities.click();
+            await page.waitForLoadState('load',{timeout:60000});
+            for(let attempt=0;attempt<5;attempt++){
+              await cities.click();
+              if(await cities.getAttribute('aria-pressed')==='true') break;
+              await page.waitForTimeout(1000);
+            }
             await page.waitForFunction(()=>document.querySelector('button.collection-tab[aria-pressed=true]')?.textContent==='Cities');
+            console.log('Cities tab interaction confirmed');
             const search=panel.getByRole('textbox',{name:'Search collections'});
             await search.fill('London');
             await panel.getByRole('link',{name:/London.*Canada/i}).waitFor();
