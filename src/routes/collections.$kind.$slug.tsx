@@ -15,10 +15,13 @@ export const Route = createFileRoute("/collections/$kind/$slug")({
   component: CollectionPage,
 });
 function title(c: BinCollection) {
-  return c.kind==="types"?categoryLabel(c.name):"Bins in "+c.name+(c.country?", "+c.country:"");
+  return c.kind==="types"?categoryLabel(c.name)+" bin photos":"Bins in "+c.name+(c.country?", "+c.country:"");
 }
 function description(c: BinCollection) {
-  return "Explore "+c.bins.length+" bin photos in the "+title(c)+" collection on OnlyBins. Meet the bins and share your own finds.";
+  const count = c.bins.length+" "+(c.bins.length===1?"photo":"photos");
+  return c.kind==="types"
+    ? "Discover "+count+" in the "+categoryLabel(c.name)+" collection on OnlyBins. Browse community finds and share your own bin photos."
+    : "Explore "+count+" of bins in "+c.name+(c.country?", "+c.country:"")+". Discover local bin spotting finds and share your own on OnlyBins.";
 }
 function CollectionPage(){
   const c=Route.useLoaderData();
@@ -28,7 +31,7 @@ function CollectionGallery({c}:{c:BinCollection}){
   const [limit,setLimit]=useState(24);
   return <section className="min-w-0 space-y-4" aria-label="Bin collection">
     <Link to="/map" search={{}} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline"><ArrowLeft size={18} aria-hidden="true"/> World Bin Map</Link>
-    <header className="space-y-1"><h1 className="break-words text-2xl font-bold sm:text-3xl">{title(c)}</h1><p className="text-sm text-muted-foreground">{c.bins.length} {c.bins.length===1?"bin":"bins"} · Ready to mingle</p></header>
+    <header className="space-y-1"><h1 className="break-words text-2xl font-bold sm:text-3xl">{title(c)}</h1><p className="text-sm text-muted-foreground">{c.bins.length} {c.bins.length===1?"bin":"bins"} · Ready to mingle</p><p className="text-sm text-muted-foreground">{description(c)}</p></header>
     <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
       {c.bins.slice(0,limit).map(b=><BinProfileLink key={b.id} to="/bin/$id" params={{id:b.id}} source="collection-gallery" className="min-w-0 overflow-hidden rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-2">
         <img className="aspect-square w-full bg-muted object-cover" loading="lazy" decoding="async" src={"/api/public/bin-photo/"+encodeURIComponent(b.id)+"?size=thumbnail"} alt={b.title+" – "+categoryLabel(b.category)}/>
