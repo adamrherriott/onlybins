@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, HeartHandshake } from "lucide-react";
+import { Heart, HeartHandshake, Ghost, Timer, RotateCcw } from "lucide-react";
 import { engagementRpc } from "@/lib/engagement";
 import { triggerHaptic } from "@/lib/haptics";
 import { useAuth } from "@/hooks/use-auth";
@@ -13,6 +13,13 @@ import { AccountAgreementGate } from "./account-agreement";
 import { LiquidHeart } from "./liquid-heart";
 import { VoteActionButton } from "./vote-action-button";
 import { DatingSkeleton } from "./page-skeletons";
+import {
+  datePhrase,
+  DATE_DURATION_MS,
+  QUICK_DATE_MS,
+  DATE_WARNING_SECONDS,
+} from "@/lib/date-phrases";
+import { useDateClock } from "@/hooks/use-date-clock";
 
 type Side = { id: string; title: string; city: string; country: string };
 type Session = {
@@ -23,11 +30,22 @@ type Session = {
   state: "ready" | "full" | "empty";
   returning: boolean;
   accepted: boolean;
+  chances?: number;
+  expired?: boolean;
+  outcome?: "picked" | "expired" | "retried" | "missed";
   token?: string;
   sides?: Side[];
 };
 const PICK_CELEBRATION_MS = 240;
-type Celebration = { round: Session; pick: string };
+type Celebration = { round: Session; pick?: string | undefined };
+type Action = "pick" | "untimed_pick" | "expire" | "retry" | "miss";
+type DateAction = {
+  token: string;
+  action: Action;
+  pick?: string | undefined;
+  elapsed?: number | undefined;
+  round: Session;
+};
 
 const messages = {
   start: [
@@ -69,6 +87,7 @@ function useDates() {
     queryFn: () => engagementRpc<Session>("ob_date_session"),
     enabled: ready && !!user?.email_confirmed_at,
     staleTime: 0,
+    refetchOnWindowFocus: false,
     retry: false,
   });
   const { refetch, data } = query;
@@ -103,9 +122,11 @@ function DateCard({
   side,
   result,
   children,
+  onImageReady,
 }: {
   side: Side;
-  result?: "chosen" | "passed" | undefined;
+  result?: "chosen" | "passed" | "ghosted" | undefined;
+  onImageReady?: (id: string) => void;
   children?: ReactNode;
 }) {
   return (
@@ -117,15 +138,25 @@ function DateCard({
         aria-label={"View " + side.title}
         className="date-photo"
       >
-        <img alt={side.title} src={"/api/public/bin-photo/" + side.id} />
+        <img
+          alt={side.title}
+          src={"/api/public/bin-photo/" + side.id}
+          ref={(node) => {
+            if (node?.complete) onImageReady?.(side.id);
+          }}
+          onLoad={() => onImageReady?.(side.id)}
+          onError={() => onImageReady?.(side.id)}
+        />
         {result === "chosen" && (
           <span className="date-winner-heart" aria-hidden="true">
             <LiquidHeart />
           </span>
         )}
       </BinProfileLink>
-      <h2>{side.title}</h2>
-      <p>{[side.city, side.country].filter(Boolean).join(", ")}</p>
+      <h2 title={side.title}>{side.title}</h2>
+      <p title={[side.city, side.country].filter(Boolean).join(", ")}>
+        {[side.city, side.country].filter(Boolean).join(", ")}
+      </p>
       {children}
     </article>
   );
@@ -188,8 +219,9 @@ function DatingRoom({ userId }: { userId: string }) {
   const q = useDates();
   const qc = useQueryClient();
   const [offset] = useState(() => Math.floor(Math.random() * 1000));
+  const [started, setStarted] = useState(false);
+  const [timed, setTimed] = useState(true);
   const [feedback, setFeedback] = useState("");
-  // Only hold the outgoing visuals; the query cache always contains the latest server session.
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const pickLocked = useRef(false);
   useEffect(() => {
@@ -200,13 +232,14 @@ function DatingRoom({ userId }: { userId: string }) {
       pickLocked.current = false;
     };
     const changed = (event: MediaQueryListEvent) => {
-      if (event.matches) finish();
+      if (event.matches && celebration.pick) finish();
     };
-    if (media.matches) {
+    if (media.matches && celebration.pick) {
       finish();
       return;
     }
-    const timer = window.setTimeout(finish, PICK_CELEBRATION_MS);
+    // Leave enough time to read a missed-date message, even with reduced motion.
+    const timer = window.setTimeout(finish, celebration.pick ? PICK_CELEBRATION_MS : 1250);
     media.addEventListener?.("change", changed);
     return () => {
       window.clearTimeout(timer);
@@ -214,36 +247,54 @@ function DatingRoom({ userId }: { userId: string }) {
     };
   }, [celebration]);
   const vote = useMutation({
-    mutationFn: ({ token, pick }: { token: string; pick: string; round: Session }) =>
-      engagementRpc<Session>("ob_date_session", { p_token: token, p_pick: pick }),
+    mutationFn: ({ token, pick, action, elapsed }: DateAction) =>
+      engagementRpc<Session>("ob_date_game", {
+        p_token: token,
+        p_pick: pick ?? null,
+        p_action: action,
+        p_elapsed_ms: elapsed ?? null,
+      }),
     onMutate: async () => {
       await qc.cancelQueries({ queryKey: ["speed-dating", userId] });
     },
-    onSuccess: (data, { round, pick }) => {
-      if (data.accepted) {
+    onSuccess: (data, { round, pick, elapsed, action }) => {
+      if (data.accepted && data.outcome === "picked") {
         triggerHaptic("date");
         if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           setCelebration({ round, pick });
         } else {
           pickLocked.current = false;
         }
-      } else {
-        pickLocked.current = false;
-      }
-      qc.setQueryData(["speed-dating", userId], data);
-      setFeedback(
-        data.accepted
-          ? messages.saved[(offset + data.used) % messages.saved.length]!
-          : "Your dates have changed. Here’s where you are now.",
-      );
-      void qc.invalidateQueries({ queryKey: ["date-board"] });
-      if (data.accepted) {
+        setFeedback(
+          datePhrase(
+            action === "pick" && elapsed !== undefined && elapsed <= QUICK_DATE_MS
+              ? "quick"
+              : "saved",
+            offset,
+            data.used,
+          ),
+        );
+        void qc.invalidateQueries({ queryKey: ["date-board"] });
         void qc.invalidateQueries({ queryKey: ["botw-current"] });
         void qc.invalidateQueries({ queryKey: ["binfluencers"] });
         void qc.invalidateQueries({ queryKey: ["public-bin"], refetchType: "none" });
+        void qc.invalidateQueries({ queryKey: ["my-bin-type", userId] });
+      } else if (data.accepted && data.outcome === "missed") {
+        setCelebration({ round });
+        setFeedback(datePhrase("missed", offset, data.used) + " No vote cast.");
+      } else {
+        pickLocked.current = false;
+        setFeedback(
+          data.accepted && data.outcome === "retried"
+            ? datePhrase("retried", offset, data.used + 3 - (data.chances ?? 3))
+            : data.accepted && data.outcome === "expired"
+              ? datePhrase("expired", offset, data.used + 3 - (data.chances ?? 3))
+              : "Your dates have changed. Here’s where you are now.",
+        );
       }
-      void qc.invalidateQueries({ queryKey: ["my-badges", userId] });
-      void qc.invalidateQueries({ queryKey: ["my-bin-type", userId] });
+      qc.setQueryData(["speed-dating", userId], data);
+      if (data.outcome === "picked" || data.outcome === "missed")
+        void qc.invalidateQueries({ queryKey: ["my-badges", userId] });
     },
     onError: () => {
       pickLocked.current = false;
@@ -262,12 +313,13 @@ function DatingRoom({ userId }: { userId: string }) {
       <DatingSkeleton />
     );
   const left = d.limit - d.used;
+  const chances = d.chances ?? 3;
   const shown = celebration?.round ?? d;
-  const shownLeft = shown.limit - shown.used;
   const saving = vote.isPending && celebration === null;
   const busy = vote.isPending || celebration !== null;
-  const confirmed = vote.isSuccess && vote.data.accepted;
-  const entering = !celebration && confirmed && vote.data.token === d.token;
+  const confirmed = vote.isSuccess && vote.data.accepted && vote.data.outcome === "picked";
+  const entering =
+    !celebration && vote.isSuccess && vote.data.accepted && vote.data.token === d.token;
   const chosenName = confirmed
     ? vote.variables?.round.sides?.find((side) => side.id === vote.variables?.pick)?.title
     : undefined;
@@ -276,25 +328,24 @@ function DatingRoom({ userId }: { userId: string }) {
       ? messages.empty
       : shown.state === "full"
         ? messages.full
-        : shownLeft === 1
-          ? messages.last
-          : shown.used > 0 && shown.used * 2 === shown.limit
-            ? messages.halfway
-            : shown.used
-              ? messages.choice
-              : shown.returning
-                ? messages.returning
-                : messages.start;
+        : shown.returning
+          ? messages.returning
+          : messages.start;
   const line = lines[(offset + shown.used) % lines.length];
 
-  function choose(pick: string) {
+  function actOnDate(action: Action, pick?: string | undefined, elapsed?: number | undefined) {
     if (busy || pickLocked.current || !d?.token) return;
     pickLocked.current = true;
     setFeedback("");
-    vote.mutate({ token: d.token, pick, round: d });
+    if (action === "expire") triggerHaptic("date-expired");
+    vote.mutate({ token: d.token, action, pick, elapsed, round: d });
   }
   return (
-    <section className="dating-room ob-content-reveal" aria-label="Your daily dates">
+    <section
+      className="dating-room ob-content-reveal"
+      data-date-playing={started && shown.state === "ready"}
+      aria-label="Your daily dates"
+    >
       <div className="date-progress">
         <label htmlFor="dates-today">
           {d.used} of {d.limit} dates completed
@@ -302,48 +353,219 @@ function DatingRoom({ userId }: { userId: string }) {
         <strong>{left} left today</strong>
         <progress id="dates-today" className="achievement-progress" value={d.used} max={d.limit} />
       </div>
-      <div aria-live="polite" aria-atomic="true">
-        <p className="date-line">{line}</p>
-        <p className="date-feedback">
-          {confirmed && !celebration && (
-            <Heart className="date-saved-heart" fill="currentColor" aria-hidden="true" />
-          )}
-          {chosenName && <span className="sr-only">You picked {chosenName}. </span>}
-          {saving ? "Saving your pick…" : feedback}
-        </p>
-      </div>
       {shown.state === "ready" && (
-        <div className={entering ? "date-pair date-pair-entering" : "date-pair"} aria-busy={busy}>
-          {shown.sides?.map((s) => (
-            <DateCard
-              key={s.id}
-              side={s}
-              result={celebration ? (s.id === celebration.pick ? "chosen" : "passed") : undefined}
-            >
-              <VoteActionButton
-                type="button"
-                aria-label={"Pick " + s.title}
-                pending={saving && vote.variables?.pick === s.id}
-                disabled={busy || !shown.token}
-                onClick={() => choose(s.id)}
-              >
-                {celebration?.pick === s.id ? "Picked!" : "Pick me"}{" "}
-                <Heart aria-hidden="true" size={16} fill="currentColor" />
-              </VoteActionButton>
-            </DateCard>
-          ))}
+        <div className="date-chances" aria-label={chances + " second chances left today"}>
+          <span aria-hidden="true" className="date-chance-hearts">
+            {[0, 1, 2].map((i) => (
+              <Heart key={i} size={18} fill={i < chances ? "currentColor" : "none"} />
+            ))}
+          </span>
+          <span>
+            {chances} second {chances === 1 ? "chance" : "chances"} left today
+          </span>
         </div>
       )}
-      {vote.isError && (
-        <p role="alert">Couldn’t confirm your pick. Try again and we’ll check your date.</p>
-      )}
-      {shown.state !== "ready" && (
-        <Button asChild variant="outline">
-          <Link to="/binboard" search={{ period: "weekly", board: "dating" }}>
-            See the Speed Dating Binboard
-          </Link>
-        </Button>
+      {shown.state === "ready" && !started ? (
+        <div className="date-invite date-start">
+          <HeartHandshake className="text-primary" size={36} aria-hidden="true" />
+          <h2>{line}</h2>
+          <p>
+            Five seconds. Two bins. One heart. Pick the one you’d take home before time runs out.
+          </p>
+          <p>
+            Three second chances a day. Missed dates use one of your {d.limit} slots, but neither
+            bin gets a vote.
+          </p>
+          <label className="date-untimed">
+            <input type="checkbox" checked={!timed} onChange={(e) => setTimed(!e.target.checked)} />{" "}
+            Play without a timer
+          </label>
+          <Button onClick={() => setStarted(true)}>
+            <Heart fill="currentColor" aria-hidden="true" /> Start speed dating
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div className="date-feedback-region" aria-live="polite" aria-atomic="true">
+            <p className="date-feedback">
+              {confirmed && !celebration && (
+                <Heart className="date-saved-heart" fill="currentColor" aria-hidden="true" />
+              )}
+              {chosenName && <span className="sr-only">You picked {chosenName}. </span>}
+              {saving
+                ? vote.variables?.pick
+                  ? "Saving your pick…"
+                  : "Checking your date…"
+                : feedback}
+            </p>
+          </div>
+          {shown.state === "ready" && shown.token && (
+            <ActiveDate
+              key={shown.token}
+              userId={userId}
+              round={shown}
+              timed={timed}
+              busy={busy}
+              savingPick={saving ? vote.variables?.pick : undefined}
+              failed={vote.isError}
+              celebration={celebration}
+              entering={entering}
+              offset={offset}
+              onAction={actOnDate}
+            />
+          )}
+          {vote.isError && (
+            <div role="alert" className="date-error">
+              Couldn’t confirm your date. Try again and we’ll check where you are.
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (!vote.variables || pickLocked.current || busy) return;
+                  pickLocked.current = true;
+                  vote.mutate(vote.variables);
+                }}
+              >
+                Try again
+              </Button>
+            </div>
+          )}
+          {shown.state !== "ready" && (
+            <>
+              <p className="date-line">{line}</p>
+              <Button asChild variant="outline">
+                <Link to="/binboard" search={{ period: "weekly", board: "dating" }}>
+                  See the Speed Dating Binboard
+                </Link>
+              </Button>
+            </>
+          )}
+        </>
       )}
     </section>
+  );
+}
+
+function ActiveDate({
+  userId,
+  round,
+  timed,
+  busy,
+  savingPick,
+  failed,
+  celebration,
+  entering,
+  offset,
+  onAction,
+}: {
+  userId: string;
+  round: Session;
+  timed: boolean;
+  busy: boolean;
+  savingPick?: string | undefined;
+  failed: boolean;
+  celebration: Celebration | null;
+  entering: boolean;
+  offset: number;
+  onAction: (action: Action, pick?: string | undefined, elapsed?: number | undefined) => void;
+}) {
+  const [loaded, setLoaded] = useState<string[]>([]);
+  const ready = !!round.sides?.length && round.sides.every((s) => loaded.includes(s.id));
+  const { seconds, pairRef, elapsed } = useDateClock(
+    userId,
+    round.token!,
+    timed && ready && !busy && !failed && !round.expired,
+    () => onAction("expire"),
+    () => triggerHaptic("date-warning"),
+  );
+  const rememberImage = (id: string) => setLoaded((old) => (old.includes(id) ? old : [...old, id]));
+  const stage = seconds <= DATE_WARNING_SECONDS ? "late" : seconds <= 3 ? "middle" : "early";
+  const sequence = round.used + 3 - (round.chances ?? 3);
+  const ghosted = !!celebration && !celebration.pick;
+  const canPick = ready && !busy && !failed && !round.expired && (!timed || seconds > 0);
+  function choose(id: string) {
+    if (!canPick) return;
+    if (timed && elapsed.current >= DATE_DURATION_MS) {
+      onAction("expire");
+      return;
+    }
+    onAction(timed ? "pick" : "untimed_pick", id, timed ? Math.floor(elapsed.current) : undefined);
+  }
+  return (
+    <>
+      <div className="date-timer-heading">
+        <p className="date-line" aria-live="polite">
+          {round.expired
+            ? "Time’s up!"
+            : !ready
+              ? "Getting your dates ready…"
+              : datePhrase(timed ? stage : "early", offset, sequence)}
+        </p>
+        {timed && !round.expired && !ghosted && (
+          <span
+            className="date-seconds"
+            data-urgent={seconds <= DATE_WARNING_SECONDS && ready}
+            aria-label={seconds + " seconds remaining"}
+          >
+            <Heart size={19} fill="currentColor" aria-hidden="true" /> {seconds}s
+          </span>
+        )}
+      </div>
+      <div
+        ref={pairRef}
+        className={entering ? "date-pair date-pair-entering" : "date-pair"}
+        data-timed={timed}
+        data-expired={!!round.expired || ghosted}
+        aria-busy={busy}
+      >
+        {round.sides?.map((s) => (
+          <DateCard
+            key={s.id}
+            side={s}
+            onImageReady={rememberImage}
+            result={
+              ghosted
+                ? "ghosted"
+                : celebration
+                  ? s.id === celebration.pick
+                    ? "chosen"
+                    : "passed"
+                  : undefined
+            }
+          >
+            <VoteActionButton
+              type="button"
+              aria-label={"Pick " + s.title}
+              pending={savingPick === s.id}
+              disabled={!canPick}
+              onClick={() => choose(s.id)}
+            >
+              {celebration?.pick === s.id ? "Picked!" : "Pick me"}{" "}
+              <Heart aria-hidden="true" size={16} fill="currentColor" />
+            </VoteActionButton>
+          </DateCard>
+        ))}
+      </div>
+      {ghosted && (
+        <div className="date-ghost-message" role="status">
+          <Ghost aria-hidden="true" /> Date missed
+        </div>
+      )}
+      {round.expired && !ghosted && (
+        <div className="date-retry">
+          <h2>
+            <Timer aria-hidden="true" size={20} /> Give love a second chance?
+          </h2>
+          <p>Retry these two bins, or miss the date and use one daily slot.</p>
+          <div className="date-retry-actions">
+            <Button disabled={busy || failed || !round.chances} onClick={() => onAction("retry")}>
+              <RotateCcw aria-hidden="true" /> Second chance ({round.chances} left)
+            </Button>
+            <Button variant="outline" disabled={busy || failed} onClick={() => onAction("miss")}>
+              Miss this date
+            </Button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

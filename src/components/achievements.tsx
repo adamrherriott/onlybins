@@ -26,6 +26,10 @@ import {
   Sparkles,
   Magnet,
   Gem,
+  Zap,
+  Ghost,
+  Timer,
+  HeartPulse,
 } from "lucide-react";
 import { badgeRarityLabel } from "@/lib/achievement-rarity";
 import { newestBadgesFirst } from "@/lib/achievement-order";
@@ -58,6 +62,11 @@ const marks = {
   "date-rubbish": Sparkles,
   "date-magnet": Magnet,
   "date-eligible": Gem,
+  "date-first-sight": Zap,
+  "date-ghost": Ghost,
+  "date-last-minute": Timer,
+  "date-no-ghosts": HeartPulse,
+  "date-speed-demon": Flame,
   "fussy-flirt": HeartCrack,
   passport: Stamp,
   heart: Heart,

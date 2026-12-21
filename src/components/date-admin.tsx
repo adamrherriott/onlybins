@@ -32,6 +32,8 @@ type DateReport = {
   limit: number;
   nextLimit: number;
   votes: number;
+  missed?: number;
+  completed?: number;
   users: number;
   full: number;
   pairs: number;
@@ -134,9 +136,14 @@ export function DateAdmin() {
         <>
           <dl ref={metricsRef} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
-              ["Votes / completed match-ups", d.votes],
+              ["Votes cast", d.votes],
+              ["Missed dates", d.missed ?? 0],
+              ["Completed match-ups", d.completed ?? d.votes],
               ["Participating members", d.users],
-              ["Dates per participant", d.users ? (d.votes / d.users).toFixed(1) : "—"],
+              [
+                "Dates per participant",
+                d.users ? ((d.completed ?? d.votes) / d.users).toFixed(1) : "—",
+              ],
               ["Members reaching their daily allowance", d.full],
               ["Available pairings", d.pairs],
             ].map(([k, v]) => (

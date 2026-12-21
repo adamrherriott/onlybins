@@ -293,6 +293,18 @@ function Account() {
   );
 }
 export function AppShell({ children }: { children: ReactNode }) {
+  const speedDating = useLocation({ select: (location) => location.pathname === "/speed-dating" });
+  const pageContent = (
+    <>
+      {import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" && (
+        <aside className="legal-draft" aria-label="Test app">
+          Test app — accounts and uploads are separate from OnlyBins.
+        </aside>
+      )}
+      <SeasonalSurprise />
+      {children}
+    </>
+  );
   return (
     <>
       <a
@@ -308,7 +320,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         Skip to main content
       </a>
-      <header className="app-header">
+      <header className={speedDating ? "app-header date-page-header" : "app-header"}>
         <div className="header-inner">
           <Link to="/" className="brand" aria-label="OnlyBins home">
             <img
@@ -323,14 +335,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Account />
         </div>
       </header>
-      <main className="main-content" id="main-content" tabIndex={-1}>
-        {import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" && (
-          <aside className="legal-draft" aria-label="Test app">
-            Test app — accounts and uploads are separate from OnlyBins.
-          </aside>
-        )}
-        <SeasonalSurprise />
-        {children}
+      <main
+        className={speedDating ? "main-content date-page-main" : "main-content"}
+        id="main-content"
+        tabIndex={-1}
+      >
+        {speedDating ? <div className="date-page-viewport">{pageContent}</div> : pageContent}
         <footer className="app-footer">
           <div className="footer-brand">
             <img src={BRAND.logos.ink} alt="OnlyBins" width={292} height={89} />

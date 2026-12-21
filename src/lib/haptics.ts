@@ -3,6 +3,8 @@ const patterns = {
   love: 60,
   pass: 35,
   date: [50, 60, 65],
+  "date-warning": 35,
+  "date-expired": [45, 45, 45],
   achievement: [50, 60, 50, 60, 80],
   upload: 100,
   test: 250,
