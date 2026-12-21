@@ -42,13 +42,18 @@ import {
   matchingDiscoverProfile,
   linkedOriginForRenderedBin,
 } from "@/lib/bin-profile-transition";
-import { useServerFn } from "@tanstack/react-start";
+import { useServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { SITE_URL } from "@/lib/seo";
 import type { z } from "zod";
 import { moderationBinTab, useModerationAction, useModerationJobs } from "@/hooks/use-moderation";
 
 type BinSearch = { moderation?: z.infer<typeof moderationBinTab> | undefined; from?: "map" };
+
+const markUnavailable = createServerOnlyFn(async () => {
+  const { setResponseStatus } = await import("@tanstack/react-start/server");
+  setResponseStatus(404);
+});
 
 const publicBinQuery = (id: string) =>
   queryOptions({
@@ -64,8 +69,7 @@ export const Route = createFileRoute("/bin/$id")({
   loader: async ({ params, context }) => {
     const bin = await context.queryClient.fetchQuery(publicBinQuery(params.id));
     if (!bin && typeof window === "undefined") {
-      const { setResponseStatus } = await import("@tanstack/react-start/server");
-      setResponseStatus(404);
+      await markUnavailable();
     }
     return bin;
   },
