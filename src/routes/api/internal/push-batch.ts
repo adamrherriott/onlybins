@@ -21,6 +21,13 @@ export const Route = createFileRoute("/api/internal/push-batch")({
         try {
           const { runPushBatch } = await import("@/lib/push.server");
           await runPushBatch();
+          // SEO failures must never change the outcome of a push batch.
+          try {
+            const { runIndexNowJob } = await import("@/lib/indexnow-job.server");
+            await runIndexNowJob(request.url);
+          } catch {
+            console.error("IndexNow batch failed; outstanding entries retained");
+          }
           return new Response(null, { status: 204, headers });
         } catch (error) {
           console.error("Push batch failed", error);
