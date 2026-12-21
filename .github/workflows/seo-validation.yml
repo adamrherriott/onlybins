@@ -30,11 +30,11 @@ jobs:
           python - <<'PY'
           import urllib.request, urllib.error, time, xml.etree.ElementTree as ET
           base = 'https://dev-seo-improvements-onlybins.adamrherriott.workers.dev'
-          def get(path):
+          def get(path, extra_headers=None):
               started = time.monotonic()
               print('HTTP request start', path, flush=True)
               try:
-                  with urllib.request.urlopen(urllib.request.Request(base + path, headers={'User-Agent':'OnlyBins-SEO-Validation/1.0','Accept':'*/*'}), timeout=30) as r:
+                  with urllib.request.urlopen(urllib.request.Request(base + path, headers={'User-Agent':'OnlyBins-SEO-Validation/1.0','Accept':'*/*', **(extra_headers or {})}), timeout=30) as r:
                       body = r.read()
                       print('HTTP request complete', path, r.status, round(time.monotonic()-started,3), 'seconds', flush=True)
                       return r.status, r.headers, body
@@ -68,6 +68,17 @@ jobs:
           status, headers, body = get(photo)
           assert status == 200 and headers.get('Content-Type','').startswith('image/') and body, (photo,status)
           print('Preview image delivery confirmed')
+          for suffix in ['', '?size=thumbnail']:
+              status, headers, body = get(photo+suffix)
+              assert status == 200 and body
+              etag = headers.get('ETag')
+              assert etag, ('R2 fixture missing ETag',suffix)
+              assert 'must-revalidate' in headers.get('Cache-Control','')
+              status, headers, body = get(photo+suffix, {'If-None-Match':etag})
+              assert status == 304 and not body, ('Conditional image response',suffix,status)
+              status, headers, body = get('/api/public/bin-photo/00000000-0000-4000-8000-000000000000'+suffix, {'If-None-Match':etag})
+              assert status == 404, ('Unavailable image conditional response',suffix,status)
+          print('Full and thumbnail conditional requests and unavailable image protection confirmed')
           canonical = bins[0].findtext('s:loc',namespaces=ns)
           status, headers, body = get(urlsplit(canonical).path)
           assert status == 200, ('Approved bin',status)
@@ -143,6 +154,12 @@ jobs:
             page.on('requestfailed',r=>console.log('Request failed:',new URL(r.url()).pathname,r.failure()?.errorText));
             page.on('response',r=>{if(r.status()>=400) console.log('Browser HTTP',r.status(),new URL(r.url()).pathname)});
             const base='https://dev-seo-improvements-onlybins.adamrherriott.workers.dev';
+            await page.goto(base+'/bin/0326e5fc-61b6-4f19-a9fa-46e7b16a90a5',{waitUntil:'domcontentloaded',timeout:60000});
+            const photo=page.locator('img[src*="/api/public/bin-photo/0326e5fc-61b6-4f19-a9fa-46e7b16a90a5"]').first();
+            await photo.waitFor();
+            assert.equal(await photo.getAttribute('width'),'480');
+            assert.equal(await photo.getAttribute('height'),'600');
+            console.log('Measured image dimensions present on rendered photograph');
             await page.goto(base+'/map',{waitUntil:'domcontentloaded',timeout:60000});
             const panel=page.getByRole('region',{name:'Explore bin collections'});
             await panel.waitFor({timeout:60000});
