@@ -61,6 +61,7 @@ export const uploadBin = createServerFn({ method: "POST" })
       throw new Error("Could not store your photo. Please try again.");
     }
 
+    const dimensions = webpDimensions(bytes);
     const inserted = await pinTable(supabase).insert({
       ...fields,
       ...coordinates,
@@ -68,8 +69,8 @@ export const uploadBin = createServerFn({ method: "POST" })
       caption: fields.caption || null,
       category: fields.category as never,
       image_path: path,
-      image_width: webpDimensions(bytes)?.width ?? null,
-      image_height: webpDimensions(bytes)?.height ?? null,
+      image_width: dimensions?.width ?? null,
+      image_height: dimensions?.height ?? null,
     });
     if (inserted.error) {
       // A connection failure may occur after the database commits. Keep the
