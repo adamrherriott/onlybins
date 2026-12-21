@@ -166,8 +166,8 @@ function BinDetail() {
   if (!publicQuery.data && (!ready || (user && q.isPending)))
     return (
       <BinProfileSkeleton
-        width={publicBin?.image_width ?? discoverEntry?.width ?? linkedEntry?.width}
-        height={publicBin?.image_height ?? discoverEntry?.height ?? linkedEntry?.height}
+        width={discoverEntry?.width ?? linkedEntry?.width}
+        height={discoverEntry?.height ?? linkedEntry?.height}
       />
     );
   if (!publicQuery.data && user && q.isError)
