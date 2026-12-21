@@ -107,6 +107,13 @@ jobs:
               status, headers, body = get(path)
               assert status == 200, (path,status)
               print('HTTP timing',path,round(time.monotonic()-started,3),'seconds',len(body),'bytes')
+          import re
+          thin = '/collections/cities/uy-paysandu'
+          assert 'https://onlybins.app'+thin not in collections, 'Thin collection in sitemap'
+          status, headers, body = get(thin)
+          assert status == 200, ('Thin collection',status)
+          assert re.search(rb'<meta[^>]+name="robots"[^>]+content="noindex',body) or re.search(rb'<meta[^>]+content="noindex[^"]*"[^>]+name="robots"',body), 'Thin collection missing page-level noindex'
+          print('Thin collection remains accessible, excluded from sitemap and explicitly noindexed')
           PY
 
       - name: Mobile browser collection regression
