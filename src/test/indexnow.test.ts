@@ -9,7 +9,7 @@ describe("IndexNow queue", () => {
     await processIndexNowQueue(queue, "https://onlybins.app/api/internal/push-batch", submit);
     expect(submit).toHaveBeenCalledWith([entry.bin_id], "https://onlybins.app/api/internal/push-batch");
     if (status === "disabled") expect(queue.finish).not.toHaveBeenCalled();
-    else expect(queue.finish).toHaveBeenCalledWith(entry, status === "accepted");
+    else expect(queue.finish).toHaveBeenCalledWith([entry], status === "accepted");
   });
   it("does not submit an empty queue", async () => {
     const submit = vi.fn(async () => "accepted" as const);
