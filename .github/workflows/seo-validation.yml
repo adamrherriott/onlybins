@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      ONLYBINS_ISOLATED_TEST: 'true'
+      ONLYBINS_ISOLATED_TEST: '1'
       VITE_ONLYBINS_ISOLATED_TEST: 'true'
       WORKERS_CI_BRANCH: dev/seo-improvements
     steps:
