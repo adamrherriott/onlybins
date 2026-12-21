@@ -61,7 +61,14 @@ export const Route = createFileRoute("/bin/$id")({
     moderation: moderationBinTab.safeParse(search["moderation"]).data,
     ...(search["from"] === "map" ? { from: "map" } : {}),
   }),
-  loader: ({ params, context }) => context.queryClient.fetchQuery(publicBinQuery(params.id)),
+  loader: async ({ params, context }) => {
+    const bin = await context.queryClient.fetchQuery(publicBinQuery(params.id));
+    if (!bin && typeof window === "undefined") {
+      const { setResponseStatus } = await import("@tanstack/react-start/server");
+      setResponseStatus(404);
+    }
+    return bin;
+  },
   head: ({ loaderData: bin, params }) => {
     if (!isShareableBin(bin) || !bin)
       return pageHead(
