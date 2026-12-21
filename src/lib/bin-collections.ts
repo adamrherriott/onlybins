@@ -13,6 +13,8 @@ const labels = new Intl.DisplayNames(["en-GB"], {type:"region", fallback:"none"}
 const names: Record<string,string> = {};
 for (const a of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") for (const b of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
   const code = a+b;
+  // CLDR recognises UK as an alternate region code; retain the globe’s canonical GB.
+  if (code === "UK") continue;
   const name = labels.of(code);
   if (name && name !== code) names[code] = name;
 }
