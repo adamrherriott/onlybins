@@ -1,3 +1,4 @@
+import { CollectionBrowser } from "@/components/bin-collections";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { lazy, startTransition, Suspense, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
@@ -87,10 +88,11 @@ function WorldMap() {
     return (
       <ErrorState message="We couldn’t load the map." onRetry={() => void locations.refetch()} />
     );
-  if (!locations.data) return <Loading label="Putting bins on the map…" />;
+  if (!locations.data) return <><Loading label="Putting bins on the map…" />{!passport && !live && !sample && <CollectionBrowser bins={bins}/>}</>;
   return (
     <Explorer
       key={passport ?? (live ? "live" : "test")}
+      catalogue={!passport && !live && !sample ? bins : undefined}
       atlas={locations.data}
       initialBin={bin}
       sample={sample}
@@ -105,11 +107,13 @@ function countBins(n: number) {
 
 function Explorer({
   atlas,
+  catalogue,
   initialBin,
   sample,
   live,
 }: {
   atlas: Awaited<ReturnType<typeof locateBins>>;
+  catalogue?: MapBin[] | undefined;
   initialBin: string | undefined;
   sample: boolean;
   live: boolean;
@@ -343,6 +347,8 @@ function Explorer({
                 </div>
               </div>
             </>
+          ) : catalogue && !selected.length && query === null ? (
+            <><CollectionBrowser bins={catalogue}/><button type="button" className="map-action" onClick={browse}>Find a pin on the globe</button></>
           ) : (
             <div className="map-paper place-list">
               <div className="place-top">
