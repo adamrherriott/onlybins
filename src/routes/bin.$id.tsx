@@ -77,7 +77,7 @@ export const Route = createFileRoute("/bin/$id")({
         .replace(/\s+/g, " ")
         .slice(0, 160);
     const imageAlt = `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}`;
-    return pageHead(`${bin.title}${location ? ` – ${location}` : ""}`, description, {
+    return pageHead(`${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}`, description, {
       path: `/bin/${encodeURIComponent(bin.id)}`,
       image: { url: publicBinPhotoUrl(bin.id), alt: imageAlt },
       jsonLd: {
