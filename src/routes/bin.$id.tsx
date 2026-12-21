@@ -231,8 +231,8 @@ function BinDetail() {
                 className="w-full rounded-2xl"
                 data-bin-transition-photo={publicBin && discoverEntry ? id : undefined}
                 data-linked-profile-photo={linkedEntry ? id : undefined}
-                width={discoverEntry?.width ?? linkedEntry?.width}
-                height={discoverEntry?.height ?? linkedEntry?.height}
+                width={publicBin?.image_width ?? discoverEntry?.width ?? linkedEntry?.width}
+                height={publicBin?.image_height ?? discoverEntry?.height ?? linkedEntry?.height}
                 style={{
                   viewTransitionName:
                     publicBin && discoverEntry ? binPhotoTransitionName(id) : undefined,
