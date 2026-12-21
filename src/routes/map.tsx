@@ -1,6 +1,6 @@
-import { CollectionBrowser } from "@/components/bin-collections";
+import { CollectionBrowser, initialCollectionBrowserState, type CollectionBrowserState } from "@/components/bin-collections";
 import { BinProfileLink } from "@/components/bin-profile-link";
-import { lazy, startTransition, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, startTransition, Suspense, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -74,6 +74,7 @@ function MapError({ error }: ErrorComponentProps) {
 
 function WorldMap() {
   const bins = Route.useLoaderData();
+  const [collectionState,setCollectionState]=useState(initialCollectionBrowserState);
   const { bin, source, passport } = Route.useSearch();
   const live = isolated && source === "live";
   const sample = isolated && !live && !passport && !bins.length;
@@ -88,11 +89,13 @@ function WorldMap() {
     return (
       <ErrorState message="We couldn’t load the map." onRetry={() => void locations.refetch()} />
     );
-  if (!locations.data) return <><Loading label="Putting bins on the map…" />{!passport && !live && !sample && <CollectionBrowser bins={bins}/>}</>;
+  if (!locations.data) return <><Loading label="Putting bins on the map…" />{!passport && !live && !sample && <CollectionBrowser bins={bins} state={collectionState} setState={setCollectionState}/>}</>;
   return (
     <Explorer
       key={passport ?? (live ? "live" : "test")}
       catalogue={!passport && !live && !sample ? bins : undefined}
+      collectionState={collectionState}
+      setCollectionState={setCollectionState}
       atlas={locations.data}
       initialBin={bin}
       sample={sample}
@@ -108,12 +111,16 @@ function countBins(n: number) {
 function Explorer({
   atlas,
   catalogue,
+  collectionState,
+  setCollectionState,
   initialBin,
   sample,
   live,
 }: {
   atlas: Awaited<ReturnType<typeof locateBins>>;
   catalogue?: MapBin[] | undefined;
+  collectionState: CollectionBrowserState;
+  setCollectionState: Dispatch<SetStateAction<CollectionBrowserState>>;
   initialBin: string | undefined;
   sample: boolean;
   live: boolean;
@@ -348,7 +355,7 @@ function Explorer({
               </div>
             </>
           ) : catalogue && !selected.length && query === null ? (
-            <><CollectionBrowser bins={catalogue}/><button type="button" className="map-action" onClick={browse}>Find a pin on the globe</button></>
+            <><CollectionBrowser bins={catalogue} state={collectionState} setState={setCollectionState}/><button type="button" className="map-action" onClick={browse}>Find a pin on the globe</button></>
           ) : (
             <div className="map-paper place-list">
               <div className="place-top">
