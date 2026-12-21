@@ -17,9 +17,9 @@ export async function runIndexNowJob(requestUrl: string) {
       if (error || !Array.isArray(data)) throw new Error("IndexNow queue read failed");
       return data;
     },
-    async finish(entry, accepted) {
-      const { error } = await client.rpc("onlybins_indexnow_finish", {
-        p_bin: entry.bin_id, p_revision: entry.revision, p_accepted: accepted,
+    async finish(entries, accepted) {
+      const { error } = await client.rpc("onlybins_indexnow_finish_batch", {
+        p_entries: entries, p_accepted: accepted,
       });
       if (error) throw new Error("IndexNow queue acknowledgement failed");
     },
