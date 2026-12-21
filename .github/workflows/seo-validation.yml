@@ -22,3 +22,36 @@ jobs:
       - run: bun run build
       - run: bun run typecheck
       - run: bun run test
+      - name: Preview HTTP smoke checks
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.error, time, xml.etree.ElementTree as ET
+          base = 'https://dev-seo-improvements-onlybins.adamrherriott.workers.dev'
+          def get(path):
+              try:
+                  with urllib.request.urlopen(base + path, timeout=30) as r:
+                      return r.status, r.headers, r.read()
+              except urllib.error.HTTPError as e:
+                  return e.code, e.headers, e.read()
+          for attempt in range(6):
+              status, headers, body = get('/sitemap.xml')
+              if status == 200 and b'http://www.google.com/schemas/sitemap-image/1.1' in body:
+                  break
+              time.sleep(20)
+          assert status == 200, status
+          assert b'http://www.google.com/schemas/sitemap-image/1.1' in body
+          root = ET.fromstring(body)
+          ns = {'s':'http://www.sitemaps.org/schemas/sitemap/0.9','i':'http://www.google.com/schemas/sitemap-image/1.1'}
+          bins = [u for u in root.findall('s:url',ns) if '/bin/' in u.findtext('s:loc',default='',namespaces=ns)]
+          for u in bins:
+              assert u.findtext('i:image/i:loc',namespaces=ns)
+          print('Sitemap valid; bin entries:',len(bins))
+          for path in ['/', '/about']:
+              status, headers, body = get(path)
+              assert status == 200, (path,status)
+              assert 'noindex' in headers.get('X-Robots-Tag','').lower(), path
+              print(path, status, 'noindex confirmed')
+          status, headers, body = get('/indexnow-key.txt')
+          assert status == 404, status
+          print('Preview IndexNow key unavailable as expected')
+          PY
