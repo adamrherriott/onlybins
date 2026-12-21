@@ -73,7 +73,7 @@ export const Route = createFileRoute("/bin/$id")({
       );
     const location = [bin.city, bin.country].filter(Boolean).join(", ");
     const description =
-      `${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}. ${bin.caption || "View this bin photo, share it with friends and vote Love or Pass on OnlyBins."}`
+      `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}. ${bin.caption || "Discover this bin photo and vote Love or Pass on OnlyBins."}`
         .replace(/\s+/g, " ")
         .slice(0, 160);
     const imageAlt = `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}`;
@@ -89,9 +89,12 @@ export const Route = createFileRoute("/bin/$id")({
         description,
         inLanguage: "en-GB",
         isPartOf: { "@id": `${SITE_URL}/#website` },
+        primaryImageOfPage: { "@id": `${publicBinUrl(bin.id)}#photo` },
         mainEntity: {
           "@type": "ImageObject",
           name: bin.title,
+          "@id": `${publicBinUrl(bin.id)}#photo`,
+          representativeOfPage: true,
           contentUrl: publicBinPhotoUrl(bin.id),
           caption: bin.caption || imageAlt,
           ...(location ? { contentLocation: { "@type": "Place", name: location } } : {}),
@@ -172,7 +175,7 @@ function BinDetail() {
   const bin = publicBin
     ? {
         ...publicBin,
-        imageUrl: `/api/public/bin-photo/${encodeURIComponent(publicBin.id)}${discoverEntry ? "" : "?full=1"}`,
+        imageUrl: `/api/public/bin-photo/${encodeURIComponent(publicBin.id)}`,
       }
     : user
       ? q.data
@@ -223,7 +226,7 @@ function BinDetail() {
             <div className="relative" data-linked-photo-host={linkedEntry ? "" : undefined}>
               <img
                 src={bin.imageUrl}
-                alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(", ")}`}
+                alt={`${bin.title} – ${categoryLabel(bin.category)}${[bin.city, bin.country].filter(Boolean).length ? ` in ${[bin.city, bin.country].filter(Boolean).join(", ")}` : ""}`}
                 className="w-full rounded-2xl"
                 data-bin-transition-photo={publicBin && discoverEntry ? id : undefined}
                 data-linked-profile-photo={linkedEntry ? id : undefined}
