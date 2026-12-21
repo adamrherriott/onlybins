@@ -3,6 +3,7 @@ import { z } from "zod";
 import { attachVotingAuth } from "@/integrations/supabase/voting-auth";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { pinTable, publicPin, writePin } from "./map-pins";
+import { webpDimensions } from "./webp-dimensions";
 import { validateBin, validatePhoto } from "./bins";
 
 export const uploadBin = createServerFn({ method: "POST" })
@@ -67,6 +68,8 @@ export const uploadBin = createServerFn({ method: "POST" })
       caption: fields.caption || null,
       category: fields.category as never,
       image_path: path,
+      image_width: webpDimensions(bytes)?.width ?? null,
+      image_height: webpDimensions(bytes)?.height ?? null,
     });
     if (inserted.error) {
       // A connection failure may occur after the database commits. Keep the
