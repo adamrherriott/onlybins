@@ -1,3 +1,4 @@
+import { buildCollections, collectionIndexable, collectionPath } from "@/lib/bin-collections";
 import { createFileRoute } from "@tanstack/react-router";
 import { buildSitemap } from "@/lib/sitemap";
 
@@ -11,8 +12,10 @@ export const Route = createFileRoute("/sitemap.xml")({
             process.env["SUPABASE_URL"],
             process.env["SUPABASE_PUBLISHABLE_KEY"],
           );
-          const bins = await readSitemapBins(client);
-          return new Response(buildSitemap(bins), {
+          const { readMapBins } = await import("@/lib/bin-map.server");
+          const [bins, mapBins] = await Promise.all([readSitemapBins(client), readMapBins(client, false)]);
+          const paths = buildCollections(mapBins).filter(collectionIndexable).map(collectionPath);
+          return new Response(buildSitemap(bins, paths), {
             headers: {
               "Content-Type": "application/xml; charset=utf-8",
               "Cache-Control": "public, max-age=0, s-maxage=300",
