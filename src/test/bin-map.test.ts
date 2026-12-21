@@ -57,7 +57,7 @@ describe("public bin map", () => {
       ["moderation_status", "approved"],
       ["moderation_status", "approved"],
     ]);
-    expect(chain.select).toHaveBeenCalledWith("id, title, city, country, category");
+    expect(chain.select).toHaveBeenCalledWith("id, title, city, country, category, pin_longitude, pin_latitude");
     expect(chain.gt).toHaveBeenCalledWith("id", "999");
     expect(result).toHaveLength(1001);
     expect(JSON.stringify(result)).not.toMatch(/secret|private/);
