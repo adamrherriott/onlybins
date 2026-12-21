@@ -6,7 +6,7 @@ export const HOME_TITLE = "OnlyBins – Spot, share and swipe on bins";
 type PageHeadOptions = {
   path?: string;
   noindex?: boolean;
-  image?: { url: string; alt: string };
+  image?: { url: string; alt: string; width?: number; height?: number };
   jsonLd?: Record<string, unknown>;
   fullTitle?: boolean;
 };
@@ -42,6 +42,7 @@ export function pageHead(title: string, description: string, options: PageHeadOp
       ...(url ? [{ property: "og:url", content: url }] : []),
       { property: "og:image", content: image.url },
       { property: "og:image:alt", content: image.alt },
+      ...(options.image?.width && options.image?.height ? [{ property: "og:image:width", content: String(options.image.width) }, { property: "og:image:height", content: String(options.image.height) }] : []),
       { name: "twitter:card", content: options.image ? "summary_large_image" : "summary" },
       { name: "twitter:title", content: fullTitle },
       { name: "twitter:description", content: description },
