@@ -59,7 +59,16 @@ export default {
       }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return searchResponseHeaders(request.url, await normalizeCatastrophicSsrResponse(response));
+      const normalized = await normalizeCatastrophicSsrResponse(response);
+      if (normalized.status === 200 &&
+          /^\/bin\/[^/]+\/?$/.test(new URL(request.url).pathname) &&
+          normalized.headers.get("X-OnlyBins-Unavailable") === "1") {
+        const headers = new Headers(normalized.headers);
+        headers.delete("X-OnlyBins-Unavailable");
+        headers.set("Cache-Control", "private, no-store");
+        return searchResponseHeaders(request.url, new Response(normalized.body, { status: 404, headers }));
+      }
+      return searchResponseHeaders(request.url, normalized);
     } catch (error) {
       console.error(error);
       return searchResponseHeaders(
