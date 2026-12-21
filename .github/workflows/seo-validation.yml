@@ -153,7 +153,11 @@ jobs:
             await panel.getByRole('button',{name:'Show more'}).click();
             assert.equal(await panel.locator('.place-row').count(),12);
             await panel.getByRole('button',{name:'Bin types',exact:true}).click();
-            await panel.getByRole('link',{name:/Recycling/i}).first().click();
+            await page.waitForFunction(()=>document.querySelector('button.collection-tab[aria-pressed=true]')?.textContent==='Bin types');
+            await search.fill('Recycling');
+            const recycling=panel.locator('a[href="/collections/types/recycling"]');
+            await recycling.click();
+            console.log('Recycling collection selected using search');
             await page.waitForURL('**/collections/types/**');
             await page.locator('a[href^="/bin/"]').first().waitFor();
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow');
