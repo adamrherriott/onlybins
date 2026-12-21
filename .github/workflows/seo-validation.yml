@@ -142,5 +142,16 @@ jobs:
             await page.locator('a[href^="/bin/"]').first().waitFor();
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow');
             console.log('Mobile browser: hydrated tabs, duplicate city search, sorting, pagination, navigation and gallery layout passed');
+            await page.goto(base+'/map',{waitUntil:'domcontentloaded',timeout:60000});
+            const blind=page.getByRole('button',{name:'Blind Date'});
+            await blind.waitFor({timeout:90000});
+            await page.waitForFunction(()=>!document.querySelector('button.find-crush')?.disabled,{},{timeout:90000});
+            await blind.click();
+            await page.locator('a.meet-bin').waitFor({timeout:30000});
+            await page.getByRole('button',{name:'Local map',exact:true}).click();
+            await page.getByRole('button',{name:'Globe',exact:true}).click();
+            await page.locator('a.meet-bin').click();
+            await page.waitForURL('**/bin/**');
+            console.log('Blind Date, local map/globe switching and selected bin navigation passed');
           } finally { await browser.close(); }
           JS
