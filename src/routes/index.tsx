@@ -11,6 +11,7 @@ import { useEffect } from "react";
 import { MapPin, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, PageHeading } from "@/components/onlybins";
+import { guestOrder, useBrowseState } from "@/lib/use-browse-state";
 import { getPublicDiscovery } from "@/lib/discovery.functions";
 import { HOME_TITLE, SITE_DESCRIPTION, websiteSchema } from "@/lib/seo";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
@@ -20,7 +21,10 @@ import { BRAND } from "@/lib/brand";
 import { DiscoverSkeleton, PublicDiscoverSkeleton } from "@/components/page-skeletons";
 
 export const Route = createFileRoute("/")({
-  loader: () => getPublicDiscovery(),
+  loader: async ({ location }) => {
+    const seed = guestOrder(location.state.__TSR_key);
+    return { seed, bins: await getPublicDiscovery({ data: { seed } }) };
+  },
   head: () =>
     pageHead(HOME_TITLE, SITE_DESCRIPTION, { path: "/", fullTitle: true, jsonLd: websiteSchema }),
   pendingComponent: DiscoverPending,
@@ -71,7 +75,8 @@ function Discover() {
   );
 }
 function PublicDiscover() {
-  const bins = Route.useLoaderData();
+  const { bins, seed } = Route.useLoaderData();
+  useBrowseState(seed);
   return (
     <>
       <section className="mb-6 max-w-2xl break-words" aria-labelledby="about-onlybins">

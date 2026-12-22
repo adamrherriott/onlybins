@@ -79,7 +79,10 @@ export async function readApprovedBin(client: ReturnType<typeof publicBinsClient
   return data;
 }
 
-export async function readPublicDiscovery(client: ReturnType<typeof publicBinsClient>) {
+export async function readPublicDiscovery(
+  client: ReturnType<typeof publicBinsClient>,
+  seed: string = crypto.randomUUID(),
+) {
   type GalleryBin = Pick<
     Database["public"]["Tables"]["bins"]["Row"],
     "id" | "owner_id" | "title" | "city" | "country" | "category"
@@ -100,7 +103,7 @@ export async function readPublicDiscovery(client: ReturnType<typeof publicBinsCl
     if (!data || data.length < pageSize) break;
     cursor = data.at(-1)?.id;
   }
-  const rows = (await rankDiscoverBins(eligible, crypto.randomUUID())).slice(0, 50);
+  const rows = (await rankDiscoverBins(eligible, seed)).slice(0, 50);
   const makers = rows.length
     ? await client
         .from("profiles")

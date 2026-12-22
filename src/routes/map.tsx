@@ -40,7 +40,7 @@ import {
 } from "@/lib/bin-map.functions";
 import {
   locateBins,
-  matchesMapPlace,
+  searchMap,
   matchingBinId,
   normalisePlace,
   type MapBin,
@@ -167,10 +167,7 @@ function Explorer({
   const globe = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const search = normalisePlace(query ?? "");
-  const visible = useMemo(() => {
-    if (!search) return places;
-    return places.filter((p) => matchesMapPlace(p, search));
-  }, [search, places]);
+  const { visible, rows, single } = useMemo(() => searchMap(places, search), [search, places]);
 
   // Suggest different countries after a visitor chooses a location.
   const shortcuts = useMemo(() => {
@@ -187,6 +184,7 @@ function Explorer({
   const featured = query === null && selected.length === 1 ? selected[0] : undefined;
   const current = featured?.bins.find((b) => b.id === binId) ?? featured?.bins[0];
   const results = selected.length > 1 ? selected : visible;
+  const options = selected.length > 1 ? selected.map((place) => ({ place, bin: undefined })) : rows;
   const total = results.reduce((sum, p) => sum + p.bins.length, 0);
   const countries = new Set(results.map((p) => p.country)).size;
   const stats =
@@ -387,7 +385,9 @@ function Explorer({
             <div className="map-paper place-list">
               <div className="place-top">
                 <div aria-live="polite">
-                  <h2>{selected.length ? "Around this pin" : "Explore by place"}</h2>
+                  <h2>
+                    {selected.length ? "Around this pin" : search ? "Search results" : "Explore by place"}
+                  </h2>
                   <p>{stats}</p>
                 </div>
                 {!!places.length && (selected.length > 0 || query !== null) && (
@@ -416,7 +416,7 @@ function Explorer({
                       value={query ?? ""}
                       onChange={(e) => setQuery(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" && visible.length === 1) select(visible);
+                        if (e.key === "Enter" && single) select([single.place], single.bin?.id);
                         if (e.key === "Escape") select([]);
                       }}
                     />
@@ -429,16 +429,20 @@ function Explorer({
                 )
               )}
               <div className="place-results" key={keys.join("|") + "-" + search}>
-                {results.map((place) => (
-                  <button className="place-row" key={place.key} onClick={() => select([place])}>
-                    <span className="place-marker">
-                      <MapPin size={19} />
+                {options.map(({ place, bin }) => (
+                  <button
+                    className="place-row"
+                    key={bin ? "bin:" + bin.id : place.key}
+                    onClick={() => select([place], bin?.id)}
+                  >
+                    <span className="place-marker" aria-hidden="true">
+                      {bin ? <Trash2 size={19} /> : <MapPin size={19} />}
                     </span>
                     <span className="place-copy">
-                      <strong>{place.name}</strong>
-                      <small>{place.country}</small>
+                      <strong>{bin ? bin.title : place.name}</strong>
+                      <small>{bin ? place.name + ", " + place.country : place.country}</small>
                     </span>
-                    <span className="place-total">{countBins(place.bins.length)}</span>
+                    {!bin && <span className="place-total">{countBins(place.bins.length)}</span>}
                     <ChevronRight size={17} />
                   </button>
                 ))}

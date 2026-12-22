@@ -55,14 +55,38 @@ export function matchingBinId(bins: MapBin[], query: string) {
   return exact?.id ?? bins.find((bin) => normalisePlace(bin.title).includes(q))?.id;
 }
 
-export function matchesMapPlace(p: Place, query: string) {
+export type MapResult = { place: Place; bin?: MapBin };
+
+export function searchMap(places: Place[], query: string) {
   const q = normalisePlace(query);
-  return (
-    matchesRegion(p.key.slice(0, 2), q) ||
-    normalisePlace(
-      [p.name, p.country, ...p.bins.flatMap((b) => [b.city, b.country, b.title])].join(" "),
-    ).includes(q)
-  );
+  const exact: MapResult[] = [];
+  const locations: MapResult[] = [];
+  const titles: MapResult[] = [];
+  const visible: Place[] = [];
+  for (const place of places) {
+    const location =
+      !q ||
+      matchesRegion(place.key.slice(0, 2), q) ||
+      normalisePlace(place.name + " " + place.country).includes(q) ||
+      place.bins.some((b) => normalisePlace(b.city + " " + b.country).includes(q));
+    if (location) locations.push({ place });
+    const matches: MapBin[] = [];
+    if (q) {
+      for (const bin of place.bins) {
+        const title = normalisePlace(bin.title);
+        if (!title.includes(q)) continue;
+        matches.push(bin);
+        (title === q ? exact : titles).push({ place, bin });
+      }
+    }
+    // Keep one pin per place and count each bin only once when its name
+    // and location both match. Selection still opens the whole location.
+    if (location) visible.push(place);
+    else if (matches.length) visible.push({ ...place, bins: matches });
+  }
+  const rows = [...exact, ...locations, ...titles];
+  const single = exact.length === 1 ? exact[0] : rows.length === 1 ? rows[0] : undefined;
+  return { visible: q ? visible : places, rows, single };
 }
 
 // A few uploads name a landmark or give an island/county as the country.

@@ -371,8 +371,12 @@ jobs:
             await page.getByRole('button',{name:'Search all places and bins'}).click();
             await page.getByRole('textbox',{name:'Search bins, towns or countries'}).fill(chosenTitle);
             const found=page.locator('button.place-row')
-              .filter({has:page.getByText(town,{exact:true})})
-              .filter({has:page.getByText(nation,{exact:true})}).first();
+              .filter({has:page.getByText(chosenTitle,{exact:true})})
+              .filter({has:page.getByText(town+', '+nation,{exact:true})}).first();
+            await found.waitFor();
+            assert.equal((await found.locator('strong').textContent()).trim(),chosenTitle);
+            assert.equal(await found.locator('small').textContent(),town+', '+nation);
+            assert.ok(await found.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'Title search overflow');
             await found.click();
             await page.locator('a.meet-bin').waitFor();
             assert.equal((await page.locator('.bin-credit h3').textContent()).trim(),chosenTitle);
@@ -430,6 +434,49 @@ jobs:
             assert.ok(await signIn.evaluate(visibleOnScreen),'Sign-in prompt below first screen');
             assert.ok(await first.evaluate(visibleOnScreen),'No guest photo visible on first screen');
             await first.evaluate(img=>img.decode());
+            await page.waitForLoadState('load');
+            const tiles=page.locator('a[data-linked-source="public-discover"]');
+            const guestOrder=()=>tiles.evaluateAll(links=>links.map(a=>a.pathname));
+            const initialOrder=await guestOrder();
+            assert.equal(initialOrder.length,Math.min(50,photoIds.length));
+            const centre=async link=>{
+              await link.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+              return link.evaluate(el=>el.getBoundingClientRect().top);
+            };
+            async function checkReturn(link,top) {
+              await page.waitForURL(base+'/');
+              await link.waitFor();
+              await page.waitForFunction(path=>document.activeElement?.pathname===path,await link.getAttribute('href'));
+              await page.waitForLoadState('networkidle');
+              assert.deepEqual(await guestOrder(),initialOrder,'Guest gallery changed on Back');
+              const delta=await link.evaluate((el,y)=>Math.abs(el.getBoundingClientRect().top-y),top);
+              assert.ok(delta<=4,'Guest return moved by '+delta+'px');
+              assert.ok(await link.evaluate(el=>el===document.activeElement),'Wrong return link focused');
+            }
+            for (const controls of ['browser','in-app']) {
+              await page.emulateMedia({reducedMotion:controls==='browser'?'reduce':'no-preference'});
+              const anchor=tiles.nth(Math.floor(initialOrder.length/2));
+              const y=await centre(anchor);
+              await anchor.locator('img').evaluate(img=>img.decode());
+              await anchor.click();
+              await page.waitForURL('**/bin/**');
+              const back=page.getByRole('button',{name:'Back to Discover',exact:true});
+              await back.waitFor();
+              if (controls==='browser') await page.goBack();
+              else await back.click();
+              await checkReturn(anchor,y);
+              console.log('Restored all guest cards, position and focus via',controls,'Back');
+            }
+            for (const dest of ['/about','/privacy']) {
+              const shortcut=page.locator('footer.app-footer a[href="'+dest+'"]');
+              const y=await centre(shortcut);
+              await shortcut.click();
+              await page.waitForURL(base+dest);
+              await page.locator('main h1').first().waitFor();
+              await page.goBack();
+              await checkReturn(shortcut,y);
+              console.log('Returned to the exact guest footer shortcut from',dest);
+            }
             await page.setViewportSize({width:320,height:640});
             await page.evaluate(()=>document.documentElement.style.fontSize='200%');
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Discover overflow at doubled text');

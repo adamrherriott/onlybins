@@ -7,7 +7,7 @@ import {
   collectionPath,
 } from "@/lib/bin-collections";
 import { categories } from "@/lib/bins";
-import { matchesMapPlace, matchingBinId } from "@/lib/map-places";
+import { searchMap, matchingBinId } from "@/lib/map-places";
 import { pageHead } from "@/lib/seo";
 const bin = (id: string, country = "UK", city = "London", category = "recycling") => ({
   id,
@@ -68,8 +68,8 @@ describe("bin collections", () => {
       coordinates: [0, 51] as [number, number],
     };
     for (const q of ["GB", "U.K.", "England", "Cafe crush"])
-      expect(matchesMapPlace(uk, q)).toBe(true);
-    expect(matchesMapPlace(uk, "Canada")).toBe(false);
+      expect(searchMap([uk], q).visible).toEqual([uk]);
+    expect(searchMap([uk], "Canada").visible).toEqual([]);
     const groups = buildCollections([
       bin("1", "Russia", "Moscow"),
       bin("2", "RU", "Moscow"),
@@ -88,6 +88,42 @@ describe("bin collections", () => {
     expect(matchingBinId(bins, "crush")).toBe("1");
     expect(matchingBinId(bins, "London")).toBeUndefined();
     expect(matchingBinId(bins, "")).toBeUndefined();
+  });
+  it("offers each matched title at a shared pin and retains place-only browsing", () => {
+    const london = {
+      key: "GB:london",
+      name: "London",
+      country: "United Kingdom",
+      coordinates: [0, 51] as [number, number],
+      bins: [bin("My café crush"), bin("Café crush"), bin("London calling")],
+    };
+    const result = searchMap([london], "cafe crush");
+    expect(result.rows.map((row) => row.bin?.title)).toEqual(["Café crush", "My café crush"]);
+    expect(result.single?.bin?.id).toBe("Café crush");
+    expect(result.visible).toHaveLength(1);
+    expect(result.visible[0]?.bins).toHaveLength(2);
+    expect(result.rows[0]?.place.bins).toHaveLength(3);
+    expect(searchMap([london], "crush").single).toBeUndefined();
+    const area = searchMap([london], "London");
+    expect(area.rows.map((r) => r.bin?.title ?? r.place.name)).toEqual([
+      "London",
+      "London calling",
+    ]);
+    expect(area.visible[0]?.bins).toHaveLength(3);
+    expect(searchMap([london], "").rows).toEqual([{ place: london }]);
+    expect(searchMap([london], "UK").rows).toEqual([{ place: london }]);
+  });
+  it("does not open an arbitrary bin when two pins share a title", () => {
+    const places = ["London", "Bath"].map((city) => ({
+      key: "GB:" + city,
+      name: city,
+      country: "United Kingdom",
+      coordinates: [0, 51] as [number, number],
+      bins: [{ ...bin(city, "UK", city), title: "Hot stuff" }],
+    }));
+    const result = searchMap(places, "Hot stuff");
+    expect(result.single).toBeUndefined();
+    expect(result.rows.map((r) => r.bin?.id)).toEqual(["London", "Bath"]);
   });
   it("re-evaluates overlapping places and all thresholds on approval and withdrawal", () => {
     const paths = (n: number, extra = false) =>
