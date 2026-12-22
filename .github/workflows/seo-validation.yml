@@ -22,10 +22,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - name: Review formatting diff
-        run: |
-          bunx prettier --write 'src/components/bin-collections.tsx' 'src/components/speed-dating.tsx' 'src/lib/bin-collections.ts' 'src/lib/bin-map.functions.ts' 'src/lib/indexnow-job.server.ts' 'src/lib/indexnow-queue.server.ts' 'src/lib/indexnow.server.ts' 'src/lib/public-bins.server.ts' 'src/lib/seo.ts' 'src/lib/sitemap.ts' 'src/lib/webp-dimensions.ts' 'src/routes/about.tsx' 'src/routes/api/public/bin-photo.$id.ts' 'src/routes/bin.$id.tsx' 'src/routes/collections.$kind.$slug.tsx' 'src/routes/indexnow-key[.]txt.ts' 'src/routes/map.tsx' 'src/server.ts' 'src/test/bin-collections.test.ts' 'src/test/bin-location.test.ts' 'src/test/bin-map.test.ts' 'src/test/indexnow.test.ts' 'src/test/seo.test.ts' 'src/test/webp-dimensions.test.ts'
-          git diff --unified=0 -- 'src/components/bin-collections.tsx' 'src/components/speed-dating.tsx' 'src/lib/bin-collections.ts' 'src/lib/bin-map.functions.ts' 'src/lib/indexnow-job.server.ts' 'src/lib/indexnow-queue.server.ts' 'src/lib/indexnow.server.ts' 'src/lib/public-bins.server.ts' 'src/lib/seo.ts' 'src/lib/sitemap.ts' 'src/lib/webp-dimensions.ts' 'src/routes/about.tsx' 'src/routes/api/public/bin-photo.$id.ts' 'src/routes/bin.$id.tsx' 'src/routes/collections.$kind.$slug.tsx' 'src/routes/indexnow-key[.]txt.ts' 'src/routes/map.tsx' 'src/server.ts' 'src/test/bin-collections.test.ts' 'src/test/bin-location.test.ts' 'src/test/bin-map.test.ts' 'src/test/indexnow.test.ts' 'src/test/seo.test.ts' 'src/test/webp-dimensions.test.ts'
+      - name: Check photo maintenance syntax
+        run: python -m py_compile scripts/photo-maintenance.py
   validate:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -220,12 +218,15 @@ jobs:
             await page.waitForURL('**/collections/types/recycling?page=2');
             const card=page.locator('a[data-linked-source="collection-gallery"]').first();
             const href=await card.getAttribute('href');
+            await card.scrollIntoViewIfNeeded();
+            await card.locator('img').evaluate(img=>img.decode());
             await card.click();
             await page.waitForURL('**/bin/**');
             await page.goBack();
             await page.waitForURL('**/collections/types/recycling?page=2');
             await card.waitFor();
             assert.equal(await card.getAttribute("href"),href);
+            await page.waitForFunction(()=>{const link=document.querySelector('a[data-linked-source="collection-gallery"]'); if(!link)return false;const box=link.getBoundingClientRect();return box.bottom>0 && box.top<innerHeight;});
             await page.goBack();
             await page.waitForURL('**/collections/types/recycling');
             await page.goBack();

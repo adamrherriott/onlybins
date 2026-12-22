@@ -18,7 +18,8 @@ export async function submitIndexNow(
     process.env["SUPABASE_URL"] !== productionDatabase ||
     new URL(requestUrl).origin !== PUBLIC_APP_URL ||
     !/^[a-zA-Z0-9-]{8,128}$/.test(key)
-  ) return "disabled";
+  )
+    return "disabled";
   const urls = [...new Set(ids.filter((id) => uuid.test(id)))].map(publicBinUrl);
   if (!urls.length) return "empty";
   if (urls.length > 10000) return "other";

@@ -12,7 +12,10 @@ export async function processIndexNowQueue(
 ) {
   const entries = await queue.batch();
   if (!entries.length) return { processed: 0, status: "empty" as const };
-  const status = await submit(entries.map(entry => entry.bin_id), requestUrl);
+  const status = await submit(
+    entries.map((entry) => entry.bin_id),
+    requestUrl,
+  );
   if (status === "disabled" || status === "empty") return { processed: 0, status };
   await queue.finish(entries, status);
   return { processed: entries.length, status };

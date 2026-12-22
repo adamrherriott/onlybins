@@ -121,13 +121,22 @@ describe("sitemap output", () => {
     const urls = Array.from(document.querySelectorAll("url"));
     expect(urls).toHaveLength(sitemapPages.length + 2);
     const imageNamespace = "http://www.google.com/schemas/sitemap-image/1.1";
-    expect(Array.from(document.getElementsByTagNameNS(imageNamespace, "loc")).map((node) => node.textContent)).toEqual([
+    expect(
+      Array.from(document.getElementsByTagNameNS(imageNamespace, "loc")).map(
+        (node) => node.textContent,
+      ),
+    ).toEqual([
       `${SITE_URL}/api/public/bin-photo/approved-bin`,
       `${SITE_URL}/api/public/bin-photo/another`,
     ]);
     for (const url of urls) {
-      const page = url.getElementsByTagNameNS("http://www.sitemaps.org/schemas/sitemap/0.9", "loc")[0]?.textContent;
-      expect(url.getElementsByTagNameNS(imageNamespace, "image").length).toBe(page?.includes("/bin/") ? 1 : 0);
+      const page = url.getElementsByTagNameNS(
+        "http://www.sitemaps.org/schemas/sitemap/0.9",
+        "loc",
+      )[0]?.textContent;
+      expect(url.getElementsByTagNameNS(imageNamespace, "image").length).toBe(
+        page?.includes("/bin/") ? 1 : 0,
+      );
     }
     expect(
       urls.find((url) => url.textContent?.includes("/bin/approved-bin"))?.querySelector("lastmod")

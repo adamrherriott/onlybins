@@ -16,13 +16,25 @@ export function publicBinsClient(url: string | undefined, key: string | undefine
         headers.set("apikey", key);
         const started = performance.now();
         const diagnostic = import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true";
-        const resource = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url).pathname;
+        const resource = new URL(
+          typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+        ).pathname;
         try {
           const response = await fetch(input, { ...init, headers });
-          if (diagnostic) console.info("SEO preview upstream", { resource, status: response.status, elapsedMs: Math.round(performance.now() - started) });
+          if (diagnostic)
+            console.info("SEO preview upstream", {
+              resource,
+              status: response.status,
+              elapsedMs: Math.round(performance.now() - started),
+            });
           return response;
         } catch (error) {
-          if (diagnostic) console.error("SEO preview upstream failed", { resource, elapsedMs: Math.round(performance.now() - started), kind: error instanceof Error ? error.name : "unknown" });
+          if (diagnostic)
+            console.error("SEO preview upstream failed", {
+              resource,
+              elapsedMs: Math.round(performance.now() - started),
+              kind: error instanceof Error ? error.name : "unknown",
+            });
           throw error;
         }
       },
@@ -44,14 +56,18 @@ export async function readApprovedPhoto(client: ReturnType<typeof publicBinsClie
 export async function readApprovedBin(client: ReturnType<typeof publicBinsClient>, id: string) {
   const { data, error } = await client
     .from("bins")
-    .select("id, owner_id, title, caption, city, country, category, image_path, image_width, image_height, moderation_status")
+    .select(
+      "id, owner_id, title, caption, city, country, category, image_path, image_width, image_height, moderation_status",
+    )
     .eq("id", id)
     .eq("moderation_status", "approved")
     .maybeSingle();
   if (missingDimensions(error)) {
     const legacy = await client
       .from("bins")
-      .select("id, owner_id, title, caption, city, country, category, image_path, moderation_status")
+      .select(
+        "id, owner_id, title, caption, city, country, category, image_path, moderation_status",
+      )
       .eq("id", id)
       .eq("moderation_status", "approved")
       .maybeSingle();

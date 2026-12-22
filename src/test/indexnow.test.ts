@@ -7,13 +7,20 @@ describe("IndexNow queue", () => {
     const queue = { batch: vi.fn(async () => [entry]), finish: vi.fn(async () => {}) };
     const submit = vi.fn(async () => status);
     await processIndexNowQueue(queue, "https://onlybins.app/api/internal/push-batch", submit);
-    expect(submit).toHaveBeenCalledWith([entry.bin_id], "https://onlybins.app/api/internal/push-batch");
+    expect(submit).toHaveBeenCalledWith(
+      [entry.bin_id],
+      "https://onlybins.app/api/internal/push-batch",
+    );
     if (status === "disabled") expect(queue.finish).not.toHaveBeenCalled();
     else expect(queue.finish).toHaveBeenCalledWith([entry], status);
   });
   it("does not submit an empty queue", async () => {
     const submit = vi.fn(async () => "200" as const);
-    await processIndexNowQueue({ batch: async () => [], finish: async () => {} }, "https://onlybins.app", submit);
+    await processIndexNowQueue(
+      { batch: async () => [], finish: async () => {} },
+      "https://onlybins.app",
+      submit,
+    );
     expect(submit).not.toHaveBeenCalled();
   });
 });
@@ -32,8 +39,9 @@ describe("IndexNow HTTP safeguards", () => {
   afterEach(() => vi.unstubAllEnvs());
   it.each([200, 202, 429, 500])("handles HTTP %s", async (status) => {
     const send = vi.fn<typeof fetch>(async () => new Response(null, { status }));
-    expect(await submitIndexNow([id, id, "invalid"], "https://onlybins.app", send))
-      .toBe(status >= 500 ? "5xx" : String(status));
+    expect(await submitIndexNow([id, id, "invalid"], "https://onlybins.app", send)).toBe(
+      status >= 500 ? "5xx" : String(status),
+    );
     expect(send).toHaveBeenCalledTimes(1);
     const payload = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
     expect(payload.urlList).toEqual(["https://onlybins.app/bin/" + id]);

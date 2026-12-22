@@ -2,7 +2,16 @@ import { useBrowseState } from "@/lib/use-browse-state";
 import { CollectionBrowser } from "@/components/bin-collections";
 import { initialCollectionBrowserState, type CollectionBrowserState } from "@/lib/bin-collections";
 import { BinProfileLink } from "@/components/bin-profile-link";
-import { lazy, startTransition, Suspense, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  lazy,
+  startTransition,
+  Suspense,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -76,7 +85,7 @@ function MapError({ error }: ErrorComponentProps) {
 
 function WorldMap() {
   const bins = Route.useLoaderData();
-  const [collectionState,setCollectionState]=useBrowseState(initialCollectionBrowserState);
+  const [collectionState, setCollectionState] = useBrowseState(initialCollectionBrowserState);
   const { bin, source, passport } = Route.useSearch();
   const live = isolated && source === "live";
   const sample = isolated && !live && !passport && !bins.length;
@@ -91,7 +100,15 @@ function WorldMap() {
     return (
       <ErrorState message="We couldn’t load the map." onRetry={() => void locations.refetch()} />
     );
-  if (!locations.data) return <><Loading label="Putting bins on the map…" />{!passport && !live && !sample && <CollectionBrowser bins={bins} state={collectionState} setState={setCollectionState}/>}</>;
+  if (!locations.data)
+    return (
+      <>
+        <Loading label="Putting bins on the map…" />
+        {!passport && !live && !sample && (
+          <CollectionBrowser bins={bins} state={collectionState} setState={setCollectionState} />
+        )}
+      </>
+    );
   return (
     <Explorer
       key={passport ?? (live ? "live" : "test")}
@@ -357,7 +374,16 @@ function Explorer({
               </div>
             </>
           ) : catalogue && !selected.length && query === null ? (
-            <><CollectionBrowser bins={catalogue} state={collectionState} setState={setCollectionState}/><button type="button" className="map-action" onClick={browse}>Search by bin name or place</button></>
+            <>
+              <CollectionBrowser
+                bins={catalogue}
+                state={collectionState}
+                setState={setCollectionState}
+              />
+              <button type="button" className="map-action" onClick={browse}>
+                Search by bin name or place
+              </button>
+            </>
           ) : (
             <div className="map-paper place-list">
               <div className="place-top">

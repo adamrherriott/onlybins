@@ -81,7 +81,12 @@ async function readPublicPhoto(
   }
 
   const { data, error } = await client.storage.from(area).download(path);
-  if (error || !data) return null;
+  if (error) {
+    const failure = error as { status?: number; statusCode?: string | number };
+    if (Number(failure.statusCode ?? failure.status) === 404) return null;
+    throw new Error("Photo storage is unavailable.");
+  }
+  if (!data) return null;
   return { body: data, contentType: data.type || "image/webp" };
 }
 

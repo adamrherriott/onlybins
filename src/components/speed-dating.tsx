@@ -132,28 +132,34 @@ function DateCard({
   const [broken, setBroken] = useState(false);
   return (
     <article className="date-card" data-date-result={result}>
-      {broken ? <button type="button" className="date-photo min-h-11" onClick={() => setBroken(false)}>Retry photo</button> : <BinProfileLink
-        source="speed-dating"
-        to="/bin/$id"
-        params={{ id: side.id }}
-        aria-label={"View " + side.title}
-        className="date-photo"
-      >
-        <img
-          alt={side.title}
-          src={"/api/public/bin-photo/" + side.id}
-          ref={(node) => {
-            if (node?.complete && node.naturalWidth > 0) onImageReady?.(side.id);
-          }}
-          onLoad={() => onImageReady?.(side.id)}
-          onError={() => setBroken(true)}
-        />
-        {result === "chosen" && (
-          <span className="date-winner-heart" aria-hidden="true">
-            <LiquidHeart />
-          </span>
-        )}
-      </BinProfileLink>}
+      {broken ? (
+        <button type="button" className="date-photo min-h-11" onClick={() => setBroken(false)}>
+          Retry photo
+        </button>
+      ) : (
+        <BinProfileLink
+          source="speed-dating"
+          to="/bin/$id"
+          params={{ id: side.id }}
+          aria-label={"View " + side.title}
+          className="date-photo"
+        >
+          <img
+            alt={side.title}
+            src={"/api/public/bin-photo/" + side.id}
+            ref={(node) => {
+              if (node?.complete && node.naturalWidth > 0) onImageReady?.(side.id);
+            }}
+            onLoad={() => onImageReady?.(side.id)}
+            onError={() => setBroken(true)}
+          />
+          {result === "chosen" && (
+            <span className="date-winner-heart" aria-hidden="true">
+              <LiquidHeart />
+            </span>
+          )}
+        </BinProfileLink>
+      )}
       <h2 title={side.title}>{side.title}</h2>
       <p title={[side.city, side.country].filter(Boolean).join(", ")}>
         {[side.city, side.country].filter(Boolean).join(", ")}

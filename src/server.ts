@@ -57,10 +57,16 @@ export default {
       ) {
         return new Response("OnlyBins Testing is unavailable.", { status: 503 });
       }
-      if (import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
-          new URL(request.url).pathname === "/__preview_revision") {
+      if (
+        import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
+        new URL(request.url).pathname === "/__preview_revision"
+      ) {
         return new Response(import.meta.env["VITE_ONLYBINS_PREVIEW_REVISION"] || "", {
-          headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Type": "text/plain" },
+          headers: {
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex",
+            "Content-Type": "text/plain",
+          },
         });
       }
       const handler = await getServerEntry();
@@ -83,13 +89,18 @@ export default {
         }
       }
       const normalized = await normalizeCatastrophicSsrResponse(response);
-      if (normalized.status === 200 &&
-          /^\/bin\/[^/]+\/?$/.test(new URL(request.url).pathname) &&
-          normalized.headers.get("X-OnlyBins-Unavailable") === "1") {
+      if (
+        normalized.status === 200 &&
+        /^\/bin\/[^/]+\/?$/.test(new URL(request.url).pathname) &&
+        normalized.headers.get("X-OnlyBins-Unavailable") === "1"
+      ) {
         const headers = new Headers(normalized.headers);
         headers.delete("X-OnlyBins-Unavailable");
         headers.set("Cache-Control", "private, no-store");
-        return searchResponseHeaders(request.url, new Response(normalized.body, { status: 404, headers }));
+        return searchResponseHeaders(
+          request.url,
+          new Response(normalized.body, { status: 404, headers }),
+        );
       }
       return searchResponseHeaders(request.url, normalized);
     } catch (error) {

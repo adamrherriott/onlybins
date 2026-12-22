@@ -21,3 +21,9 @@ The existing weekly OnlyBins SEO report covers production search analytics, rota
 Before merging, prove that the production schema accepts the two image columns and only service_role can claim or settle work through the public API. The main branch deploys automatically. If the scheduler fails, keep IndexNow off. For weekly checks compare the last seven full UTC days of onlybins_seo_private.indexnow_daily with scheduler runs and queue age. Separate HTTP 200 from 202, retries, and unsettled revisions. Report missing inputs as unavailable. Use a separate source for indexing coverage.
 
 Never apply preview-only snapshot migrations to production.
+
+### Photo maintenance
+
+Run `python scripts/photo-maintenance.py preview` with an isolated database connection and the EU preview bucket credentials first. The script checks ten approved originals by default. Continue with `--after UUID` using the final reported ID. After reviewing the dry run, repeat the same batch with `--apply-to preview` and verify unchanged approvals, queue state and thumbnail rendering. Re-running the batch should report no missing dimensions or thumbnails. The operation never replaces an existing thumbnail. Keep credentials out of Git and Actions logs.
+
+If an R2 original is absent or unusable, review the corresponding Supabase object separately before retrying. Missing or mismatched objects must remain unresolved until verified. R2 writes are outside the database transaction, so reconcile any interruption before continuing. Repeat for production only after separate approval. Check for new missing thumbnails before each weekly report until thumbnail generation is automated.

@@ -1,3 +1,9 @@
+# Test catalogue and stress fixtures
+
+In OnlyBins Testing the everyday catalogue uses a one-off copy of the 73 public bins approved on 22 December 2026. One pre-existing pending test bin remains. A single test owner holds the snapshot. No account data, live votes or exact map pins were copied. The snapshot does not synchronise later withdrawals. Refresh or remove affected preview copies when public content is withdrawn.
+
+The previous approved catalogue, including the 1,000 stress fixtures, is hidden. The private pre_snapshot_dec22 table records previous IDs and statuses. The preview_dec22 table records the seed data. The original preview media is retained. Use an isolated database for stress runs or a rollback-only simulation. Do not bulk approve hidden rows through the app, which can dispatch notifications and award achievements. The seed batch in the test outbox was paused by setting its next attempt to infinity.
+
 # Map stress fixtures — test only
 
 Project: kblmoatoltkyqwkbhryp (OnlyBins Testing). Never execute fixture operations against production.
@@ -9,4 +15,4 @@ Before removal: verify the project ID, count exact fixture matches, inspect depe
 
 For regeneration use the original named-town list or an equivalent verified gazetteer, deterministic reserved IDs, unique virtual paths referencing approved preview sources, and an existing eligible test owner. Use transaction-local moderation context, not persistent trigger or policy changes. Insert approved fixtures directly to avoid pending notifications; clear matching synthetic outbox rows before commit. Check counts, image redirects, sitemap and map. Do not claim the synthetic data represents real geography at individual bin level.
 
-Current validation: 1,057 approved bins, 52 country strings, 204 country/city pairs, nine categories; 1,000 unique virtual paths and zero synthetic IndexNow jobs. Browser interaction and rendering performance must be tested separately from HTTP timing.
+Historical validation: 1,057 approved bins, 52 country strings, 204 country/city pairs, nine categories; 1,000 unique virtual paths and zero synthetic IndexNow jobs. Browser interaction and rendering performance must be tested separately from HTTP timing.

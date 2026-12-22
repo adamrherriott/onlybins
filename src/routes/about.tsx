@@ -172,7 +172,15 @@ function About() {
         </h2>
         <div>
           <h3 className="text-xl">What is bin spotting?</h3>
-          <p className="mt-2">Bin spotting is the hobby of noticing and photographing interesting bins, from unusual street bins to clever recycling stations. On OnlyBins you can share those finds, discover other people’s photos and explore the <Link to="/map" search={{}} className="underline">World Bin Map</Link>.</p>
+          <p className="mt-2">
+            Bin spotting is the hobby of noticing and photographing interesting bins, from unusual
+            street bins to clever recycling stations. On OnlyBins you can share those finds,
+            discover other people’s photos and explore the{" "}
+            <Link to="/map" search={{}} className="underline">
+              World Bin Map
+            </Link>
+            .
+          </p>
         </div>
         <div>
           <h3 className="text-xl">Is OnlyBins free?</h3>

@@ -63,7 +63,7 @@ export const Route = createFileRoute("/bin/$id")({
     ...(search["from"] === "map" ? { from: "map" } : {}),
   }),
   loader: ({ params, context }) => context.queryClient.fetchQuery(publicBinQuery(params.id)),
-  headers: ({ loaderData }) => loaderData ? {} : { "X-OnlyBins-Unavailable": "1" },
+  headers: ({ loaderData }) => (loaderData ? {} : { "X-OnlyBins-Unavailable": "1" }),
   head: ({ loaderData: bin, params }) => {
     if (!isShareableBin(bin) || !bin)
       return pageHead(
@@ -77,31 +77,43 @@ export const Route = createFileRoute("/bin/$id")({
         .replace(/\s+/g, " ")
         .slice(0, 160);
     const imageAlt = `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}`;
-    return pageHead(`${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}`, description, {
-      path: `/bin/${encodeURIComponent(bin.id)}`,
-      image: { url: publicBinPhotoUrl(bin.id), alt: imageAlt, ...(bin.image_width && bin.image_height ? { width: bin.image_width, height: bin.image_height } : {}) },
-      jsonLd: {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": `${publicBinUrl(bin.id)}#page`,
-        url: publicBinUrl(bin.id),
-        name: bin.title,
-        description,
-        inLanguage: "en-GB",
-        isPartOf: { "@id": `${SITE_URL}/#website` },
-        primaryImageOfPage: { "@id": `${publicBinUrl(bin.id)}#photo` },
-        mainEntity: {
-          "@type": "ImageObject",
+    return pageHead(
+      `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}`,
+      description,
+      {
+        path: `/bin/${encodeURIComponent(bin.id)}`,
+        image: {
+          url: publicBinPhotoUrl(bin.id),
+          alt: imageAlt,
+          ...(bin.image_width && bin.image_height
+            ? { width: bin.image_width, height: bin.image_height }
+            : {}),
+        },
+        jsonLd: {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "@id": `${publicBinUrl(bin.id)}#page`,
+          url: publicBinUrl(bin.id),
           name: bin.title,
-          "@id": `${publicBinUrl(bin.id)}#photo`,
-          representativeOfPage: true,
-          ...(bin.image_width && bin.image_height ? { width: bin.image_width, height: bin.image_height } : {}),
-          contentUrl: publicBinPhotoUrl(bin.id),
-          caption: bin.caption || imageAlt,
-          ...(location ? { contentLocation: { "@type": "Place", name: location } } : {}),
+          description,
+          inLanguage: "en-GB",
+          isPartOf: { "@id": `${SITE_URL}/#website` },
+          primaryImageOfPage: { "@id": `${publicBinUrl(bin.id)}#photo` },
+          mainEntity: {
+            "@type": "ImageObject",
+            name: bin.title,
+            "@id": `${publicBinUrl(bin.id)}#photo`,
+            representativeOfPage: true,
+            ...(bin.image_width && bin.image_height
+              ? { width: bin.image_width, height: bin.image_height }
+              : {}),
+            contentUrl: publicBinPhotoUrl(bin.id),
+            caption: bin.caption || imageAlt,
+            ...(location ? { contentLocation: { "@type": "Place", name: location } } : {}),
+          },
         },
       },
-    });
+    );
   },
   pendingComponent: BinProfilePending,
   pendingMinMs: 0,
@@ -140,7 +152,9 @@ function BinDetail() {
               ? "Back to Admin"
               : linkedEntry?.origin === "/"
                 ? "Back to Discover"
-                : linkedEntry?.origin.startsWith("/collections/")?"Back to collection":"Back to bins";
+                : linkedEntry?.origin.startsWith("/collections/")
+                  ? "Back to collection"
+                  : "Back to bins";
   const { user, ready, isAdmin } = useAuth();
   const isMobile = useIsMobile();
   const { moderation, from } = Route.useSearch();
@@ -176,7 +190,17 @@ function BinDetail() {
   const related = publicBin ? buildCollections([publicBin]) : [];
   function relatedLabel(kind: "cities" | "countries" | "types", text: string) {
     const c = related.find((group) => group.kind === kind);
-    return c ? <Link to="/collections/$kind/$slug" params={{kind,slug:c.slug}} className="underline underline-offset-2 py-1">{text}</Link> : text;
+    return c ? (
+      <Link
+        to="/collections/$kind/$slug"
+        params={{ kind, slug: c.slug }}
+        className="underline underline-offset-2 py-1"
+      >
+        {text}
+      </Link>
+    ) : (
+      text
+    );
   }
   const bin = publicBin
     ? {
@@ -268,9 +292,13 @@ function BinDetail() {
           )}
           <p className="flex gap-1 items-center text-sm text-muted-foreground mt-3">
             <MapPin size={15} />
-            <span>{relatedLabel("cities",bin.city)}{bin.city&&bin.country?", ":""}{relatedLabel("countries",bin.country)}</span>
+            <span>
+              {relatedLabel("cities", bin.city)}
+              {bin.city && bin.country ? ", " : ""}
+              {relatedLabel("countries", bin.country)}
+            </span>
           </p>
-          <p className="text-sm mt-5">{relatedLabel("types",categoryLabel(bin.category))}</p>
+          <p className="text-sm mt-5">{relatedLabel("types", categoryLabel(bin.category))}</p>
           <p className="mt-5 leading-relaxed break-words">{bin.caption}</p>
           {bin.username && (
             <p className="text-sm text-muted-foreground mt-5">Submitted by @{bin.username}</p>

@@ -42,7 +42,12 @@ export function pageHead(title: string, description: string, options: PageHeadOp
       ...(url ? [{ property: "og:url", content: url }] : []),
       { property: "og:image", content: image.url },
       { property: "og:image:alt", content: image.alt },
-      ...(options.image?.width && options.image?.height ? [{ property: "og:image:width", content: String(options.image.width) }, { property: "og:image:height", content: String(options.image.height) }] : []),
+      ...(options.image?.width && options.image?.height
+        ? [
+            { property: "og:image:width", content: String(options.image.width) },
+            { property: "og:image:height", content: String(options.image.height) },
+          ]
+        : []),
       { name: "twitter:card", content: options.image ? "summary_large_image" : "summary" },
       { name: "twitter:title", content: fullTitle },
       { name: "twitter:description", content: description },

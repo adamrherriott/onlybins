@@ -101,7 +101,9 @@ describe("uploader location corrections", () => {
       const { save, query, client } = database({ ...current, moderation_status });
       await expect(save()).resolves.toEqual(pending);
       expect(client.from.mock.calls).toEqual([["bins"], ["bins"]]);
-      expect(query.update.mock.calls).toEqual([[{ city: input.city, country: input.country, pin_latitude: null, pin_longitude: null }]]);
+      expect(query.update.mock.calls).toEqual([
+        [{ city: input.city, country: input.country, pin_latitude: null, pin_longitude: null }],
+      ]);
       const ownerChecks = [
         ["id", input.id],
         ["owner_id", owner],
@@ -211,7 +213,9 @@ describe("administrative location corrections", () => {
       admin.from.mockReturnValue(query);
       await expect(asAdmin()).resolves.toEqual(pending);
       expect(client.from).not.toHaveBeenCalled();
-      expect(query.update.mock.calls).toEqual([[{ city: input.city, country: input.country, pin_latitude: null, pin_longitude: null }]]);
+      expect(query.update.mock.calls).toEqual([
+        [{ city: input.city, country: input.country, pin_latitude: null, pin_longitude: null }],
+      ]);
       const row = [
         ["id", input.id],
         ["updated_at", input.updatedAt],
