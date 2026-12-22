@@ -26,7 +26,9 @@ export async function runIndexNowJob(requestUrl: string) {
   const result = await processIndexNowQueue(
     {
       async batch() {
-        const { data, error } = await client.rpc("onlybins_indexnow_claim").abortSignal(rpcSignal());
+        const { data, error } = await client
+          .rpc("onlybins_indexnow_claim")
+          .abortSignal(rpcSignal());
         if (error || !Array.isArray(data)) throw new Error("IndexNow queue read failed");
         return data;
       },

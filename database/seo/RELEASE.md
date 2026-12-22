@@ -1,29 +1,31 @@
-# SEO and IndexNow release checklist
+# SEO release and rollback
 
-Do not activate until the owner approves production release and preview validation passes.
+Keep the pull request in draft until preview checks pass and the owner approves the release. Merging into main automatically publishes the application.
 
-1. Verify the branch is current with main; rerun build, typecheck, tests and preview HTTP checks. Confirm test database and preview R2 bindings, and owner/admin access to pending bins.
-2. Review production database schema and apply migrations 001 through 006 in order using the production Supabase migration mechanism. Verify queue permissions, trigger and nullable image dimension constraint. Do not copy test data.
-3. Deploy the reviewed code with IndexNow disabled. Confirm production R2 and Supabase bindings, public sitemap and images, missing-bin 404 and existing push scheduler health.
-4. Generate a random hexadecimal IndexNow key locally and configure ONLYBINS_INDEXNOW_KEY in production Worker settings only. Verify https://onlybins.app/indexnow-key.txt returns the exact key as plain text; preview must return 404. Do not commit the key.
-5. Store ONLYBINS_INDEXNOW_ENABLED=1 as a Worker secret in production only. Verify the next scheduled push-batch invocation processes a legitimate queued public change. Check queue acknowledgements, retries and push delivery. HTTP 200/202 indicates acceptance, not indexing.
-6. Backfill production image dimensions using the actual approved original objects in the production EU R2 bucket, with Supabase storage fallback where applicable. Read image headers (JPEG SOF, PNG IHDR or WebP VP8/VP8L/VP8X); never guess dimensions. Snapshot ID, image path and moderation status; update only matching approved rows with both dimensions null, in bounded transactions. Use only the SQL administrator helper onlybins_seo_private.fill_dimensions(id, image_path, updated_at, width, height) from 005, stop if it returns false and refresh the snapshot, and verify no status/path changes, no unintended notification or queue side effects. Leave missing/unrecognised images null and report exceptions. Never use preview fixtures or preview dimensions. Verify rendered dimensions, metadata, full/thumbnail conditional responses and mobile transitions.
-7. Review whether to seed existing approved bin URLs once; obtain approval before bulk submission. Monitor Bing Webmaster Tools and Google Search Console independently (Google does not use IndexNow).
+## Before a merge
+
+1. Compare the candidate with the latest main commit. Check the production-mode build, unconfigured tests, isolated build and tests, typecheck, lint and browser checks against the same revision. Confirm the preview uses OnlyBins Testing and the preview media bucket. Never add production secrets to preview.
+2. Run `verify-release.sql` in Testing after the migrations. All seven checks should be true. Run `preview-rehearsal.sql` and `preview-journeys.sql` separately, each in full, only against the isolated snapshot. They use database roles and always roll back. Compare approved, pending, vote, date, dispatch and outbox counts before and after. Never apply these scripts or any preview snapshot data to production.
+3. Use test accounts on a phone. Open a pending link cold as its owner and as an administrator, then sign out and try it as a different member. Test a real upload, approval, withdrawal, location edit, Love or Pass, a timed date and a return from a profile. Check a returning installed app and a fresh browser. Stop if an unauthorised photo is visible, an action counts twice or the signed-in deck cannot recover.
+4. After explicit approval for production database work, record the working application version, confirm a backup and record counts. Apply only outstanding numbered migrations 001 through 006, in order, using the production migration mechanism. The old client may omit both nullable dimensions. Keep IndexNow disabled. Run `verify-release.sql` and check both columns are readable via the normal API after schema refresh. Stop if a check fails.
+5. Complete approved-photo maintenance below with IndexNow still disabled. Compare moderation status, storage path, vote, dispatch and outbox changes against the starting inventory. Reconcile any unrelated user activity. Never issue a general update on bins to backfill dimensions. A normal update can trigger moderation.
+
+## Photo maintenance
+
+Use a trusted machine with Pillow, boto3 and psycopg 3. Supply the target's TLS database connection and EU R2 credentials locally. Do not place them in Git, browser code or workflow logs. The tool refuses mismatched environments and only examines approved bins.
+
+- Run `python scripts/photo-maintenance.py preview` first. The default dry run reads up to ten originals. Inspect dimensions and proposed thumbnails. Use the reported `--after UUID` for the next batch.
+- To apply a reviewed preview batch repeat its arguments with `--apply-to preview`. The script verifies orientation and dimensions, prepares JPEG thumbnails, rechecks approval, path and timestamp under a row lock, and uses the private migration 005 helper for missing dimensions. It never replaces an existing thumbnail. Refresh the inventory after an interruption or failed check. R2 writes are outside PostgreSQL rollback.
+- For new approvals, `python scripts/photo-maintenance.py preview --missing-only` checks up to 1,000 approved paths and downloads up to ten originals per pass, skipping complete records. Review then apply the same batch. Start each new inventory at the beginning because IDs are random. Continue from the printed cursor while there is more work. A second pass should find no missing derivatives. Existing originals stay available throughout.
+- Use the production target only following separate approval. Investigate missing or mismatched originals against the corresponding Supabase object before retrying. Leave unknown dimensions null. Compare a portrait, landscape and rotated example in the app and check the largest image on mobile. Repeat the missing-only check after approvals and before the weekly review. This is an operator task. No additional scheduled service is active.
+
+## Publishing and monitoring
+
+1. After release approval merge the verified revision with IndexNow disabled. Recheck Worker bindings, public sitemap and image counts, private URLs, a missing bin, profile metadata, map return, paging, both image sizes and conditional requests. Check the push scheduler and compare error rates with the preceding version. Use designated accounts for any separately approved write tests.
+2. Activate indexing only after separate approval. Use a dedicated random hexadecimal verification key as the production Worker secret `ONLYBINS_INDEXNOW_KEY`. The key is intended to be served publicly at `/indexnow-key.txt`. Never reuse a credential. Confirm the exact value and plain-text type on production, plus 404 in preview. Set `ONLYBINS_INDEXNOW_ENABLED` to `1` as a production Worker secret last. Confirm both settings persist across a subsequent deployment. Do not bulk seed URLs without permission.
+3. Observe the next legitimate public change. Check push dispatch and scheduler health separately from IndexNow. A 204 confirms the push response only. Follow the background job logs, check the queue after two scheduling cycles and investigate failed attempts immediately. A failed push defers the indexing job. A failed acknowledgement leaves a two-minute lease. A retry can submit a URL again.
+4. Run `monitor.sql` as a read-only administrator to support the existing weekly report. It gives the oldest active queue timestamp, retries, latest recorded result and complete 7- and 28-day UTC windows with an exclusive end date. Empty results cannot establish successful processing. Failed reads and unacknowledged submissions require Worker logs. Distinguish HTTP 200 and 202 receipts from confirmed indexing. Compare sitemap counts, sampled image checks, Bing inspections and Search Console performance. Label missing inputs unavailable.
 
 ## Rollback
 
-Disable ONLYBINS_INDEXNOW_ENABLED first. Preserve queued changes and revision history. If application rollback is needed, use the previous known-good production version and verify push delivery. Do not drop database tables or triggers without a separate reviewed migration. No preview key, production credentials or production media binding should be added to the preview.
-
-## Monitoring
-
-The existing weekly OnlyBins SEO report covers production search analytics, rotating URL inspections, sitemap and image delivery checks, and aggregate IndexNow queue health where accessible. Before activation, distinguish undeployed functionality from faults. Confirm the first post-release report has real data and clearly labels unavailable metrics. Do not expose service credentials or private user records.
-
-Before merging, prove that the production schema accepts the two image columns and only service_role can claim or settle work through the public API. The main branch deploys automatically. If the scheduler fails, keep IndexNow off. For weekly checks compare the last seven full UTC days of onlybins_seo_private.indexnow_daily with scheduler runs and queue age. Separate HTTP 200 from 202, retries, and unsettled revisions. Report missing inputs as unavailable. Use a separate source for indexing coverage.
-
-Never apply preview-only snapshot migrations to production.
-
-### Photo maintenance
-
-Run `python scripts/photo-maintenance.py preview` with an isolated database connection and the EU preview bucket credentials first. The script checks ten approved originals by default. Continue with `--after UUID` using the final reported ID. After reviewing the dry run, repeat the same batch with `--apply-to preview` and verify unchanged approvals, queue state and thumbnail rendering. Re-running the batch should report no missing dimensions or thumbnails. The operation never replaces an existing thumbnail. Keep credentials out of Git and Actions logs.
-
-If an R2 original is absent or unusable, review the corresponding Supabase object separately before retrying. Missing or mismatched objects must remain unresolved until verified. R2 writes are outside the database transaction, so reconcile any interruption before continuing. Repeat for production only after separate approval. Check for new missing thumbnails before each weekly report until thumbnail generation is automated.
+Set the production enable secret to `0` first and confirm new claims stop. Leave outstanding revisions in place. If the app regresses, restore the recorded previous Worker version and verify the database and media bindings, authentication, photos, uploading, voting and scheduler. Recheck the flag after rollback. Keep the additive schema for compatibility. Any reversal of database migrations or removal of media needs separate review. Never replace live storage or data with the preview snapshot.

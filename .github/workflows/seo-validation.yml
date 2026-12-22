@@ -24,8 +24,10 @@ jobs:
       - run: bun run build
       - name: Test defaults without preview or pin flags
         run: env -u WORKERS_CI_BRANCH -u ONLYBINS_ISOLATED_TEST -u VITE_ONLYBINS_ISOLATED_TEST -u VITE_ONLYBINS_PRECISE_PINS bun run test
-      - name: Check photo maintenance syntax
-        run: python -m py_compile scripts/photo-maintenance.py
+      - name: Check offline thumbnail maintenance
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: Pillow==13.0.0
+          python scripts/test-photo-maintenance.py
   validate:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -296,6 +298,8 @@ jobs:
             await page.waitForURL(base+type.href);
             await page.locator('a[data-linked-source="collection-gallery"]').first().waitFor();
             assert.equal(await page.locator('a[data-linked-source="collection-gallery"]').count(),Math.min(type.count,24));
+            const firstImage=await page.locator('a[data-linked-source="collection-gallery"] img').first().getAttribute('src');
+            assert.ok(firstImage.startsWith('/api/public/bin-photo/') && firstImage.endsWith('?size=thumbnail'));
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow');
             const next=page.getByRole('link',{name:'Next bins'});
             const previous=page.getByRole('link',{name:'Previous bins',exact:true});
@@ -376,11 +380,15 @@ jobs:
             // Simulate one lost image in the browser only. Verify a keyboard retry fetches a real photo.
             await page.emulateMedia({reducedMotion:'reduce'});
             await page.setViewportSize({width:320,height:640});
-            await page.route('**/api/public/bin-photo/*?size=thumbnail',r=>r.abort('failed'),{times:1});
+            await page.goto('about:blank');
+            // Fail just this image through preload, hydration and any revalidation.
+            const brokenURL=new URL(firstImage,base).href;
+            await page.route(brokenURL,r=>r.abort('failed'));
             await page.goto(base+type.href,{waitUntil:'domcontentloaded',timeout:60000});
             const retry=page.getByRole('button',{name:/^Retry photo for /});
             await retry.waitFor();
             assert.equal(await retry.count(),1);
+            await page.unroute(brokenURL);
             const retried=await retry.locator('..').locator('a').getAttribute('href');
             await retry.focus();
             await page.keyboard.press('Enter');
