@@ -1,9 +1,9 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { getCollectionPage } from "@/lib/bin-map.functions";
-import { buildCollections, collectionIndexable, collectionPath, type BinCollection } from "@/lib/bin-collections";
+import { collectionPath, type BinCollection } from "@/lib/bin-collections";
 import { categoryLabel, pageHead } from "@/lib/bins";
-import { ArrowLeft, ChevronDown, MapPin } from "lucide-react";
+import { ArrowLeft, MapPin } from "lucide-react";
 import { useBrowseState } from "@/lib/use-browse-state";
 type Page = NonNullable<Awaited<ReturnType<typeof getCollectionPage>>>;
 export const Route = createFileRoute("/collections/$kind/$slug")({
@@ -39,7 +39,7 @@ function CollectionGallery({c}:{c:Page}){
     <header className="space-y-1"><h1 className="break-words text-2xl font-bold sm:text-3xl">{title(c)}</h1><p className="text-sm text-muted-foreground">{c.total} {c.total===1?"bin":"bins"} · Ready to mingle</p><p className="text-sm text-muted-foreground">{description(c)}</p></header>
     <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
       {c.bins.map(b=><BinProfileLink key={b.id} to="/bin/$id" params={{id:b.id}} source="collection-gallery" className="min-w-0 overflow-hidden rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-2">
-        <img className="aspect-square w-full bg-muted object-cover" loading="lazy" decoding="async" src={"/api/public/bin-photo/"+encodeURIComponent(b.id)+"?size=thumbnail"} alt={b.title+" – "+categoryLabel(b.category)}/>
+        <img onError={event=>{event.currentTarget.alt="Photo unavailable. Open bin for details.";}} className="aspect-square w-full bg-muted object-cover" loading="lazy" decoding="async" src={"/api/public/bin-photo/"+encodeURIComponent(b.id)+"?size=thumbnail"} alt={b.title+" – "+categoryLabel(b.category)}/>
         <div className="space-y-1 p-2 sm:p-3"><strong className="block break-words text-sm leading-snug">{b.title}</strong><p className="flex items-start gap-1 break-words text-xs text-muted-foreground"><MapPin size={13} className="mt-0.5 shrink-0" aria-hidden="true"/><span className="min-w-0">{[b.city,b.country].filter(Boolean).join(", ")}</span></p></div>
       </BinProfileLink>)}
     </div>

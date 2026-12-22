@@ -71,9 +71,13 @@ export const uploadBin = createServerFn({ method: "POST" })
       category: fields.category as never,
       image_path: path,
     };
-    let inserted = await pinTable(supabase).insert(
-      dimensions ? { ...row, image_width: dimensions.width, image_height: dimensions.height } : row,
-    );
+    let inserted = dimensions
+      ? await pinTable(supabase).insert({
+          ...row,
+          image_width: dimensions.width,
+          image_height: dimensions.height,
+        })
+      : await pinTable(supabase).insert(row);
     if (dimensions && missingDimensions(inserted.error)) {
       inserted = await pinTable(supabase).insert(row);
     }

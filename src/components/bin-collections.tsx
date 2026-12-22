@@ -1,11 +1,10 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { matchesCollection,buildCollections, collectionKinds, type CollectionKind } from "@/lib/bin-collections";
-import { normalisePlace, type MapBin } from "@/lib/map-places";
+import { type MapBin } from "@/lib/map-places";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Search, X } from "lucide-react";
 import { categoryLabel } from "@/lib/bins";
-export type CollectionBrowserState = {kind:CollectionKind;query:string;sort:string;page:number};
-export const initialCollectionBrowserState:CollectionBrowserState = {kind:"countries",query:"",sort:"count",page:1};
+import { initialCollectionBrowserState,type CollectionBrowserState } from "@/lib/bin-collections";
 export function CollectionBrowser({bins,state,setState}: {bins: MapBin[];state?:CollectionBrowserState;setState?:Dispatch<SetStateAction<CollectionBrowserState>>}) {
   const [local,setLocal] = useState(initialCollectionBrowserState);
   const {kind,query,sort,page}=state??local;

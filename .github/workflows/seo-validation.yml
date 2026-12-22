@@ -22,6 +22,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - name: Review formatting diff
+        run: |
+          bunx prettier --write 'src/components/bin-collections.tsx' 'src/components/speed-dating.tsx' 'src/lib/bin-collections.ts' 'src/lib/bin-map.functions.ts' 'src/lib/indexnow-job.server.ts' 'src/lib/indexnow-queue.server.ts' 'src/lib/indexnow.server.ts' 'src/lib/public-bins.server.ts' 'src/lib/seo.ts' 'src/lib/sitemap.ts' 'src/lib/webp-dimensions.ts' 'src/routes/about.tsx' 'src/routes/api/public/bin-photo.$id.ts' 'src/routes/bin.$id.tsx' 'src/routes/collections.$kind.$slug.tsx' 'src/routes/indexnow-key[.]txt.ts' 'src/routes/map.tsx' 'src/server.ts' 'src/test/bin-collections.test.ts' 'src/test/bin-location.test.ts' 'src/test/bin-map.test.ts' 'src/test/indexnow.test.ts' 'src/test/seo.test.ts' 'src/test/webp-dimensions.test.ts'
+          git diff --unified=0 -- 'src/components/bin-collections.tsx' 'src/components/speed-dating.tsx' 'src/lib/bin-collections.ts' 'src/lib/bin-map.functions.ts' 'src/lib/indexnow-job.server.ts' 'src/lib/indexnow-queue.server.ts' 'src/lib/indexnow.server.ts' 'src/lib/public-bins.server.ts' 'src/lib/seo.ts' 'src/lib/sitemap.ts' 'src/lib/webp-dimensions.ts' 'src/routes/about.tsx' 'src/routes/api/public/bin-photo.$id.ts' 'src/routes/bin.$id.tsx' 'src/routes/collections.$kind.$slug.tsx' 'src/routes/indexnow-key[.]txt.ts' 'src/routes/map.tsx' 'src/server.ts' 'src/test/bin-collections.test.ts' 'src/test/bin-location.test.ts' 'src/test/bin-map.test.ts' 'src/test/indexnow.test.ts' 'src/test/seo.test.ts' 'src/test/webp-dimensions.test.ts'
   validate:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -113,7 +117,7 @@ jobs:
               if path == '/':
                   assert b'Tinder for bins | Bin spotting and photos' in body, 'Homepage search title missing'
                   assert b'funny, unusual and interesting bins' in body, 'Homepage search copy missing'
-                  assert b'Explore bins around the world by country, city or bin type.' in body, 'Homepage collection discovery link missing'
+                  assert b'Explore the World Bin Map' in body, 'Homepage collection discovery link missing'
               else:
                   assert b'What is bin spotting?' in body, 'About bin spotting explanation missing'
               print(path, status, 'noindex and search content confirmed')

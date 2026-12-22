@@ -1,5 +1,6 @@
 import { useBrowseState } from "@/lib/use-browse-state";
-import { CollectionBrowser, initialCollectionBrowserState, type CollectionBrowserState } from "@/components/bin-collections";
+import { CollectionBrowser } from "@/components/bin-collections";
+import { initialCollectionBrowserState, type CollectionBrowserState } from "@/lib/bin-collections";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { lazy, startTransition, Suspense, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";

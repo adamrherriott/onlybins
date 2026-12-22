@@ -1,7 +1,14 @@
 import { describe,it,expect } from "vitest";
-import { buildCollections,collectionIndexable,collectionPath } from "@/lib/bin-collections";
+import { matchesCollection,buildCollections,collectionIndexable,collectionPath } from "@/lib/bin-collections";
 const bin=(id:string,country="UK",city="London",category="recycling")=>({id,title:id,country,city,category});
 describe("bin collections",()=>{
+ it("canonicalises historical codes, finds UK aliases and suppresses identical city pages",()=>{
+ const groups=buildCollections([bin("1","France","Paris"),bin("2","FR","Paris"),...Array.from({length:6},(_,i)=>bin("gb"+i))]);
+ expect(groups.find(c=>c.slug==="fr")?.bins.length).toBe(2);
+ const uk=groups.find(c=>c.slug==="gb")!;
+ for(const q of ["UK","GB","England","Britain"])expect(matchesCollection(uk,uk.name,q)).toBe(true);
+ expect(collectionIndexable(groups.find(c=>c.slug==="gb-london")!)).toBe(false);
+ });
  it("groups country aliases and separates same-named cities across countries",()=>{
   const groups=buildCollections([bin("1"),bin("2","United Kingdom"),bin("3","Canada")]);
   expect(groups.find(c=>c.kind==="countries"&&c.slug==="gb")?.bins.length).toBe(2);

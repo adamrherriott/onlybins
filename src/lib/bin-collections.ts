@@ -49,3 +49,5 @@ export function matchesCollection(c:BinCollection,label:string,query:string){
  const region=Object.hasOwn(countryAliases,q)?countryAliases[q]?.toLowerCase():q;
  return (c.kind!=="types" && region===c.slug.slice(0,2)) || normalisePlace(label+" "+(c.country??"")).includes(q);
 }
+export type CollectionBrowserState = {kind:CollectionKind;query:string;sort:string;page:number};
+export const initialCollectionBrowserState:CollectionBrowserState = {kind:"countries",query:"",sort:"count",page:1};

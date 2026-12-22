@@ -79,16 +79,13 @@ function PublicDiscover() {
           Single-stream and ready to mingle.
         </h2>
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          Think Tinder for bins: a free, ad-free community for bin lovers. Discover funny, unusual
-          and interesting bins from around the world, swipe Love or Pass and share your own bin
-          photos. Whether you’re into recycling, bin spotting or simply enjoy a good rubbish pun,
-          you’re among friends.
+          Think Tinder for bins. Swipe Love or Pass on funny, unusual and interesting bins or share your own.
         </p>
-        <Link to="/about" className="mt-3 inline-block text-sm underline underline-offset-4">
-          What is OnlyBins? Find out how it works.
+        <Link to="/about" className="mt-3 mr-4 inline-block text-sm underline underline-offset-4">
+          How it works
         </Link>
-        <Link to="/map" search={{}} className="mt-3 block text-sm underline underline-offset-4">
-          Explore bins around the world by country, city or bin type.
+        <Link to="/map" search={{}} className="mt-3 inline-block text-sm underline underline-offset-4">
+          Explore the World Bin Map
         </Link>
       </section>
       <div className="mb-6">
