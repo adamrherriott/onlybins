@@ -6,6 +6,8 @@ import { readMapBins, readMapBin, previewClient } from "@/lib/bin-map.server";
 import {
   groupPlaces,
   resolveCountries,
+  searchMap,
+  unmappedBins,
   type MapBin,
   type Place,
   type Point,
@@ -170,6 +172,33 @@ describe("approximate locations", () => {
         ],
       }),
     ).toEqual([]);
+  });
+  it("finds unmapped titles and towns without adding any geographic markers", () => {
+    const names = { GB: "United Kingdom", US: "United States" };
+    const bins = [
+      { ...bin("Sutton"), title: "Paper Partner" },
+      { ...bin("Nashville", "USA"), title: "Country crush" },
+      { ...bin("Unknown Location"), title: "My paper partner" },
+      { ...bin("Test", "Test"), title: "Unnamed town" },
+      { ...bin("London"), title: "City crush" },
+    ];
+    const places = groupPlaces(resolveCountries(bins, names), {
+      GB: [["London", 0, 51.5]],
+    });
+    const others = unmappedBins(bins, places, names);
+    expect(others).toHaveLength(4);
+    const query = (value: string) => searchMap(places, value, others);
+    expect(query("").rows).toHaveLength(5);
+    expect(query("").visible).toEqual(places);
+    expect(query("paper partner").single?.bin?.id).toBe("Sutton");
+    expect(query("paper partner").visible).toEqual([]);
+    expect(query("Sutton").single?.place.coordinates).toBeNull();
+    expect(query("UK").unpinned).toBe(2);
+    expect(query("USA").single?.place.country).toBe("United States");
+    expect(query("unnamed").single?.bin?.id).toBe("Test");
+    expect(query("crush").single).toBeUndefined();
+    expect(query("crush").visible).toEqual(places);
+    expect(query("crush").unpinned).toBe(1);
   });
   it("uses a public photo pin for an unlisted place without assigning it to anyone else", () => {
     const pin: Point = [-0.4554, 51.369];

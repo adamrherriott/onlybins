@@ -55,9 +55,33 @@ export function matchingBinId(bins: MapBin[], query: string) {
   return exact?.id ?? bins.find((bin) => normalisePlace(bin.title).includes(q))?.id;
 }
 
-export type MapResult = { place: Place; bin?: MapBin };
+// A listing can show an approved bin even if its town is ambiguous. Its
+// coordinates are explicitly null so it cannot be passed to either map.
+type Unmapped = Omit<Place, "coordinates" | "bins"> & { coordinates: null; bins: [MapBin] };
+export type ListedPlace = Place | Unmapped;
+export type MapResult = { place: ListedPlace; bin?: MapBin };
 
-export function searchMap(places: Place[], query: string) {
+export function unmappedBins(bins: MapBin[], places: Place[], names: Record<string, string>) {
+  const remaining = new Map(bins.map((bin) => [bin.id, bin]));
+  for (const place of places) {
+    for (const bin of place.bins) remaining.delete(bin.id);
+  }
+  if (!remaining.size) return [];
+  const missing = Array.from(remaining.values());
+  const labels = new Map(resolveCountries(missing, names).map((row) => [row.bin.id, row]));
+  return missing.map((bin): Unmapped => {
+    const label = labels.get(bin.id);
+    return {
+      key: (label?.code ?? "--") + ":" + bin.id,
+      name: bin.city,
+      country: label?.country ?? bin.country,
+      coordinates: null,
+      bins: [bin],
+    };
+  });
+}
+
+export function searchMap(places: Place[], query: string, unmapped: Unmapped[] = []) {
   const q = normalisePlace(query);
   const exact: MapResult[] = [];
   const locations: MapResult[] = [];
@@ -84,9 +108,23 @@ export function searchMap(places: Place[], query: string) {
     if (location) visible.push(place);
     else if (matches.length) visible.push({ ...place, bins: matches });
   }
-  const rows = [...exact, ...locations, ...titles];
+  const withoutPins: MapResult[] = [];
+  for (const place of unmapped) {
+    const bin = place.bins[0];
+    const title = normalisePlace(bin.title);
+    if (
+      !q ||
+      title.includes(q) ||
+      matchesRegion(place.key.slice(0, 2), q) ||
+      normalisePlace(place.name + " " + place.country).includes(q)
+    ) {
+      (q && title === q ? exact : withoutPins).push({ place, bin });
+    }
+  }
+  const rows = [...exact, ...locations, ...titles, ...withoutPins];
   const single = exact.length === 1 ? exact[0] : rows.length === 1 ? rows[0] : undefined;
-  return { visible: q ? visible : places, rows, single };
+  const unpinned = rows.filter((row) => !row.place.coordinates).length;
+  return { visible: q ? visible : places, rows, single, unpinned };
 }
 
 // A few uploads name a landmark or give an island/county as the country.
@@ -205,15 +243,17 @@ export async function editorTowns(code: string) {
 
 // The location text stays in the app. The only requests are for our own static indexes.
 export async function locateBins(bins: MapBin[]) {
-  if (!bins.length) return { places: [] as Place[], towns: [] as Town[] };
+  if (!bins.length) return { places: [] as Place[], towns: [] as Town[], unmapped: [] };
   const names = await countryIndex();
   const rows = resolveCountries(bins, names);
   const codes = new Set(rows.map((row) => row.code));
   const files = await Promise.all(
     Array.from(codes, async (code) => [code, await countryTowns(code)] as const),
   );
+  const places = groupPlaces(rows, Object.fromEntries(files));
   return {
-    places: groupPlaces(rows, Object.fromEntries(files)),
+    places,
+    unmapped: unmappedBins(bins, places, names),
     towns: files.flatMap(([, towns]) => towns),
   };
 }

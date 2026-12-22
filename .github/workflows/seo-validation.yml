@@ -381,6 +381,35 @@ jobs:
             const blind=page.getByRole('button',{name:'Blind Date'});
             await blind.waitFor({timeout:90000});
             await page.waitForFunction(()=>!document.querySelector('button.find-crush')?.disabled,{},{timeout:90000});
+            await page.getByRole('button',{name:'Search by bin name or place',exact:true}).click();
+            const globeSearch=page.getByRole('textbox',{name:'Search bins, towns or countries'});
+            const placeRows=page.locator('button.place-row');
+            await placeRows.first().waitFor();
+            const accountedFor=await placeRows.evaluateAll(rows=>rows.reduce((total,row)=>{
+              const count=row.querySelector('.place-total');
+              return total+(count?parseInt(count.textContent,10):1);
+            },0));
+            assert.equal(accountedFor,photoIds.length,'Every approved bin should be searchable exactly once');
+            const noPin=placeRows.filter({hasText:'No map pin'});
+            const unplacedCount=await noPin.count();
+            console.log('Map search covers',accountedFor,'approved bins, including',unplacedCount,'without a map pin');
+            if(unplacedCount) {
+              const title=await noPin.first().locator('strong').innerText();
+              await globeSearch.fill(title);
+              const choice=noPin.filter({has:page.getByText(title,{exact:true})}).first();
+              await choice.click();
+              await page.locator('a.meet-bin').waitFor();
+              assert.equal(await page.locator('.bin-credit h3').innerText(),title);
+              assert.match(await page.locator('.bin-credit p').innerText(),/No map pin/);
+              assert.equal(await page.getByRole('button',{name:'Local map',exact:true}).count(),0);
+              await page.locator('a.meet-bin').click();
+              await page.waitForURL('**/bin/**');
+              await page.getByRole('heading',{name:title,exact:true,level:1}).waitFor();
+              await page.goBack();
+              await page.locator('a.meet-bin').waitFor();
+              assert.equal(await page.locator('.bin-credit h3').innerText(),title);
+              console.log('Unmapped bin search, profile and Back all retained the right title without inventing a pin');
+            }
             await blind.click();
             await page.locator('a.meet-bin').waitFor({timeout:30000});
             const chosenTitle=(await page.locator('.bin-credit h3').textContent()).trim();

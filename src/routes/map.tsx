@@ -43,6 +43,7 @@ import {
   searchMap,
   matchingBinId,
   normalisePlace,
+  type ListedPlace,
   type MapBin,
   type Place,
 } from "@/lib/map-places";
@@ -151,7 +152,7 @@ function Explorer({
   sample: boolean;
   live: boolean;
 }) {
-  const { places, towns } = atlas;
+  const { places, towns, unmapped } = atlas;
   const mapFocus = useMapFocus();
   const { view, passport } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -167,7 +168,10 @@ function Explorer({
   const globe = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const search = normalisePlace(query ?? "");
-  const { visible, rows, single } = useMemo(() => searchMap(places, search), [search, places]);
+  const { visible, rows, single, unpinned } = useMemo(
+    () => searchMap(places, search, unmapped),
+    [search, places, unmapped],
+  );
 
   // Suggest different countries after a visitor chooses a location.
   const shortcuts = useMemo(() => {
@@ -182,15 +186,22 @@ function Explorer({
     return [...picks, ...places.filter((p) => !picks.includes(p))].slice(0, 3);
   }, [places, sample]);
   const featured = query === null && selected.length === 1 ? selected[0] : undefined;
+  const cardPlace =
+    featured ??
+    (query === null && !selected.length && binId
+      ? unmapped.find((p) => p.bins[0].id === binId)
+      : undefined);
   const current = featured?.bins.find((b) => b.id === binId) ?? featured?.bins[0];
   const results = selected.length > 1 ? selected : visible;
   const options = selected.length > 1 ? selected.map((place) => ({ place, bin: undefined })) : rows;
   const total = results.reduce((sum, p) => sum + p.bins.length, 0);
   const countries = new Set(results.map((p) => p.country)).size;
   const stats =
-    countBins(total) + " · " + countries + (countries === 1 ? " country" : " countries");
+    unpinned && selected.length < 2
+      ? countBins(total + unpinned) + " · " + unpinned + " without a map pin"
+      : countBins(total) + " · " + countries + (countries === 1 ? " country" : " countries");
 
-  function rememberMapBin(id?: string) {
+  function rememberMapBin(id?: string, localView = local) {
     if (sample || live) return;
     // Replace, rather than add, a history entry so Back returns to the selected bin.
     void navigate({
@@ -199,7 +210,7 @@ function Explorer({
         return {
           ...rest,
           ...(id ? { bin: id } : {}),
-          ...(local ? { view: "local" as const } : {}),
+          ...(localView ? { view: "local" as const } : {}),
         };
       },
       replace: true,
@@ -218,6 +229,19 @@ function Explorer({
       if (next.length || globe.current.getBoundingClientRect().top < -8)
         globe.current.scrollIntoView({ block: "start" });
     }
+  }
+
+  function openResult(place: ListedPlace, bin?: MapBin) {
+    if (place.coordinates) return select([place], bin?.id);
+    // Show the same card and profile link without zooming to an unrelated place.
+    const id = place.bins[0].id;
+    setMap({ local: false });
+    setKeys([]);
+    setBinId(id);
+    setQuery(null);
+    rememberMapBin(id, false);
+    if (window.matchMedia("(max-width: 799px)").matches)
+      panel.current?.scrollIntoView({ block: "start" });
   }
 
   function browse() {
@@ -331,10 +355,10 @@ function Explorer({
           )}
         </div>
         <section ref={panel} className="place-panel" aria-label="Explore bins by location">
-          {featured ? (
+          {cardPlace ? (
             <>
               <BinCard
-                place={featured}
+                place={cardPlace}
                 binId={binId}
                 onChange={(id) => {
                   setMap({ local });
@@ -394,7 +418,7 @@ function Explorer({
                   </h2>
                   <p>{stats}</p>
                 </div>
-                {!!places.length && (selected.length > 0 || query !== null) && (
+                {(selected.length > 0 || query !== null) && (
                   <button
                     type="button"
                     className="place-close"
@@ -410,7 +434,7 @@ function Explorer({
                   <ArrowLeft size={16} /> All places
                 </button>
               ) : (
-                places.length > 0 && (
+                (places.length > 0 || unmapped.length > 0) && (
                   <div className="place-search">
                     <Search size={17} />
                     <input
@@ -420,7 +444,7 @@ function Explorer({
                       value={query ?? ""}
                       onChange={(e) => setQuery(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" && single) select([single.place], single.bin?.id);
+                        if (e.key === "Enter" && single) openResult(single.place, single.bin);
                         if (e.key === "Escape") select([]);
                       }}
                     />
@@ -437,20 +461,23 @@ function Explorer({
                   <button
                     className="place-row"
                     key={bin ? "bin:" + bin.id : place.key}
-                    onClick={() => select([place], bin?.id)}
+                    onClick={() => openResult(place, bin)}
                   >
                     <span className="place-marker" aria-hidden="true">
                       {bin ? <Trash2 size={19} /> : <MapPin size={19} />}
                     </span>
                     <span className="place-copy">
                       <strong>{bin ? bin.title : place.name}</strong>
-                      <small>{bin ? place.name + ", " + place.country : place.country}</small>
+                      <small>
+                        {bin ? place.name + ", " + place.country : place.country}
+                        {!place.coordinates && " · No map pin"}
+                      </small>
                     </span>
                     {!bin && <span className="place-total">{countBins(place.bins.length)}</span>}
                     <ChevronRight size={17} />
                   </button>
                 ))}
-                {!results.length &&
+                {!options.length &&
                   (search ? (
                     <p className="map-empty">
                       Nothing worth taking out here. No matches — try another town or country.
@@ -483,7 +510,7 @@ function BinCard({
   sample,
   live,
 }: {
-  place: Place;
+  place: ListedPlace;
   binId: string | undefined;
   onChange: (id: string) => void;
   sample: boolean;
@@ -529,7 +556,7 @@ function BinPhoto({
   sample,
 }: {
   bin: MapBin & { image?: string | undefined };
-  place: Place;
+  place: ListedPlace;
   live: boolean;
   sample: boolean;
 }) {
@@ -585,7 +612,7 @@ function BinPhoto({
             </strong>
             <p>
               <MapPin size={14} /> {place.name}, {place.country} ·{" "}
-              {bin.pin ? "Pinned" : "Town only"}
+              {!place.coordinates ? "No map pin" : bin.pin ? "Pinned" : "Town only"}
             </p>
           </div>
         </div>
