@@ -1,5 +1,5 @@
 import { BinProfileLink } from "@/components/bin-profile-link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
@@ -130,6 +130,35 @@ function DateCard({
   children?: ReactNode;
 }) {
   const [broken, setBroken] = useState(false);
+  const photo = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const image = photo.current;
+    if (!image) return;
+    let active = true;
+    const failed = () => {
+      if (active) setBroken(true);
+      active = false;
+    };
+    async function check() {
+      if (!image || !image.naturalWidth || !image.naturalHeight) return failed();
+      try {
+        if (typeof image.decode === "function") await image.decode();
+        if (active && photo.current === image) onImageReady?.(side.id);
+      } catch {
+        failed();
+      }
+    }
+    if (image.complete) void check();
+    else {
+      image.addEventListener("load", check, { once: true });
+      image.addEventListener("error", failed, { once: true });
+    }
+    return () => {
+      active = false;
+      image.removeEventListener("load", check);
+      image.removeEventListener("error", failed);
+    };
+  }, [broken, onImageReady, side.id]);
   return (
     <article className="date-card" data-date-result={result}>
       {broken ? (
@@ -144,15 +173,7 @@ function DateCard({
           aria-label={"View " + side.title}
           className="date-photo"
         >
-          <img
-            alt={side.title}
-            src={"/api/public/bin-photo/" + side.id}
-            ref={(node) => {
-              if (node?.complete && node.naturalWidth > 0) onImageReady?.(side.id);
-            }}
-            onLoad={() => onImageReady?.(side.id)}
-            onError={() => setBroken(true)}
-          />
+          <img alt={side.title} src={"/api/public/bin-photo/" + side.id} ref={photo} />
           {result === "chosen" && (
             <span className="date-winner-heart" aria-hidden="true">
               <LiquidHeart />
@@ -484,7 +505,10 @@ function ActiveDate({
     () => onAction("expire"),
     () => triggerHaptic("date-warning"),
   );
-  const rememberImage = (id: string) => setLoaded((old) => (old.includes(id) ? old : [...old, id]));
+  const rememberImage = useCallback(
+    (id: string) => setLoaded((old) => (old.includes(id) ? old : [...old, id])),
+    [],
+  );
   const stage = seconds <= DATE_WARNING_SECONDS ? "late" : seconds <= 3 ? "middle" : "early";
   const sequence = round.used + 3 - (round.chances ?? 3);
   const ghosted = !!celebration && !celebration.pick;

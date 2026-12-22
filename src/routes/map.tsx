@@ -38,7 +38,7 @@ import {
   getMapBin,
   getPassportMap,
 } from "@/lib/bin-map.functions";
-import { locateBins, normalisePlace, type MapBin, type Place } from "@/lib/map-places";
+import { locateBins, matchesMapPlace, normalisePlace, type MapBin, type Place } from "@/lib/map-places";
 import type { Camera } from "@/lib/globe";
 import "@/components/bin-globe.css";
 
@@ -162,11 +162,7 @@ function Explorer({
   const search = normalisePlace(query ?? "");
   const visible = useMemo(() => {
     if (!search) return places;
-    return places.filter((p) =>
-      normalisePlace(
-        [p.name, p.country, ...p.bins.flatMap((b) => [b.city, b.country, b.title])].join(" "),
-      ).includes(search),
-    );
+    return places.filter((p) => matchesMapPlace(p, search));
   }, [search, places]);
 
   // Suggest different countries after a visitor chooses a location.

@@ -14,6 +14,19 @@ describe("IndexNow queue", () => {
     if (status === "disabled") expect(queue.finish).not.toHaveBeenCalled();
     else expect(queue.finish).toHaveBeenCalledWith([entry], status);
   });
+  it("propagates failed reads and settlements without resending", async () => {
+    const submit = vi.fn(async () => "202");
+    const queue = {
+      batch: vi.fn().mockRejectedValueOnce(new Error("Read failed")).mockResolvedValue([entry]),
+      finish: vi.fn().mockRejectedValue(new Error("Settle failed")),
+    };
+    const run = () => processIndexNowQueue(queue, "https://onlybins.app", submit);
+    await expect(run()).rejects.toThrow("Read failed");
+    expect(submit).not.toHaveBeenCalled();
+    await expect(run()).rejects.toThrow("Settle failed");
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(queue.finish).toHaveBeenCalledWith([entry], "202");
+  });
   it("does not submit an empty queue", async () => {
     const submit = vi.fn(async () => "200" as const);
     await processIndexNowQueue(
@@ -37,7 +50,7 @@ describe("IndexNow HTTP safeguards", () => {
     vi.stubEnv("SUPABASE_URL", "https://hzlfivmhavnaglxtnzcp.supabase.co");
   });
   afterEach(() => vi.unstubAllEnvs());
-  it.each([200, 202, 429, 500])("handles HTTP %s", async (status) => {
+  it.each([200, 202, 400, 403, 422, 429, 500, 503])("handles HTTP %s", async (status) => {
     const send = vi.fn<typeof fetch>(async () => new Response(null, { status }));
     expect(await submitIndexNow([id, id, "invalid"], "https://onlybins.app", send)).toBe(
       status >= 500 ? "5xx" : String(status),
@@ -56,6 +69,15 @@ describe("IndexNow HTTP safeguards", () => {
     const send = vi.fn<typeof fetch>();
     expect(await submitIndexNow([id], "https://onlybins.app", send)).toBe("disabled");
     expect(send).not.toHaveBeenCalled();
+  });
+  it("separates timeouts from other transport failures", async () => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(Object.assign(new Error(), { name: "TimeoutError" }))
+      .mockRejectedValueOnce(new TypeError("Offline"));
+    expect(await submitIndexNow([id], "https://onlybins.app", send)).toBe("timeout");
+    expect(await submitIndexNow([id], "https://onlybins.app", send)).toBe("network");
+    expect(send.mock.calls[0]?.[1]?.signal).toBeDefined();
   });
   it("blocks preview origin even with production settings", async () => {
     const send = vi.fn<typeof fetch>();

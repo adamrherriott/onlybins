@@ -1,5 +1,6 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import {
+  collectionTypeName,
   matchesCollection,
   buildCollections,
   collectionKinds,
@@ -8,7 +9,6 @@ import {
 import { type MapBin } from "@/lib/map-places";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronRight, Search, X } from "lucide-react";
-import { categoryLabel } from "@/lib/bins";
 import { initialCollectionBrowserState, type CollectionBrowserState } from "@/lib/bin-collections";
 export function CollectionBrowser({
   bins,
@@ -31,7 +31,7 @@ export function CollectionBrowser({
   const collections = useMemo(() => buildCollections(bins), [bins]);
   const rows = collections
     .filter((c) => c.kind === kind)
-    .map((c) => ({ ...c, label: c.kind === "types" ? categoryLabel(c.name) : c.name }))
+    .map((c) => ({ ...c, label: c.kind === "types" ? collectionTypeName(c.name) : c.name }))
     .filter((c) => matchesCollection(c, c.label, query));
   if (sort === "name") rows.sort((a, b) => a.label.localeCompare(b.label, "en-GB"));
   return (

@@ -121,7 +121,13 @@ export async function readPublicDiscovery(client: ReturnType<typeof publicBinsCl
 }
 
 export async function readSitemapBins(client: ReturnType<typeof publicBinsClient>) {
-  const bins: (import("./map-places").MapBin & { updated_at: string })[] = [];
+  const bins: {
+    id: string;
+    city: string;
+    country: string;
+    category: string;
+    updated_at: string;
+  }[] = [];
   let cursor: string | undefined;
   for (;;) {
     const query = client
@@ -132,7 +138,7 @@ export async function readSitemapBins(client: ReturnType<typeof publicBinsClient
     if (cursor) query.gt("id", cursor);
     const { data, error } = await query.limit(1000);
     if (error || !data) throw new Error("Could not load the sitemap.");
-    for (const row of data) bins.push({ ...row, title: "" });
+    bins.push(...data);
     if (data.length < 1000) return bins;
     cursor = data.at(-1)?.id;
   }

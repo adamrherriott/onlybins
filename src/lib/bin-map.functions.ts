@@ -80,27 +80,10 @@ export const getCollectionPage = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
     const { publicBinsClient } = await import("./public-bins.server");
-    const { readMapBins } = await import("./bin-map.server");
-    const { buildCollections, collectionIndexable } = await import("./bin-collections");
+    const { readCollectionPage } = await import("./collection-page.server");
     const client = publicBinsClient(
       process.env["SUPABASE_URL"],
       process.env["SUPABASE_PUBLISHABLE_KEY"],
     );
-    const c = buildCollections(await readMapBins(client, false)).find(
-      (c) => c.kind === data.kind && c.slug === data.slug,
-    );
-    const offset = (data.page - 1) * 24;
-    if (!c || offset >= c.bins.length) return null;
-    return {
-      kind: c.kind,
-      slug: c.slug,
-      name: c.name,
-      country: c.country ?? "",
-      page: data.page,
-      total: c.bins.length,
-      indexable: collectionIndexable(c),
-      bins: c.bins
-        .slice(offset, offset + 24)
-        .map(({ id, title, city, country, category }) => ({ id, title, city, country, category })),
-    };
+    return readCollectionPage(client, data);
   });

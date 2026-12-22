@@ -50,9 +50,8 @@ describe("public bin map", () => {
         .mockResolvedValueOnce({ data: page })
         .mockResolvedValueOnce({ data: [bin("Bangkok", "Thailand")] }),
     };
-    const result = await readMapBins({ from: () => chain } as unknown as Parameters<
-      typeof readMapBins
-    >[0]);
+    const db = { from: () => chain } as unknown as Parameters<typeof readMapBins>[0];
+    const result = await readMapBins(db, true);
     expect(chain.eq.mock.calls).toEqual([
       ["moderation_status", "approved"],
       ["moderation_status", "approved"],

@@ -67,6 +67,8 @@ async function loadPhotos() {
   for (const image of screen.getAllByRole("img")) fireEvent.load(image);
 }
 beforeEach(() => {
+  vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(320);
+  vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(480);
   localStorage.clear();
   fixture.rpc.mockReset();
   fixture.haptic.mockReset();
@@ -88,6 +90,37 @@ describe("Speed Dating", () => {
     expect(pick).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Retry photo" }));
     await loadPhotos();
+    expect(pick).toBeEnabled();
+  });
+  it("rejects a cached broken pair without spending a date", async () => {
+    fixture.rpc.mockResolvedValue(initial);
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(0);
+    mount(<SpeedDating />);
+    fireEvent.click(await screen.findByRole("button", { name: "Start speed dating" }));
+    expect(await screen.findAllByRole("button", { name: "Retry photo" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Pick First bin" })).toBeDisabled();
+    expect(fixture.rpc).toHaveBeenCalledTimes(1);
+  });
+  it("waits for decoding and recovers from a rejected decode", async () => {
+    fixture.rpc.mockResolvedValue(initial);
+    mount(<SpeedDating />);
+    fireEvent.click(await screen.findByRole("button", { name: "Start speed dating" }));
+    const photos = screen.getAllByRole("img");
+    let finish!: () => void;
+    const decoded = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    Object.assign(photos[0]!, { decode: () => decoded });
+    Object.assign(photos[1]!, { decode: () => Promise.reject(new Error("Corrupt")) });
+    await act(async () => loadPhotos());
+    const pick = screen.getByRole("button", { name: "Pick First bin" });
+    expect(pick).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Retry photo" }));
+    fireEvent.load(screen.getByAltText("Second bin"));
+    expect(pick).toBeDisabled();
+    expect(fixture.rpc).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
     expect(pick).toBeEnabled();
   });
   it("reserves both date cards until the server returns the first pair", async () => {

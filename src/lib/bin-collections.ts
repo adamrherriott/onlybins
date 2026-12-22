@@ -1,35 +1,75 @@
-import { countryAliases, normalisePlace, resolveCountries, type MapBin } from "./map-places";
+import names from "./country-names.json";
+import type { CategoryValue } from "./bins";
+import { matchesRegion, normalisePlace, resolveCountries, type MapBin } from "./map-places";
 export type CollectionKind = "countries" | "cities" | "types";
-export type BinCollection = {
+type Member = Pick<MapBin, "id" | "city" | "country" | "category">;
+export type BinCollection<T extends Member = Member> = {
   kind: CollectionKind;
   slug: string;
   name: string;
   country?: string;
   duplicate?: boolean;
-  bins: MapBin[];
+  bins: T[];
 };
 export const collectionKinds = ["countries", "cities", "types"] as const;
 export function collectionPath(c: Pick<BinCollection, "kind" | "slug">) {
   return "/collections/" + c.kind + "/" + encodeURIComponent(c.slug);
 }
 export function collectionIndexable(c: BinCollection) {
-  return !c.duplicate && c.bins.length >= (c.kind === "countries" ? 3 : 5);
+  return indexableGroup(c.kind, c.bins.length, c.duplicate);
 }
-// Same region labels and aliases as the globe, without loading the town gazetteer.
-const labels = new Intl.DisplayNames(["en-GB"], { type: "region", fallback: "none" });
-const names: Record<string, string> = {};
-for (const a of "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-  for (const b of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
-    const code = a + b;
-    // CLDR recognises UK as an alternate region code; retain the globe’s canonical GB.
-    if (Intl.getCanonicalLocales("en-" + code)[0] !== "en-" + code) continue;
-    const name = labels.of(code);
-    if (name && name !== code) names[code] = name;
-  }
-export function buildCollections(bins: MapBin[]) {
+
+export function indexableGroup(kind: CollectionKind, count: number, duplicate = false) {
+  return !duplicate && count >= (kind === "countries" ? 3 : 5);
+}
+
+const typeNames: Record<CategoryValue, string> = {
+  recycling: "Recycling bins",
+  general_waste: "General waste bins",
+  food_waste: "Food waste bins",
+  multi_stream: "Multi-stream bins",
+  bin_stores: "Bin stores",
+  bring_banks: "Bring banks",
+  reverse_vending_machines: "Reverse vending machines",
+  bin_truck: "Bin trucks",
+  unusual_other: "Unusual bins",
+};
+
+export function collectionTypeName(value: string) {
+  return Object.hasOwn(typeNames, value) ? typeNames[value as CategoryValue] : "Other bins";
+}
+
+export function collectionTitle(c: Pick<BinCollection, "kind" | "name" | "country">) {
+  if (c.kind === "types") return collectionTypeName(c.name);
+  const place = (name: string) =>
+    /^(United Kingdom|United States|United Arab Emirates|Netherlands|Philippines|Bahamas|Maldives)$/.test(
+      name,
+    )
+      ? "the " + name
+      : name;
+  return "Bins in " + (c.country ? c.name + ", " + place(c.country) : place(c.name));
+}
+
+export function collectionPlaces<T extends Member>(bins: T[]) {
+  return resolveCountries(bins, names);
+}
+
+export function cityDetails(key: string, rawCity: string) {
+  const city = key.slice(3);
+  if (!city) return null;
+  return {
+    slug: key.slice(0, 2).toLowerCase() + "-" + city.replace(/ /g, "-"),
+    name:
+      normalisePlace(rawCity) === city
+        ? rawCity.trim()
+        : city.replace(/(^| )\p{L}/gu, (s) => s.toUpperCase()),
+  };
+}
+
+export function buildCollections<T extends Member>(bins: T[]) {
   bins = [...new Map(bins.map((b) => [b.id, b])).values()];
-  const groups = new Map<string, BinCollection>();
-  function add(kind: CollectionKind, slug: string, name: string, bin: MapBin, country?: string) {
+  const groups = new Map<string, BinCollection<T>>();
+  function add(kind: CollectionKind, slug: string, name: string, bin: T, country?: string) {
     const key = kind + ":" + slug;
     let group = groups.get(key);
     if (!group) {
@@ -38,19 +78,10 @@ export function buildCollections(bins: MapBin[]) {
     }
     group.bins.push(bin);
   }
-  for (const { bin, code, country, key } of resolveCountries(bins, names)) {
+  for (const { bin, code, country, key } of collectionPlaces(bins)) {
     add("countries", code.toLowerCase(), country, bin);
-    const city = key.slice(3);
-    if (city)
-      add(
-        "cities",
-        code.toLowerCase() + "-" + city.replace(/ /g, "-"),
-        normalisePlace(bin.city) === city
-          ? bin.city.trim()
-          : city.replace(/(^| )\p{L}/gu, (s) => s.toUpperCase()),
-        bin,
-        country,
-      );
+    const city = cityDetails(key, bin.city);
+    if (city) add("cities", city.slug, city.name, bin, country);
   }
   for (const bin of bins) {
     if (normalisePlace(bin.category)) add("types", bin.category, bin.category, bin);
@@ -72,9 +103,8 @@ export function buildCollections(bins: MapBin[]) {
 
 export function matchesCollection(c: BinCollection, label: string, query: string) {
   const q = normalisePlace(query);
-  const region = Object.hasOwn(countryAliases, q) ? countryAliases[q]?.toLowerCase() : q;
   return (
-    (c.kind !== "types" && region === c.slug.slice(0, 2)) ||
+    (c.kind !== "types" && matchesRegion(c.slug.slice(0, 2).toUpperCase(), q)) ||
     normalisePlace(label + " " + (c.country ?? "")).includes(q)
   );
 }

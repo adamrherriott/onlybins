@@ -29,6 +29,8 @@ export function normalisePlace(value: string) {
 
 export const countryAliases: Record<string, string> = {
   uk: "GB",
+  turkey: "TR",
+  "russian federation": "RU",
   britain: "GB",
   "great britain": "GB",
   england: "GB",
@@ -40,6 +42,21 @@ export const countryAliases: Record<string, string> = {
   uae: "AE",
   "republic of ireland": "IE",
 };
+
+export function matchesRegion(code: string, normalisedQuery: string) {
+  const q = normalisedQuery;
+  return code === (Object.hasOwn(countryAliases, q) ? countryAliases[q] : q.toUpperCase());
+}
+
+export function matchesMapPlace(p: Place, query: string) {
+  const q = normalisePlace(query);
+  return (
+    matchesRegion(p.key.slice(0, 2), q) ||
+    normalisePlace(
+      [p.name, p.country, ...p.bins.flatMap((b) => [b.city, b.country, b.title])].join(" "),
+    ).includes(q)
+  );
+}
 
 // A few uploads name a landmark or give an island/county as the country.
 // Match the whole pair so these exceptions never affect unrelated towns.

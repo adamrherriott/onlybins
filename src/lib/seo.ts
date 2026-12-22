@@ -5,6 +5,7 @@ export const HOME_TITLE = "OnlyBins – Tinder for bins | Bin spotting and photo
 
 type PageHeadOptions = {
   path?: string;
+  page?: number;
   noindex?: boolean;
   image?: { url: string; alt: string; width?: number; height?: number };
   jsonLd?: Record<string, unknown>;
@@ -21,7 +22,9 @@ export function serialiseJsonLd(value: Record<string, unknown>) {
 
 export function pageHead(title: string, description: string, options: PageHeadOptions = {}) {
   const fullTitle = options.fullTitle ? title : `${title} · OnlyBins`;
-  const url = options.path ? `${SITE_URL}${options.path.split(/[?#]/)[0]}` : undefined;
+  const page = options.page ?? 1;
+  const suffix = Number.isSafeInteger(page) && page > 1 ? "?page=" + page : "";
+  const url = options.path ? `${SITE_URL}${options.path.split(/[?#]/)[0]}${suffix}` : undefined;
   const image = options.image ?? {
     url: `${SITE_URL}/icon-512.png`,
     alt: "OnlyBins – the free community for bin lovers",

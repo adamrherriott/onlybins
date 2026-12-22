@@ -1,7 +1,8 @@
 import { createFileRoute, notFound, Link, useRouterState } from "@tanstack/react-router";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { getCollectionPage } from "@/lib/bin-map.functions";
-import { collectionPath, type BinCollection } from "@/lib/bin-collections";
+import { useState } from "react";
+import { collectionTitle, collectionPath, type BinCollection } from "@/lib/bin-collections";
 import { categoryLabel, pageHead } from "@/lib/bins";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { useBrowseState } from "@/lib/use-browse-state";
@@ -22,32 +23,20 @@ export const Route = createFileRoute("/collections/$kind/$slug")({
   },
   head: ({ loaderData: c }) =>
     c
-      ? pageHead(title(c), description(c), {
+      ? pageHead(collectionTitle(c) + pageLabel(c), description(c), {
           path: collectionPath(c),
+          page: c.page,
           noindex: !c.indexable || c.page > 1,
         })
       : pageHead("Collection unavailable", "This collection is not available.", { noindex: true }),
   component: CollectionPage,
 });
-function title(c: Page) {
-  return c.kind === "types"
-    ? categoryLabel(c.name) + " bin photos"
-    : "Bins in " + c.name + (c.country ? ", " + c.country : "");
+function pageLabel(c: Page) {
+  return c.page > 1 ? " · Page " + c.page : "";
 }
 function description(c: Page) {
   const count = c.total + " " + (c.total === 1 ? "photo" : "photos");
-  return c.kind === "types"
-    ? "Discover " +
-        count +
-        " in the " +
-        categoryLabel(c.name) +
-        " collection on OnlyBins. Browse community finds and share your own bin photos."
-    : "Explore " +
-        count +
-        " of bins in " +
-        c.name +
-        (c.country ? ", " + c.country : "") +
-        ". Discover local bin spotting finds and share your own on OnlyBins.";
+  return collectionTitle(c) + pageLabel(c) + " · " + count + " from the OnlyBins community.";
 }
 function CollectionPage() {
   const c = Route.useLoaderData();
@@ -68,42 +57,20 @@ function CollectionGallery({ c }: { c: Page }) {
         <ArrowLeft size={18} aria-hidden="true" /> World Bin Map
       </Link>
       <header className="space-y-1">
-        <h1 className="break-words text-2xl font-bold sm:text-3xl">{title(c)}</h1>
+        <h1 className="break-words text-2xl font-bold sm:text-3xl">
+          {collectionTitle(c)}
+          {pageLabel(c)}
+        </h1>
         <p className="text-sm text-muted-foreground">
           {c.total} {c.total === 1 ? "bin" : "bins"} · Ready to mingle
         </p>
-        <p className="text-sm text-muted-foreground">{description(c)}</p>
       </header>
       <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
         {c.bins.map((b) => (
-          <BinProfileLink
-            key={b.id}
-            to="/bin/$id"
-            params={{ id: b.id }}
-            source="collection-gallery"
-            className="min-w-0 overflow-hidden rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            <img
-              onError={(event) => {
-                event.currentTarget.alt = "Photo unavailable. Open bin for details.";
-              }}
-              className="aspect-square w-full bg-muted object-cover"
-              loading="lazy"
-              decoding="async"
-              src={"/api/public/bin-photo/" + encodeURIComponent(b.id) + "?size=thumbnail"}
-              alt={b.title + " – " + categoryLabel(b.category)}
-            />
-            <div className="space-y-1 p-2 sm:p-3">
-              <strong className="block break-words text-sm leading-snug">{b.title}</strong>
-              <p className="flex items-start gap-1 break-words text-xs text-muted-foreground">
-                <MapPin size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0">{[b.city, b.country].filter(Boolean).join(", ")}</span>
-              </p>
-            </div>
-          </BinProfileLink>
+          <GalleryCard key={b.id} b={b} />
         ))}
       </div>
-      <nav aria-label="Collection pages" className="flex justify-between">
+      <nav aria-label="Collection pages" className="flex flex-wrap justify-between gap-2">
         {c.page > 1 && (
           <Link
             to="/collections/$kind/$slug"
@@ -128,5 +95,51 @@ function CollectionGallery({ c }: { c: Page }) {
         )}
       </nav>
     </section>
+  );
+}
+
+function GalleryCard({ b }: { b: Page["bins"][number] }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="min-w-0">
+      <BinProfileLink
+        to="/bin/$id"
+        params={{ id: b.id }}
+        source="collection-gallery"
+        className="block min-w-0 overflow-hidden rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        {failed ? (
+          <span className="flex aspect-square items-center justify-center bg-muted p-2 text-sm">
+            Photo unavailable
+          </span>
+        ) : (
+          <img
+            onError={() => setFailed(true)}
+            className="aspect-square w-full bg-muted object-cover"
+            loading="lazy"
+            decoding="async"
+            src={"/api/public/bin-photo/" + encodeURIComponent(b.id) + "?size=thumbnail"}
+            alt={b.title + " – " + categoryLabel(b.category)}
+          />
+        )}
+        <div className="space-y-1 p-2 sm:p-3">
+          <strong className="block break-words text-sm leading-snug">{b.title}</strong>
+          <p className="flex items-start gap-1 break-words text-xs text-muted-foreground">
+            <MapPin size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">{[b.city, b.country].filter(Boolean).join(", ")}</span>
+          </p>
+        </div>
+      </BinProfileLink>
+      {failed && (
+        <button
+          type="button"
+          className="min-h-11 w-full text-sm font-semibold underline"
+          aria-label={"Retry photo for " + b.title}
+          onClick={() => setFailed(false)}
+        >
+          Retry photo
+        </button>
+      )}
+    </div>
   );
 }
