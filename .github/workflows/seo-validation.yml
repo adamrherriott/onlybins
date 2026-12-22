@@ -225,10 +225,28 @@ jobs:
             const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
             const faults=[];
             page.on('pageerror',e=>faults.push(e.message));
-            page.on('response',r=>{if(r.status()>=500 && r.url().startsWith(base))faults.push(r.status()+' '+new URL(r.url()).pathname)});
-            page.on('requestfailed',r=>console.log('Request failed:',new URL(r.url()).pathname,r.failure()?.errorText));
-            page.on('response',r=>{if(r.status()>=400) console.log('Browser HTTP',r.status(),new URL(r.url()).pathname)});
             const base='https://dev-seo-improvements-onlybins.adamrherriott.workers.dev';
+            // A missed chunk can trigger automatic recovery and still pass the UI checks.
+            // Cancelled preloads when leaving a page and the deliberate photo failure are expected.
+            function appAsset(request) {
+              const url=new URL(request.url());
+              return url.origin===base && (url.pathname.startsWith('/assets/') ||
+                ['script','stylesheet','font'].includes(request.resourceType()));
+            }
+            page.on('response',r=>{
+              if(r.status()<400) return;
+              const url=new URL(r.url());
+              console.log('Browser HTTP',r.status(),url.pathname);
+              if((r.status()>=500 && url.origin===base) || appAsset(r.request())) {
+                faults.push(r.status()+' '+url.pathname);
+              }
+            });
+            page.on('requestfailed',r=>{
+              const path=new URL(r.url()).pathname;
+              const reason=r.failure()?.errorText;
+              console.log('Request failed:',path,reason);
+              if(appAsset(r) && reason!=='net::ERR_ABORTED') faults.push(reason+' '+path);
+            });
             const sitemap=await (await page.request.get(base+'/sitemap.xml')).text();
             const id=sitemap.match(/<loc>https:\/\/onlybins\.app\/bin\/([a-f0-9-]+)/)?.[1];
             assert.ok(id);
