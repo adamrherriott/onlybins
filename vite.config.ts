@@ -21,7 +21,11 @@ const isolatedTest = forceIsolated || (!!ciBranch && ciBranch !== "main");
 
 let previewRevision = "";
 if (isolatedTest) {
-  try { previewRevision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(); } catch { /* local builds without git */ }
+  try {
+    previewRevision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  } catch {
+    /* local builds without git */
+  }
 }
 
 const appConfig = defineConfig({

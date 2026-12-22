@@ -79,12 +79,17 @@ function PublicDiscover() {
           Single-stream and ready to mingle.
         </h2>
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          Think Tinder for bins. Swipe Love or Pass on funny, unusual and interesting bins or share your own.
+          Think Tinder for bins. Swipe Love or Pass on funny, unusual and interesting bins or share
+          your own.
         </p>
         <Link to="/about" className="mt-3 mr-4 inline-block text-sm underline underline-offset-4">
           How it works
         </Link>
-        <Link to="/map" search={{}} className="mt-3 inline-block text-sm underline underline-offset-4">
+        <Link
+          to="/map"
+          search={{}}
+          className="mt-3 inline-block text-sm underline underline-offset-4"
+        >
           Explore the World Bin Map
         </Link>
       </section>
