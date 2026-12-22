@@ -188,6 +188,30 @@ jobs:
             await photo.evaluate(img=>img.decode());
             assert.ok(await photo.evaluate(img=>img.naturalWidth>0 && img.naturalWidth===Number(img.getAttribute("width")) && img.naturalHeight===Number(img.getAttribute("height"))));
             console.log('Measured image dimensions present on rendered photograph');
+            // A successful HTTP response alone can be a full-size fallback.
+            // Keep the check bounded for stress runs and only read preview URLs.
+            const photoIds=[...sitemap.matchAll(/<loc>https:\/\/onlybins\.app\/bin\/([0-9a-f-]{36})<\/loc>/g)].map(m=>m[1]);
+            assert.ok(photoIds.length>0);
+            const sample=photoIds.filter((_,i)=>i%Math.ceil(photoIds.length/100)===0);
+            assert.equal(new URL(page.url()).origin,base);
+            const sizes=await page.evaluate(async ids=>{
+              const sizes=[];
+              async function check(id) {
+                const response=await fetch('/api/public/bin-photo/'+id+'?size=thumbnail',{cache:'no-store'});
+                if(!response.ok) throw new Error('Thumbnail HTTP '+response.status+' for '+id);
+                const blob=await response.blob();
+                const bitmap=await createImageBitmap(blob);
+                try {
+                  if(Math.max(bitmap.width,bitmap.height)>320)
+                    throw new Error('Oversize thumbnail '+id+' '+bitmap.width+'x'+bitmap.height);
+                  sizes.push(blob.size);
+                } finally { bitmap.close(); }
+              }
+              for(let i=0;i<ids.length;i+=2) await Promise.all(ids.slice(i,i+2).map(check));
+              return sizes;
+            },sample);
+            assert.equal(sizes.length,sample.length);
+            console.log('Decoded preview thumbnails',sizes.length,'of',photoIds.length,'total bytes',sizes.reduce((a,b)=>a+b,0),'largest',Math.max(...sizes));
             await page.goto(base+'/map',{waitUntil:'domcontentloaded',timeout:60000});
             const panel=page.getByRole('region',{name:'Explore bin collections'});
             await panel.waitFor({timeout:60000});
