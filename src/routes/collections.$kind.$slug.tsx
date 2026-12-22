@@ -1,4 +1,4 @@
-import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { createFileRoute, notFound, Link, useRouterState } from "@tanstack/react-router";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { getCollectionPage } from "@/lib/bin-map.functions";
 import { collectionPath, type BinCollection } from "@/lib/bin-collections";
@@ -55,12 +55,14 @@ function CollectionPage() {
 }
 function CollectionGallery({ c }: { c: Page }) {
   useBrowseState(0);
+  const onlybinsMapEntry = useRouterState({ select: (s) => s.location.state.onlybinsMapEntry });
   const params = { kind: c.kind, slug: c.slug };
   return (
     <section className="min-w-0 space-y-4" aria-label="Bin collection">
       <Link
         to="/map"
         search={{}}
+        state={{ onlybinsMapEntry }}
         className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline"
       >
         <ArrowLeft size={18} aria-hidden="true" /> World Bin Map
@@ -106,6 +108,7 @@ function CollectionGallery({ c }: { c: Page }) {
           <Link
             to="/collections/$kind/$slug"
             params={params}
+            state={{ onlybinsMapEntry }}
             search={c.page === 2 ? {} : { page: c.page - 1 }}
             className="inline-flex min-h-11 items-center underline"
           >
@@ -116,6 +119,7 @@ function CollectionGallery({ c }: { c: Page }) {
           <Link
             to="/collections/$kind/$slug"
             params={params}
+            state={{ onlybinsMapEntry }}
             search={{ page: c.page + 1 }}
             className="ml-auto inline-flex min-h-11 items-center underline"
           >

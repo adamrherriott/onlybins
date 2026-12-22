@@ -6,7 +6,7 @@ import {
   type CollectionKind,
 } from "@/lib/bin-collections";
 import { type MapBin } from "@/lib/map-places";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronRight, Search, X } from "lucide-react";
 import { categoryLabel } from "@/lib/bins";
 import { initialCollectionBrowserState, type CollectionBrowserState } from "@/lib/bin-collections";
@@ -19,6 +19,7 @@ export function CollectionBrowser({
   state?: CollectionBrowserState;
   setState?: Dispatch<SetStateAction<CollectionBrowserState>>;
 }) {
+  const mapKey = useRouterState({ select: (s) => s.location.state.__TSR_key });
   const [local, setLocal] = useState(initialCollectionBrowserState);
   const { kind, query, sort, page } = state ?? local;
   const update = setState ?? setLocal;
@@ -105,6 +106,7 @@ export function CollectionBrowser({
             key={c.slug}
             to="/collections/$kind/$slug"
             params={{ kind: c.kind, slug: c.slug }}
+            state={{ onlybinsMapEntry: mapKey }}
           >
             <span className="place-copy">
               <strong>{c.label}</strong>

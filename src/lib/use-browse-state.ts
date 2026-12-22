@@ -1,15 +1,26 @@
 import { useLayoutEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 
+declare module "@tanstack/history" {
+  interface HistoryState {
+    // A gallery may be several pages away from the originating map.
+    onlybinsMapEntry?: string | undefined;
+  }
+}
+
 // Keep typed searches in this tab's memory, scoped to the original history entry.
 const entries = new Map<string, { state: unknown; href?: string; top?: number }>();
 
 export function useBrowseState<T>(initial: T) {
   const key = useRouterState({ select: (s) => s.location.state.__TSR_key });
+  const origin = useRouterState({
+    select: (s) => (s.location.pathname === "/map" ? s.location.state.onlybinsMapEntry : undefined),
+  });
   const [state, setState] = useState(initial);
   useLayoutEffect(() => {
     if (!key) return;
-    const entry = entries.get(key);
+    // Browser Back reuses the key. The gallery's own link creates a new map entry.
+    const entry = entries.get(key) ?? (origin ? entries.get(origin) : undefined);
     if (entry) setState(entry.state as T);
     else setState(initial);
     let frame = 0;
@@ -23,7 +34,7 @@ export function useBrowseState<T>(initial: T) {
       });
     }
     return () => cancelAnimationFrame(frame);
-  }, [key, initial]);
+  }, [key, origin, initial]);
   useLayoutEffect(() => {
     if (!key) return;
     const remember = (event: MouseEvent) => {

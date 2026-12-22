@@ -261,6 +261,21 @@ jobs:
             await search.waitFor();
             await page.waitForFunction(()=>document.querySelector('[aria-label="Search collections"]')?.value==='Recycling');
             assert.equal(await panel.getByRole('combobox').inputValue(),'name');
+            // The in-app return link creates a fresh history entry. Exercise it
+            // separately after pagination, including focus on the original row.
+            await panel.getByRole('button',{name:'Countries',exact:true}).click();
+            await search.fill('UK');
+            const uk=panel.getByRole('link',{name:/United Kingdom.*bins/i});
+            await uk.click();
+            await next.click();
+            await previous.waitFor();
+            await page.getByRole('link',{name:'World Bin Map',exact:true}).click();
+            await page.waitForURL('**/map');
+            await page.waitForFunction(()=>document.querySelector('[aria-label="Search collections"]')?.value==='UK');
+            assert.equal(await panel.getByRole('combobox').inputValue(),'name');
+            await page.waitForFunction(()=>document.activeElement?.getAttribute('href')==='/collections/countries/gb');
+            assert.ok(await uk.evaluate(el=>{const b=el.getBoundingClientRect();return b.bottom>0 && b.top<innerHeight;}));
+            console.log('In-app map return restored UK search, sort, focus and visible country row');
             console.log('Mobile browser: hydrated tabs, city search, sorting, pagination, navigation and gallery layout passed');
             await page.goto(base+'/map',{waitUntil:'domcontentloaded',timeout:60000});
             const blind=page.getByRole('button',{name:'Blind Date'});
