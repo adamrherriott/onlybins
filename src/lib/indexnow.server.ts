@@ -10,6 +10,7 @@ export async function submitIndexNow(
   ids: readonly string[],
   requestUrl: string,
   send: typeof fetch = fetch,
+  timeoutMs = 5000,
 ): Promise<string> {
   const key = process.env["ONLYBINS_INDEXNOW_KEY"] ?? "";
   if (
@@ -26,6 +27,7 @@ export async function submitIndexNow(
   try {
     const response = await send(endpoint, {
       method: "POST",
+      redirect: "error",
       headers: { "Content-Type": "application/json; charset=utf-8" },
       body: JSON.stringify({
         host: new URL(PUBLIC_APP_URL).hostname,
@@ -33,9 +35,9 @@ export async function submitIndexNow(
         keyLocation: `${PUBLIC_APP_URL}/indexnow-key.txt`,
         urlList: urls,
       }),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(Math.min(5000, timeoutMs)),
     });
-    await response.body?.cancel().catch(() => {});
+    void response.body?.cancel().catch(() => {});
     if ([200, 202, 400, 403, 422, 429].includes(response.status)) return String(response.status);
     return response.status >= 500 ? "5xx" : "other";
   } catch (error) {

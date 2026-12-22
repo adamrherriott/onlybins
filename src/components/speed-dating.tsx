@@ -130,35 +130,37 @@ function DateCard({
   children?: ReactNode;
 }) {
   const [broken, setBroken] = useState(false);
-  const photo = useRef<HTMLImageElement>(null);
-  useEffect(() => {
-    const image = photo.current;
-    if (!image) return;
-    let active = true;
-    const failed = () => {
-      if (active) setBroken(true);
-      active = false;
-    };
-    async function check() {
-      if (!image || !image.naturalWidth || !image.naturalHeight) return failed();
-      try {
-        if (typeof image.decode === "function") await image.decode();
-        if (active && photo.current === image) onImageReady?.(side.id);
-      } catch {
-        failed();
+  // Bind at mount so a fast load cannot land between paint and an effect.
+  const watchPhoto = useCallback(
+    (image: HTMLImageElement | null) => {
+      if (!image) return;
+      let active = true;
+      const failed = () => {
+        if (active) setBroken(true);
+        active = false;
+      };
+      const check = async () => {
+        if (!image.naturalWidth || !image.naturalHeight) return failed();
+        try {
+          if (typeof image.decode === "function") await image.decode();
+          if (active) onImageReady?.(side.id);
+        } catch {
+          failed();
+        }
+      };
+      if (image.complete) void check();
+      else {
+        image.addEventListener("load", check, { once: true });
+        image.addEventListener("error", failed, { once: true });
       }
-    }
-    if (image.complete) void check();
-    else {
-      image.addEventListener("load", check, { once: true });
-      image.addEventListener("error", failed, { once: true });
-    }
-    return () => {
-      active = false;
-      image.removeEventListener("load", check);
-      image.removeEventListener("error", failed);
-    };
-  }, [broken, onImageReady, side.id]);
+      return () => {
+        active = false;
+        image.removeEventListener("load", check);
+        image.removeEventListener("error", failed);
+      };
+    },
+    [onImageReady, side.id],
+  );
   return (
     <article className="date-card" data-date-result={result}>
       {broken ? (
@@ -173,7 +175,7 @@ function DateCard({
           aria-label={"View " + side.title}
           className="date-photo"
         >
-          <img alt={side.title} src={"/api/public/bin-photo/" + side.id} ref={photo} />
+          <img alt={side.title} src={"/api/public/bin-photo/" + side.id} ref={watchPhoto} />
           {result === "chosen" && (
             <span className="date-winner-heart" aria-hidden="true">
               <LiquidHeart />
