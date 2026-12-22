@@ -17,7 +17,7 @@ export function guestOrder(key: string | undefined): string {
   return typeof seed === "string" && seed ? seed : crypto.randomUUID();
 }
 
-function restoreLink(link: HTMLAnchorElement, top: number) {
+function restoreLink(link: HTMLElement, top: number) {
   link.focus({ preventScroll: true });
   window.scrollBy(0, link.getBoundingClientRect().top - top);
 }

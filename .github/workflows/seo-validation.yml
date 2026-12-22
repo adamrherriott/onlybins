@@ -481,6 +481,33 @@ jobs:
             await page.evaluate(()=>document.documentElement.style.fontSize='200%');
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Discover overflow at doubled text');
             console.log('Guest Discover sign-in and first photo visible at 390x844, no overflow with enlarged text at 320');
+            // Inspect a mobile file hand-off without invoking the OS or sending anything.
+            await page.setViewportSize({width:390,height:844});
+            await page.addInitScript(()=>{
+              Object.defineProperties(navigator,{
+                canShare:{value:data=>data.files?.length===1},
+                share:{value:async data=>{window.capturedShare=data}}
+              });
+            });
+            await page.goto(base+'/bin/'+id,{waitUntil:'domcontentloaded',timeout:60000});
+            await page.getByRole('button',{name:'Share',exact:true}).click();
+            const cardInfo=await page.evaluate(async()=>{
+              const data=window.capturedShare;
+              const file=data?.files?.[0];
+              if(!file) return {missingCard:true};
+              const image=await createImageBitmap(file);
+              try {
+                return {width:image.width,height:image.height,type:file.type,linked:data.text.includes('https://onlybins.app'+location.pathname)};
+              } finally { image.close(); }
+            });
+            assert.deepEqual(cardInfo,{width:1080,height:1080,type:'image/png',linked:true});
+            console.log('Share passed a decodable 1080px PNG and the canonical bin link to the simulated device');
+            const manifestURL=await page.locator('link[rel="manifest"]').getAttribute('href');
+            assert.equal(new URL(manifestURL,base).origin,base);
+            const manifest=await (await page.request.get(new URL(manifestURL,base).href)).json();
+            assert.equal(new URL(manifest.start_url,base).href,base+'/');
+            assert.equal(manifest.display,'standalone');
+            console.log('Preview manifest launches at the preview root in standalone mode');
             assert.deepEqual(faults,[]);
             console.log('Passport map, scoped navigation and return to global collections passed');
           } finally { await browser.close(); }

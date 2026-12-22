@@ -386,7 +386,11 @@ function Explorer({
               <div className="place-top">
                 <div aria-live="polite">
                   <h2>
-                    {selected.length ? "Around this pin" : search ? "Search results" : "Explore by place"}
+                    {selected.length
+                      ? "Around this pin"
+                      : search
+                        ? "Search results"
+                        : "Explore by place"}
                   </h2>
                   <p>{stats}</p>
                 </div>
