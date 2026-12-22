@@ -16,7 +16,7 @@ import tempfile
 BUCKETS = ("bin-images", "avatars")
 
 
-def make_client(prefix, endpoint, region):
+def make_client(prefix, endpoint, region, *, maintenance=False):
     import boto3
     from botocore.config import Config
 
@@ -28,7 +28,9 @@ def make_client(prefix, endpoint, region):
         aws_secret_access_key=os.environ[f"{prefix}_S3_SECRET_ACCESS_KEY"],
         config=Config(
             s3={"addressing_style": "path"},
-            retries={"mode": "standard", "max_attempts": 5},
+            retries={"mode": "standard", "max_attempts": 1 if maintenance else 5},
+            connect_timeout=2 if maintenance else 60,
+            read_timeout=4 if maintenance else 60,
         ),
     )
 
@@ -54,7 +56,7 @@ def digest_body(body, target=None):
     return digest.hexdigest()
 
 
-def write_thumbnail(destination, bucket, key, source_file):
+def thumbnail_bytes(key, source_file):
     from PIL import Image, ImageOps
 
     source_file.seek(0)
@@ -69,8 +71,14 @@ def write_thumbnail(destination, bucket, key, source_file):
         background.paste(rgba, mask=rgba.getchannel("A"))
         output = io.BytesIO()
         background.save(output, format="JPEG", quality=80, optimize=True)
-        body = output.getvalue()
+        return output.getvalue()
 
+
+def write_thumbnail(destination, bucket, key, source_file):
+    store_thumbnail(destination, bucket, key, thumbnail_bytes(key, source_file))
+
+
+def store_thumbnail(destination, bucket, key, body):
     destination_key = f"bin-thumbnails/{key}"
     try:
         destination.put_object(

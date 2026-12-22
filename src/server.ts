@@ -57,9 +57,52 @@ export default {
       ) {
         return new Response("OnlyBins Testing is unavailable.", { status: 503 });
       }
+      if (
+        import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
+        new URL(request.url).pathname === "/__preview_revision"
+      ) {
+        return new Response(import.meta.env["VITE_ONLYBINS_PREVIEW_REVISION"] || "", {
+          headers: {
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex",
+            "Content-Type": "text/plain",
+          },
+        });
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return searchResponseHeaders(request.url, await normalizeCatastrophicSsrResponse(response));
+      if (
+        request.method === "POST" &&
+        response.status === 204 &&
+        new URL(request.url).pathname === "/api/internal/push-batch" &&
+        process.env["ONLYBINS_INDEXNOW_ENABLED"] === "1"
+      ) {
+        try {
+          const worker = ctx as { waitUntil: (task: Promise<unknown>) => void };
+          worker.waitUntil(
+            import("./lib/indexnow-job.server")
+              .then((m) => m.runIndexNowJob(request.url))
+              .catch(() => console.error("IndexNow failed, queue retained")),
+          );
+        } catch {
+          console.error("IndexNow scheduling unavailable");
+        }
+      }
+      const normalized = await normalizeCatastrophicSsrResponse(response);
+      if (
+        normalized.status === 200 &&
+        /^\/bin\/[^/]+\/?$/.test(new URL(request.url).pathname) &&
+        normalized.headers.get("X-OnlyBins-Unavailable") === "1"
+      ) {
+        const headers = new Headers(normalized.headers);
+        headers.delete("X-OnlyBins-Unavailable");
+        headers.set("Cache-Control", "private, no-store");
+        return searchResponseHeaders(
+          request.url,
+          new Response(normalized.body, { status: 404, headers }),
+        );
+      }
+      return searchResponseHeaders(request.url, normalized);
     } catch (error) {
       console.error(error);
       return searchResponseHeaders(

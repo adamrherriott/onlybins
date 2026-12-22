@@ -9,13 +9,36 @@ export const Route = createFileRoute("/api/public/bin-photo/$id")({
         if (!z.string().uuid().safeParse(params.id).success)
           return new Response(null, { status: 404, headers });
         try {
-          const { publicBinsClient, readApprovedBin } = await import("@/lib/public-bins.server");
+          const { publicBinsClient, readApprovedPhoto } = await import("@/lib/public-bins.server");
           const client = publicBinsClient(
             process.env["SUPABASE_URL"],
             process.env["SUPABASE_PUBLISHABLE_KEY"],
           );
-          const bin = await readApprovedBin(client, params.id);
+          const bin = await readApprovedPhoto(client, params.id);
           if (!bin) return new Response(null, { status: 404, headers });
+          // Synthetic stress fixtures reference existing preview photos without sharing storage paths.
+          if (
+            import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
+            process.env["SUPABASE_URL"] === "https://kblmoatoltkyqwkbhryp.supabase.co" &&
+            /^f17e0000-0000-4000-8000-/.test(params.id)
+          ) {
+            const source = /^stress-fixtures\/([0-9a-f-]{36})\/[0-9a-f-]{36}$/.exec(
+              bin.image_path,
+            )?.[1];
+            if (
+              source &&
+              z.string().uuid().safeParse(source).success &&
+              !source.startsWith("f17e0000-")
+            ) {
+              return new Response(null, {
+                status: 302,
+                headers: {
+                  ...headers,
+                  Location: "/api/public/bin-photo/" + source + new URL(request.url).search,
+                },
+              });
+            }
+          }
           if (
             import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
             /^babe1111-0000-4000-8000-00000000000[123]$/.test(params.id)
@@ -34,14 +57,14 @@ export const Route = createFileRoute("/api/public/bin-photo/$id")({
           const photo = await readPublicBinPhoto(client, bin.image_path, thumbnail);
           if (!photo) return new Response(null, { status: 404, headers });
           // Recheck visibility and identity after fetching the object.
-          const current = await readApprovedBin(client, params.id);
+          const current = await readApprovedPhoto(client, params.id);
           if (current?.image_path !== bin.image_path) {
             if (photo.body instanceof ReadableStream) await photo.body.cancel();
             return new Response(null, { status: 404, headers });
           }
           const responseHeaders = new Headers(headers);
           responseHeaders.set("Content-Type", photo.contentType);
-          if (thumbnail && photo.etag) {
+          if (photo.etag) {
             // Revalidate with OnlyBins on each reuse so moderation always takes effect.
             responseHeaders.set("Cache-Control", "private, no-cache, must-revalidate");
             responseHeaders.set("ETag", photo.etag);

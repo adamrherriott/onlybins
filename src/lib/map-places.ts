@@ -27,8 +27,10 @@ export function normalisePlace(value: string) {
     .trim();
 }
 
-const countryAliases: Record<string, string> = {
+export const countryAliases: Record<string, string> = {
   uk: "GB",
+  turkey: "TR",
+  "russian federation": "RU",
   britain: "GB",
   "great britain": "GB",
   england: "GB",
@@ -40,6 +42,90 @@ const countryAliases: Record<string, string> = {
   uae: "AE",
   "republic of ireland": "IE",
 };
+
+export function matchesRegion(code: string, normalisedQuery: string) {
+  const q = normalisedQuery;
+  return code === (Object.hasOwn(countryAliases, q) ? countryAliases[q] : q.toUpperCase());
+}
+
+export function matchingBinId(bins: MapBin[], query: string) {
+  const q = normalisePlace(query);
+  if (!q) return undefined;
+  const exact = bins.find((bin) => normalisePlace(bin.title) === q);
+  return exact?.id ?? bins.find((bin) => normalisePlace(bin.title).includes(q))?.id;
+}
+
+// A listing can show an approved bin even if its town is ambiguous. Its
+// coordinates are explicitly null so it cannot be passed to either map.
+type Unmapped = Omit<Place, "coordinates" | "bins"> & { coordinates: null; bins: [MapBin] };
+export type ListedPlace = Place | Unmapped;
+export type MapResult = { place: ListedPlace; bin?: MapBin };
+
+export function unmappedBins(bins: MapBin[], places: Place[], names: Record<string, string>) {
+  const remaining = new Map(bins.map((bin) => [bin.id, bin]));
+  for (const place of places) {
+    for (const bin of place.bins) remaining.delete(bin.id);
+  }
+  if (!remaining.size) return [];
+  const missing = Array.from(remaining.values());
+  const labels = new Map(resolveCountries(missing, names).map((row) => [row.bin.id, row]));
+  return missing.map((bin): Unmapped => {
+    const label = labels.get(bin.id);
+    return {
+      key: (label?.code ?? "--") + ":" + bin.id,
+      name: bin.city,
+      country: label?.country ?? bin.country,
+      coordinates: null,
+      bins: [bin],
+    };
+  });
+}
+
+export function searchMap(places: Place[], query: string, unmapped: Unmapped[] = []) {
+  const q = normalisePlace(query);
+  const exact: MapResult[] = [];
+  const locations: MapResult[] = [];
+  const titles: MapResult[] = [];
+  const visible: Place[] = [];
+  for (const place of places) {
+    const location =
+      !q ||
+      matchesRegion(place.key.slice(0, 2), q) ||
+      normalisePlace(place.name + " " + place.country).includes(q) ||
+      place.bins.some((b) => normalisePlace(b.city + " " + b.country).includes(q));
+    if (location) locations.push({ place });
+    const matches: MapBin[] = [];
+    if (q) {
+      for (const bin of place.bins) {
+        const title = normalisePlace(bin.title);
+        if (!title.includes(q)) continue;
+        matches.push(bin);
+        (title === q ? exact : titles).push({ place, bin });
+      }
+    }
+    // Keep one pin per place and count each bin only once when its name
+    // and location both match. Selection still opens the whole location.
+    if (location) visible.push(place);
+    else if (matches.length) visible.push({ ...place, bins: matches });
+  }
+  const withoutPins: MapResult[] = [];
+  for (const place of unmapped) {
+    const bin = place.bins[0];
+    const title = normalisePlace(bin.title);
+    if (
+      !q ||
+      title.includes(q) ||
+      matchesRegion(place.key.slice(0, 2), q) ||
+      normalisePlace(place.name + " " + place.country).includes(q)
+    ) {
+      (q && title === q ? exact : withoutPins).push({ place, bin });
+    }
+  }
+  const rows = [...exact, ...locations, ...titles, ...withoutPins];
+  const single = exact.length === 1 ? exact[0] : rows.length === 1 ? rows[0] : undefined;
+  const unpinned = rows.filter((row) => !row.place.coordinates).length;
+  return { visible: q ? visible : places, rows, single, unpinned };
+}
 
 // A few uploads name a landmark or give an island/county as the country.
 // Match the whole pair so these exceptions never affect unrelated towns.
@@ -157,15 +243,17 @@ export async function editorTowns(code: string) {
 
 // The location text stays in the app. The only requests are for our own static indexes.
 export async function locateBins(bins: MapBin[]) {
-  if (!bins.length) return { places: [] as Place[], towns: [] as Town[] };
+  if (!bins.length) return { places: [] as Place[], towns: [] as Town[], unmapped: [] };
   const names = await countryIndex();
   const rows = resolveCountries(bins, names);
   const codes = new Set(rows.map((row) => row.code));
   const files = await Promise.all(
     Array.from(codes, async (code) => [code, await countryTowns(code)] as const),
   );
+  const places = groupPlaces(rows, Object.fromEntries(files));
   return {
-    places: groupPlaces(rows, Object.fromEntries(files)),
+    places,
+    unmapped: unmappedBins(bins, places, names),
     towns: files.flatMap(([, towns]) => towns),
   };
 }

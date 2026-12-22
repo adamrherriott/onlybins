@@ -21,6 +21,7 @@ vi.mock("@tanstack/react-router", () => ({
       {children}
     </a>
   ),
+  useRouterState: () => "legal-menu-entry",
   useLocation: ({ select }: { select: (location: { pathname: string }) => string }) =>
     select({ pathname: "/auth" }),
 }));

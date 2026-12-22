@@ -11,6 +11,7 @@ import { useEffect } from "react";
 import { MapPin, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, PageHeading } from "@/components/onlybins";
+import { guestOrder, useBrowseState } from "@/lib/use-browse-state";
 import { getPublicDiscovery } from "@/lib/discovery.functions";
 import { HOME_TITLE, SITE_DESCRIPTION, websiteSchema } from "@/lib/seo";
 import { categoryLabel, friendlyError, pageHead } from "@/lib/bins";
@@ -20,7 +21,10 @@ import { BRAND } from "@/lib/brand";
 import { DiscoverSkeleton, PublicDiscoverSkeleton } from "@/components/page-skeletons";
 
 export const Route = createFileRoute("/")({
-  loader: () => getPublicDiscovery(),
+  loader: async ({ location }) => {
+    const seed = guestOrder(location.state.__TSR_key);
+    return { seed, bins: await getPublicDiscovery({ data: { seed } }) };
+  },
   head: () =>
     pageHead(HOME_TITLE, SITE_DESCRIPTION, { path: "/", fullTitle: true, jsonLd: websiteSchema }),
   pendingComponent: DiscoverPending,
@@ -71,24 +75,31 @@ function Discover() {
   );
 }
 function PublicDiscover() {
-  const bins = Route.useLoaderData();
+  const { bins, seed } = Route.useLoaderData();
+  useBrowseState(seed);
   return (
     <>
-      <section className="mb-6 max-w-2xl" aria-labelledby="about-onlybins">
+      <section className="mb-6 max-w-2xl break-words" aria-labelledby="about-onlybins">
         <h2 id="about-onlybins" className="text-2xl">
           Single-stream and ready to mingle.
         </h2>
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          OnlyBins is the free, ad-free community for bin lovers. Browse bin photos from around the
-          world, swipe Love or Pass and upload your own finds. Recycling enthusiasts, waste
-          professionals and casual bin spotters: you’re among friends.
+          Think Tinder for bins. Swipe Love or Pass on funny, unusual and interesting bins or share
+          your own.
         </p>
-        <Link to="/about" className="mt-3 inline-block text-sm underline underline-offset-4">
-          What is OnlyBins? Find out how it works.
+        <Link to="/about" className="mt-3 mr-4 inline-block text-sm underline underline-offset-4">
+          How it works
+        </Link>
+        <Link
+          to="/map"
+          search={{}}
+          className="mt-3 inline-block text-sm underline underline-offset-4"
+        >
+          Explore the World Bin Map
         </Link>
       </section>
       <div className="mb-6">
-        <Button asChild>
+        <Button asChild className="h-auto min-h-9 max-w-full text-center whitespace-normal">
           <Link to="/auth">Sign in / sign up to vote</Link>
         </Button>
       </div>
@@ -110,7 +121,7 @@ function PublicDiscover() {
               key={b.id}
               to="/bin/$id"
               params={{ id: b.id }}
-              className="grid-bin"
+              className="grid-bin min-w-0 [overflow-wrap:anywhere]"
             >
               {b.imageUrl && (
                 <img
