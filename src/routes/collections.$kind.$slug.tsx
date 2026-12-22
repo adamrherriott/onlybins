@@ -114,6 +114,9 @@ function GalleryCard({ b }: { b: Page["bins"][number] }) {
           </span>
         ) : (
           <img
+            ref={(node) => {
+              if (node?.complete && !node.naturalWidth) setFailed(true);
+            }}
             onError={() => setFailed(true)}
             className="aspect-square w-full bg-muted object-cover"
             loading="lazy"

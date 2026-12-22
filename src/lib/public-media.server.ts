@@ -66,28 +66,36 @@ async function readPublicPhoto(
   path: string,
   thumbnail = false,
 ): Promise<PublicPhoto | null> {
+  const allowed = /^image\/(jpeg|png|webp|gif|avif)$/i;
   const bucket = mediaBucket();
+  let readFailed = false;
   if (bucket) {
-    const small = thumbnail ? await bucket.get(`bin-thumbnails/${path}`) : null;
-    const object = small ?? (await bucket.get(`${area}/${path}`));
-    if (object) {
-      const contentType = object.httpMetadata?.contentType ?? "";
-      if (!/^image\/(jpeg|png|webp|gif|avif)$/i.test(contentType)) {
+    // A broken derivative must not make the original unavailable.
+    const keys = thumbnail ? [`bin-thumbnails/${path}`, `${area}/${path}`] : [`${area}/${path}`];
+    for (const key of keys) {
+      try {
+        const object = await bucket.get(key);
+        if (!object) continue;
+        const contentType = object.httpMetadata?.contentType ?? "";
+        if (allowed.test(contentType))
+          return { body: object.body, contentType, etag: object.httpEtag };
         await object.body.cancel();
-        return null;
+        readFailed = true;
+      } catch {
+        readFailed = true;
       }
-      return { body: object.body, contentType, etag: object.httpEtag };
     }
   }
 
   const { data, error } = await client.storage.from(area).download(path);
   if (error) {
     const failure = error as { status?: number; statusCode?: string | number };
-    if (Number(failure.statusCode ?? failure.status) === 404) return null;
+    if (!readFailed && Number(failure.statusCode ?? failure.status) === 404) return null;
     throw new Error("Photo storage is unavailable.");
   }
-  if (!data) return null;
-  return { body: data, contentType: data.type || "image/webp" };
+  if (!readFailed && !data) return null;
+  if (!data || !allowed.test(data.type)) throw new Error("Photo storage is unavailable.");
+  return { body: data, contentType: data.type };
 }
 
 export const readPublicBinPhoto = (

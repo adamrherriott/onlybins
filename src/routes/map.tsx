@@ -38,7 +38,13 @@ import {
   getMapBin,
   getPassportMap,
 } from "@/lib/bin-map.functions";
-import { locateBins, matchesMapPlace, normalisePlace, type MapBin, type Place } from "@/lib/map-places";
+import {
+  locateBins,
+  matchesMapPlace,
+  normalisePlace,
+  type MapBin,
+  type Place,
+} from "@/lib/map-places";
 import type { Camera } from "@/lib/globe";
 import "@/components/bin-globe.css";
 

@@ -1,5 +1,10 @@
 import { categories } from "./bins";
-import { cityDetails, collectionPlaces, indexableGroup, type CollectionKind } from "./bin-collections";
+import {
+  cityDetails,
+  collectionPlaces,
+  indexableGroup,
+  type CollectionKind,
+} from "./bin-collections";
 import type { MapBin } from "./map-places";
 import type { publicBinsClient } from "./public-bins.server";
 

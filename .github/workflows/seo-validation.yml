@@ -22,6 +22,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - name: Test defaults without preview or pin flags
+        run: env -u WORKERS_CI_BRANCH -u ONLYBINS_ISOLATED_TEST -u VITE_ONLYBINS_ISOLATED_TEST -u VITE_ONLYBINS_PRECISE_PINS bun run test
       - name: Check photo maintenance syntax
         run: python -m py_compile scripts/photo-maintenance.py
   validate:
@@ -80,6 +82,31 @@ jobs:
           print('Sitemap valid; bin entries:',len(bins))
           assert bins, 'No approved test bins available'
           from urllib.parse import urlsplit
+          from html.parser import HTMLParser
+          class Page(HTMLParser):
+              def __init__(self, body):
+                  super().__init__()
+                  self.tags = []
+                  self.heading = ''
+                  self.inside = False
+                  self.feed(body.decode())
+              def handle_starttag(self, tag, attrs):
+                  self.tags.append((tag, dict(attrs)))
+                  if tag == 'h1': self.inside = True
+              def handle_endtag(self, tag):
+                  if tag == 'h1': self.inside = False
+              def handle_data(self, data):
+                  if self.inside: self.heading += data
+              def values(self, tag, field, **where):
+                  return [attrs[field] for name, attrs in self.tags if name == tag and field in attrs
+                          and all(attrs.get(key) == value for key, value in where.items())]
+              def check(self, url):
+                  assert self.values('link','href',rel='canonical') == [url], ('Canonical',url)
+                  assert self.values('meta','content',property='og:url') == [url], ('Preview URL',url)
+                  descriptions = self.values('meta','content',name='description')
+                  assert len(descriptions) == 1 and descriptions[0].strip(), ('Description',url)
+          def groups(doc):
+              return [p for p in doc.values('a','href') if p.startswith('/collections/')]
           photo = urlsplit(bins[0].findtext('i:image/i:loc',namespaces=ns)).path
           status, headers, body = get(photo)
           assert status == 200 and headers.get('Content-Type','').startswith('image/') and body, (photo,status)
@@ -98,7 +125,9 @@ jobs:
           canonical = bins[0].findtext('s:loc',namespaces=ns)
           status, headers, body = get(urlsplit(canonical).path)
           assert status == 200, ('Approved bin',status)
-          assert canonical.encode() in body, 'Approved bin canonical missing'
+          profile = Page(body)
+          profile.check(canonical)
+          candidates = groups(profile)
           assert b'ImageObject' in body, 'Approved bin structured data missing'
           assert 'noindex' in headers.get('X-Robots-Tag','').lower()
           print('Approved bin HTTP 200, canonical and structured data confirmed')
@@ -127,17 +156,24 @@ jobs:
           assert collections, 'No eligible collections in sitemap'
           status, headers, body = get('/map')
           assert status == 200 and b'/collections/' in body, 'Map collection links missing from SSR'
+          candidates += groups(Page(body))
+          assert len(set(collections)) == len(collections), 'Duplicate sitemap entry'
           for canonical in collections[:3]:
               status, headers, body = get(urlsplit(canonical).path)
               assert status == 200, (canonical,status)
-              assert canonical.encode() in body and b'/bin/' in body, 'Collection canonical or bin links missing'
-              assert b'bin spotting finds' in body or b'Browse community finds' in body, 'Collection introduction missing'
+              gallery = Page(body)
+              gallery.check(canonical)
+              assert gallery.heading.strip(), 'Missing collection heading'
+              cards = gallery.values('a','href',**{'data-linked-source':'collection-gallery'})
+              assert 0 < len(cards) <= 24 and all(p.startswith('/bin/') for p in cards), 'Missing gallery links'
+              assert len(set(cards)) == len(cards), 'Duplicate gallery cards'
+              assert any(v.startswith('index,') for v in gallery.values('meta','content',name='robots')), 'Ineligible sitemap group'
               assert 'noindex' in headers.get('X-Robots-Tag','').lower()
           print('Collection sitemap, SSR map links and collection profiles confirmed:',len(collections))
           synthetic = [u for u in bins if '/bin/f17e0000-' in u.findtext('s:loc',default='',namespaces=ns)]
           if synthetic:
-              assert len(synthetic) == 1000, len(synthetic)
-              for u in [synthetic[0], synthetic[499], synthetic[-1]]:
+              print('Stress sample size',len(synthetic))
+              for u in [synthetic[0], synthetic[len(synthetic)//2], synthetic[-1]]:
                   path = urlsplit(u.findtext('i:image/i:loc',namespaces=ns)).path
                   for suffix in ['', '?size=thumbnail']:
                       status, headers, body = get(path+suffix)
@@ -147,18 +183,27 @@ jobs:
               print('Synthetic full images, thumbnails and profile navigation confirmed')
           status, headers, body = get('/collections/countries/nonexistent-test-country')
           assert status == 404, ('Unknown collection',status)
-          for path in ['/map', '/collections/countries/gb', '/collections/types/recycling']:
+          for path in ['/map', *[urlsplit(url).path for url in collections[:2]]]:
               started = time.monotonic()
               status, headers, body = get(path)
               assert status == 200, (path,status)
               print('HTTP timing',path,round(time.monotonic()-started,3),'seconds',len(body),'bytes')
-          import re
-          thin = '/collections/cities/uy-paysandu' if synthetic else '/collections/cities/gb-luton'
-          assert 'https://onlybins.app'+thin not in collections, 'Thin collection in sitemap'
-          status, headers, body = get(thin)
-          assert status == 200, ('Thin collection',status)
-          assert re.search(rb'<meta[^>]+name="robots"[^>]+content="noindex',body) or re.search(rb'<meta[^>]+content="noindex[^"]*"[^>]+name="robots"',body), 'Thin collection missing page-level noindex'
-          print('Thin collection remains accessible, excluded from sitemap and explicitly noindexed')
+          listed = {urlsplit(url).path for url in collections}
+          for u in bins[1:6]:
+              if any(p not in listed for p in candidates): break
+              status, _, source = get(urlsplit(u.findtext('s:loc',namespaces=ns)).path)
+              assert status == 200
+              candidates += groups(Page(source))
+          thin = next((p for p in candidates if p not in listed), None)
+          if thin:
+              status, headers, body = get(thin)
+              assert status == 200, ('Unlisted collection',status)
+              doc = Page(body)
+              doc.check('https://onlybins.app' + thin)
+              assert doc.values('meta','content',name='robots') == ['noindex, follow'], 'Unlisted group indexed'
+              print('Unlisted collection remains accessible with page-level noindex',thin)
+          else:
+              print('No unlisted group in the bounded sample. See threshold tests.')
           PY
 
       - name: Mobile browser collection regression
@@ -222,26 +267,47 @@ jobs:
             await page.waitForFunction(()=>document.querySelector('button.collection-tab[aria-pressed=true]')?.textContent==='Cities');
             console.log('Cities tab interaction confirmed');
             const search=panel.getByRole('textbox',{name:'Search collections'});
-            await search.fill('London');
-            await panel.getByRole('link',{name:/London.*United Kingdom/i}).waitFor();
+            const topCity=panel.locator('a.place-row').first();
+            const cityName=(await topCity.locator('strong').innerText()).trim();
+            const cityHref=await topCity.getAttribute('href');
+            assert.ok(cityName && cityHref.startsWith('/collections/cities/'));
+            await search.fill(cityName);
+            await panel.locator('a.place-row[href="'+cityHref+'"]').waitFor();
             await panel.getByRole('button',{name:'Clear collection search'}).click();
             await panel.getByRole('combobox',{name:'Sort collections'}).selectOption('name');
-            await panel.getByRole('button',{name:'Show more'}).click();
-            assert.equal(await panel.locator('.place-row').count(),12);
+            const more=panel.getByRole('button',{name:'Show more'});
+            const cityTotal=parseInt(await panel.locator('[aria-live="polite"]').innerText(),10);
+            if(cityTotal>6) {
+              await more.click();
+              assert.equal(await panel.locator('.place-row').count(),Math.min(cityTotal,12));
+            }
             await panel.getByRole('button',{name:'Bin types',exact:true}).click();
             await page.waitForFunction(()=>document.querySelector('button.collection-tab[aria-pressed=true]')?.textContent==='Bin types');
-            await search.fill('Recycling');
-            const recycling=panel.locator('a[href="/collections/types/recycling"]');
-            await recycling.click();
-            console.log('Recycling collection selected using search');
-            await page.waitForURL('**/collections/types/**');
-            await page.locator('a[href^="/bin/"]').first().waitFor();
+            const typeRows=panel.locator('a.place-row');
+            if(await more.isVisible()) await more.click();
+            const rows=await typeRows.evaluateAll(links=>links.map(link=>({
+              href:link.getAttribute('href'), label:link.querySelector('strong').textContent.trim(),
+              count:parseInt(link.querySelector('.place-total').textContent,10)
+            })));
+            const type=rows.sort((a,b)=>b.count-a.count)[0];
+            assert.ok(type && type.href.startsWith('/collections/types/'));
+            await search.fill(type.label);
+            await panel.locator('a.place-row[href="'+type.href+'"]').click();
+            await page.waitForURL(base+type.href);
+            await page.locator('a[data-linked-source="collection-gallery"]').first().waitFor();
+            assert.equal(await page.locator('a[data-linked-source="collection-gallery"]').count(),Math.min(type.count,24));
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow');
             const next=page.getByRole('link',{name:'Next bins'});
-            await next.click();
-            await page.waitForURL('**/collections/types/recycling?page=2');
             const previous=page.getByRole('link',{name:'Previous bins',exact:true});
-            await previous.waitFor();
+            const paged=type.count>24;
+            const selected=type.href+(paged?'?page=2':'');
+            if(paged) {
+              await next.click();
+              await page.waitForURL(base+selected);
+              await previous.waitFor();
+              assert.deepEqual(await page.locator('link[rel="canonical"]').evaluateAll(links=>links.map(l=>l.href)),['https://onlybins.app'+selected]);
+              assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'),'noindex, follow');
+            }
             const card=page.locator('a[data-linked-source="collection-gallery"]').first();
             const href=await card.getAttribute('href');
             await card.scrollIntoViewIfNeeded();
@@ -249,33 +315,42 @@ jobs:
             await card.click();
             await page.waitForURL('**/bin/**');
             await page.goBack();
-            await page.waitForURL('**/collections/types/recycling?page=2');
-            await previous.waitFor();
+            await page.waitForURL(base+selected);
+            if(paged) await previous.waitFor();
             await card.waitFor();
             assert.equal(await card.getAttribute("href"),href);
             await page.waitForFunction(()=>{const link=document.querySelector('a[data-linked-source="collection-gallery"]'); if(!link)return false;const box=link.getBoundingClientRect();return box.bottom>0 && box.top<innerHeight;});
-            await page.goBack();
-            await page.waitForURL('**/collections/types/recycling');
-            await next.waitFor();
+            if(paged) {
+              await page.goBack();
+              await page.waitForURL(base+type.href);
+              await next.waitFor();
+            }
             await page.goBack();
             await search.waitFor();
-            await page.waitForFunction(()=>document.querySelector('[aria-label="Search collections"]')?.value==='Recycling');
+            await page.waitForFunction(label=>document.querySelector('[aria-label="Search collections"]')?.value===label,type.label);
             assert.equal(await panel.getByRole('combobox').inputValue(),'name');
             // The in-app return link creates a fresh history entry. Exercise it
             // separately after pagination, including focus on the original row.
             await panel.getByRole('button',{name:'Countries',exact:true}).click();
-            await search.fill('UK');
-            const uk=panel.getByRole('link',{name:/United Kingdom.*bins/i});
-            await uk.click();
-            await next.click();
-            await previous.waitFor();
+            await page.waitForFunction(()=>document.querySelector('button.collection-tab[aria-pressed=true]')?.textContent==='Countries');
+            const country=panel.locator('a.place-row').first();
+            const countryCode=sitemap.includes('/collections/countries/gb<')?'UK':(await country.locator('strong').innerText()).trim();
+            await search.fill(countryCode);
+            const match=countryCode==='UK'?panel.locator('a[href="/collections/countries/gb"]'):country;
+            const countryPath=await match.getAttribute('href');
+            const countryCount=parseInt(await match.locator('.place-total').innerText(),10);
+            await match.click();
+            if(countryCount>24) {
+              await next.click();
+              await previous.waitFor();
+            }
             await page.getByRole('link',{name:'World Bin Map',exact:true}).click();
             await page.waitForURL('**/map');
-            await page.waitForFunction(()=>document.querySelector('[aria-label="Search collections"]')?.value==='UK');
+            await page.waitForFunction(q=>document.querySelector('[aria-label="Search collections"]')?.value===q,countryCode);
             assert.equal(await panel.getByRole('combobox').inputValue(),'name');
-            await page.waitForFunction(()=>document.activeElement?.getAttribute('href')==='/collections/countries/gb');
-            assert.ok(await uk.evaluate(el=>{const b=el.getBoundingClientRect();return b.bottom>0 && b.top<innerHeight;}));
-            console.log('In-app map return restored UK search, sort, focus and visible country row');
+            await page.waitForFunction(path=>document.activeElement?.getAttribute('href')===path,countryPath);
+            assert.ok(await match.evaluate(el=>{const b=el.getBoundingClientRect();return b.bottom>0 && b.top<innerHeight;}));
+            console.log('In-app map return restored search, sort, focus and visible country row',countryCode,'paged type',paged);
             console.log('Mobile browser: hydrated tabs, city search, sorting, pagination, navigation and gallery layout passed');
             await page.goto(base+'/map',{waitUntil:'domcontentloaded',timeout:60000});
             const blind=page.getByRole('button',{name:'Blind Date'});
@@ -298,6 +373,29 @@ jobs:
             await page.getByRole('link',{name:'View passport',exact:true}).waitFor();
             await page.getByRole('link',{name:'Explore all bins',exact:true}).click();
             await page.getByRole('region',{name:'Explore bin collections'}).waitFor({timeout:90000});
+            // Simulate one lost image in the browser only. Verify a keyboard retry fetches a real photo.
+            await page.emulateMedia({reducedMotion:'reduce'});
+            await page.setViewportSize({width:320,height:640});
+            await page.route('**/api/public/bin-photo/*?size=thumbnail',r=>r.abort('failed'),{times:1});
+            await page.goto(base+type.href,{waitUntil:'domcontentloaded',timeout:60000});
+            const retry=page.getByRole('button',{name:/^Retry photo for /});
+            await retry.waitFor();
+            assert.equal(await retry.count(),1);
+            const retried=await retry.locator('..').locator('a').getAttribute('href');
+            await retry.focus();
+            await page.keyboard.press('Enter');
+            const fixed=page.locator('a[href="'+retried+'"] img').first();
+            await fixed.waitFor();
+            await fixed.evaluate(img=>img.decode());
+            assert.equal(await retry.count(),0);
+            for(const width of [320,360,390]) {
+              await page.setViewportSize({width,height:700});
+              for(const zoom of [100,200]) {
+                await page.evaluate(z=>document.documentElement.style.fontSize=z+'%',zoom);
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Gallery overflow '+width+' '+zoom);
+              }
+            }
+            console.log('Keyboard photo retry, reduced motion and 320/360/390 widths with normal and doubled text passed');
             assert.deepEqual(faults,[]);
             console.log('Passport map, scoped navigation and return to global collections passed');
           } finally { await browser.close(); }

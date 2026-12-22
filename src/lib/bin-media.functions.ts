@@ -58,7 +58,8 @@ export const uploadBin = createServerFn({ method: "POST" })
     try {
       await mirrorBinPhoto(path, bytes);
     } catch {
-      await Promise.allSettled([storage.remove([path]), removeBinPhotoMirror(path)]);
+      // A failed conditional write does not establish ownership of an R2 object.
+      await Promise.allSettled([storage.remove([path])]);
       throw new Error("Could not store your photo. Please try again.");
     }
 
@@ -84,7 +85,7 @@ export const uploadBin = createServerFn({ method: "POST" })
     if (inserted.error) {
       // A connection failure may occur after the database commits. Keep the
       // objects when there is no definite client/database rejection.
-      if (inserted.status >= 400 && inserted.status < 500) {
+      if (inserted.status >= 400 && inserted.status < 500 && inserted.status !== 408) {
         await Promise.allSettled([storage.remove([path]), removeBinPhotoMirror(path)]);
       }
       throw new Error(inserted.error.message);
