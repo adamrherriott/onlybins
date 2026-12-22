@@ -7,20 +7,21 @@ export async function runIndexNowJob(requestUrl: string) {
     import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" ||
     process.env["ONLYBINS_INDEXNOW_ENABLED"] !== "1" ||
     process.env["SUPABASE_URL"] !== "https://hzlfivmhavnaglxtnzcp.supabase.co" ||
+    !/^[a-zA-Z0-9-]{8,128}$/.test(process.env["ONLYBINS_INDEXNOW_KEY"] ?? "") ||
     new URL(requestUrl).origin !== "https://onlybins.app"
   ) return;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const client = supabaseAdmin as unknown as SupabaseClient;
   await processIndexNowQueue({
     async batch() {
-      const { data, error } = await client.rpc("onlybins_indexnow_batch");
+      const { data, error } = await client.rpc("onlybins_indexnow_claim").abortSignal(AbortSignal.timeout(4000));
       if (error || !Array.isArray(data)) throw new Error("IndexNow queue read failed");
       return data;
     },
-    async finish(entries, accepted) {
-      const { error } = await client.rpc("onlybins_indexnow_finish_batch", {
-        p_entries: entries, p_accepted: accepted,
-      });
+    async finish(entries, outcome) {
+      const { error } = await client.rpc("onlybins_indexnow_settle", {
+        p_entries: entries, p_outcome: outcome,
+      }).abortSignal(AbortSignal.timeout(4000));
       if (error) throw new Error("IndexNow queue acknowledgement failed");
     },
   }, requestUrl);

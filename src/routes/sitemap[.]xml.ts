@@ -12,9 +12,8 @@ export const Route = createFileRoute("/sitemap.xml")({
             process.env["SUPABASE_URL"],
             process.env["SUPABASE_PUBLISHABLE_KEY"],
           );
-          const { readMapBins } = await import("@/lib/bin-map.server");
-          const [bins, mapBins] = await Promise.all([readSitemapBins(client), readMapBins(client, false)]);
-          const paths = buildCollections(mapBins).filter(collectionIndexable).map(collectionPath);
+          const bins = await readSitemapBins(client);
+          const paths = buildCollections(bins).filter(collectionIndexable).map(collectionPath);
           return new Response(buildSitemap(bins, paths), {
             headers: {
               "Content-Type": "application/xml; charset=utf-8",

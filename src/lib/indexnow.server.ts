@@ -10,7 +10,7 @@ export async function submitIndexNow(
   ids: readonly string[],
   requestUrl: string,
   send: typeof fetch = fetch,
-): Promise<"disabled" | "empty" | "accepted" | "retry"> {
+): Promise<string> {
   const key = process.env["ONLYBINS_INDEXNOW_KEY"] ?? "";
   if (
     import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" ||
@@ -21,7 +21,7 @@ export async function submitIndexNow(
   ) return "disabled";
   const urls = [...new Set(ids.filter((id) => uuid.test(id)))].map(publicBinUrl);
   if (!urls.length) return "empty";
-  if (urls.length > 10000) return "retry";
+  if (urls.length > 10000) return "other";
   try {
     const response = await send(endpoint, {
       method: "POST",
@@ -34,8 +34,10 @@ export async function submitIndexNow(
       }),
       signal: AbortSignal.timeout(5000),
     });
-    return response.status === 200 || response.status === 202 ? "accepted" : "retry";
-  } catch {
-    return "retry";
+    await response.body?.cancel().catch(() => {});
+    if ([200, 202, 400, 403, 422, 429].includes(response.status)) return String(response.status);
+    return response.status >= 500 ? "5xx" : "other";
+  } catch (error) {
+    return error instanceof Error && error.name === "TimeoutError" ? "timeout" : "network";
   }
 }

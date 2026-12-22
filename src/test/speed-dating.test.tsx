@@ -77,6 +77,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 describe("Speed Dating", () => {
+  it("keeps both picks locked until a failed photo is retried", async () => {
+    fixture.rpc.mockResolvedValue(initial);
+    mount(<SpeedDating />);
+    fireEvent.click(await screen.findByRole("button", { name: "Start speed dating" }));
+    const images = screen.getAllByRole("img");
+    fireEvent.error(images[0]!);
+    fireEvent.load(images[1]!);
+    const pick = screen.getByRole("button", { name: "Pick First bin" });
+    expect(pick).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Retry photo" }));
+    await loadPhotos();
+    expect(pick).toBeEnabled();
+  });
   it("reserves both date cards until the server returns the first pair", async () => {
     let resolveDates!: (data: typeof initial) => void;
     fixture.rpc.mockReturnValue(

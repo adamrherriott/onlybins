@@ -1,3 +1,4 @@
+import { missingDimensions } from "./image-schema";
 import { createClient } from "@supabase/supabase-js";
 import { rankDiscoverBins } from "@/lib/voting";
 import type { Database } from "@/integrations/supabase/types";
@@ -29,6 +30,17 @@ export function publicBinsClient(url: string | undefined, key: string | undefine
   });
 }
 
+export async function readApprovedPhoto(client: ReturnType<typeof publicBinsClient>, id: string) {
+  const { data, error } = await client
+    .from("bins")
+    .select("image_path")
+    .eq("id", id)
+    .eq("moderation_status", "approved")
+    .maybeSingle();
+  if (error) throw new Error("Could not check photo visibility.");
+  return data;
+}
+
 export async function readApprovedBin(client: ReturnType<typeof publicBinsClient>, id: string) {
   const { data, error } = await client
     .from("bins")
@@ -36,6 +48,17 @@ export async function readApprovedBin(client: ReturnType<typeof publicBinsClient
     .eq("id", id)
     .eq("moderation_status", "approved")
     .maybeSingle();
+  if (missingDimensions(error)) {
+    const legacy = await client
+      .from("bins")
+      .select("id, owner_id, title, caption, city, country, category, image_path, moderation_status")
+      .eq("id", id)
+      .eq("moderation_status", "approved")
+      .maybeSingle();
+    if (!legacy.error) {
+      return legacy.data ? { ...legacy.data, image_width: null, image_height: null } : null;
+    }
+  }
   if (error) throw new Error("Could not load this bin. Please try again.");
   return data;
 }
@@ -82,17 +105,19 @@ export async function readPublicDiscovery(client: ReturnType<typeof publicBinsCl
 }
 
 export async function readSitemapBins(client: ReturnType<typeof publicBinsClient>) {
-  const bins: { id: string; updated_at: string }[] = [];
-  // Supabase returns at most 1,000 rows per request. A stable order prevents omissions between pages.
-  for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await client
+  const bins: (import("./map-places").MapBin & { updated_at: string })[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const query = client
       .from("bins")
-      .select("id, updated_at")
+      .select("id, updated_at, city, country, category")
       .eq("moderation_status", "approved")
-      .order("id")
-      .range(offset, offset + 999);
-    if (error) throw new Error("Could not load the sitemap.");
-    bins.push(...(data ?? []));
-    if (!data || data.length < 1000) return bins;
+      .order("id");
+    if (cursor) query.gt("id", cursor);
+    const { data, error } = await query.limit(1000);
+    if (error || !data) throw new Error("Could not load the sitemap.");
+    for (const row of data) bins.push({ ...row, title: "" });
+    if (data.length < 1000) return bins;
+    cursor = data.at(-1)?.id;
   }
 }

@@ -65,6 +65,23 @@ export default {
       }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
+      if (
+        request.method === "POST" &&
+        response.status === 204 &&
+        new URL(request.url).pathname === "/api/internal/push-batch" &&
+        process.env["ONLYBINS_INDEXNOW_ENABLED"] === "1"
+      ) {
+        try {
+          const worker = ctx as { waitUntil: (task: Promise<unknown>) => void };
+          worker.waitUntil(
+            import("./lib/indexnow-job.server")
+              .then((m) => m.runIndexNowJob(request.url))
+              .catch(() => console.error("IndexNow failed, queue retained")),
+          );
+        } catch {
+          console.error("IndexNow scheduling unavailable");
+        }
+      }
       const normalized = await normalizeCatastrophicSsrResponse(response);
       if (normalized.status === 200 &&
           /^\/bin\/[^/]+\/?$/.test(new URL(request.url).pathname) &&

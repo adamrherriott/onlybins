@@ -1,12 +1,12 @@
-import { normalisePlace, resolveCountries, type MapBin } from "./map-places";
+import { countryAliases, normalisePlace, resolveCountries, type MapBin } from "./map-places";
 export type CollectionKind = "countries" | "cities" | "types";
-export type BinCollection = { kind: CollectionKind; slug: string; name: string; country?: string; bins: MapBin[] };
+export type BinCollection = { kind: CollectionKind; slug: string; name: string; country?: string; duplicate?:boolean; bins: MapBin[] };
 export const collectionKinds = ["countries", "cities", "types"] as const;
 export function collectionPath(c: Pick<BinCollection,"kind"|"slug">) {
   return "/collections/" + c.kind + "/" + encodeURIComponent(c.slug);
 }
 export function collectionIndexable(c: BinCollection) {
-  return c.bins.length >= (c.kind === "countries" ? 3 : 5);
+  return !c.duplicate && c.bins.length >= (c.kind === "countries" ? 3 : 5);
 }
 // Same region labels and aliases as the globe, without loading the town gazetteer.
 const labels = new Intl.DisplayNames(["en-GB"], {type:"region", fallback:"none"});
@@ -14,11 +14,12 @@ const names: Record<string,string> = {};
 for (const a of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") for (const b of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
   const code = a+b;
   // CLDR recognises UK as an alternate region code; retain the globe’s canonical GB.
-  if (code === "UK") continue;
+  if (Intl.getCanonicalLocales("en-"+code)[0]!=="en-"+code) continue;
   const name = labels.of(code);
   if (name && name !== code) names[code] = name;
 }
 export function buildCollections(bins: MapBin[]) {
+  bins=[...new Map(bins.map(b=>[b.id,b])).values()];
   const groups = new Map<string, BinCollection>();
   function add(kind: CollectionKind, slug: string, name: string, bin: MapBin, country?: string) {
     const key = kind + ":" + slug;
@@ -27,7 +28,7 @@ export function buildCollections(bins: MapBin[]) {
       group = { kind, slug, name, bins: [], ...(country ? { country } : {}) };
       groups.set(key, group);
     }
-    if (!group.bins.some(b => b.id === bin.id)) group.bins.push(bin);
+    group.bins.push(bin);
   }
   for (const {bin,code,country,key} of resolveCountries(bins,names)) {
     add("countries",code.toLowerCase(),country,bin);
@@ -37,5 +38,14 @@ export function buildCollections(bins: MapBin[]) {
   for (const bin of bins) {
     if (normalisePlace(bin.category)) add("types",bin.category,bin.category,bin);
   }
+  for (const c of groups.values()) {
+    if(c.kind==="cities" && groups.get("countries:"+c.slug.slice(0,2))?.bins.length===c.bins.length)c.duplicate=true;
+  }
   return [...groups.values()].sort((a,b)=>b.bins.length-a.bins.length || a.name.localeCompare(b.name,"en-GB") || a.slug.localeCompare(b.slug));
+}
+
+export function matchesCollection(c:BinCollection,label:string,query:string){
+ const q=normalisePlace(query);
+ const region=Object.hasOwn(countryAliases,q)?countryAliases[q]?.toLowerCase():q;
+ return (c.kind!=="types" && region===c.slug.slice(0,2)) || normalisePlace(label+" "+(c.country??"")).includes(q);
 }

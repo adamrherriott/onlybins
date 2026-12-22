@@ -9,12 +9,12 @@ export const Route = createFileRoute("/api/public/bin-photo/$id")({
         if (!z.string().uuid().safeParse(params.id).success)
           return new Response(null, { status: 404, headers });
         try {
-          const { publicBinsClient, readApprovedBin } = await import("@/lib/public-bins.server");
+          const { publicBinsClient, readApprovedPhoto } = await import("@/lib/public-bins.server");
           const client = publicBinsClient(
             process.env["SUPABASE_URL"],
             process.env["SUPABASE_PUBLISHABLE_KEY"],
           );
-          const bin = await readApprovedBin(client, params.id);
+          const bin = await readApprovedPhoto(client, params.id);
           if (!bin) return new Response(null, { status: 404, headers });
           // Synthetic stress fixtures reference existing preview photos without sharing storage paths.
           if (import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" && process.env["SUPABASE_URL"] === "https://kblmoatoltkyqwkbhryp.supabase.co" && /^f17e0000-0000-4000-8000-/.test(params.id)) {
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/api/public/bin-photo/$id")({
           const photo = await readPublicBinPhoto(client, bin.image_path, thumbnail);
           if (!photo) return new Response(null, { status: 404, headers });
           // Recheck visibility and identity after fetching the object.
-          const current = await readApprovedBin(client, params.id);
+          const current = await readApprovedPhoto(client, params.id);
           if (current?.image_path !== bin.image_path) {
             if (photo.body instanceof ReadableStream) await photo.body.cancel();
             return new Response(null, { status: 404, headers });

@@ -140,7 +140,7 @@ function BinDetail() {
               ? "Back to Admin"
               : linkedEntry?.origin === "/"
                 ? "Back to Discover"
-                : "Back to bins";
+                : linkedEntry?.origin.startsWith("/collections/")?"Back to collection":"Back to bins";
   const { user, ready, isAdmin } = useAuth();
   const isMobile = useIsMobile();
   const { moderation, from } = Route.useSearch();
@@ -173,6 +173,11 @@ function BinDetail() {
   if (!publicQuery.data && user && q.isError)
     return <ErrorState message={friendlyError(q.error)} onRetry={() => void q.refetch()} />;
   const publicBin = publicQuery.data;
+  const related = publicBin ? buildCollections([publicBin]) : [];
+  function relatedLabel(kind: "cities" | "countries" | "types", text: string) {
+    const c = related.find((group) => group.kind === kind);
+    return c ? <Link to="/collections/$kind/$slug" params={{kind,slug:c.slug}} className="underline underline-offset-2 py-1">{text}</Link> : text;
+  }
   const bin = publicBin
     ? {
         ...publicBin,
@@ -251,7 +256,6 @@ function BinDetail() {
         >
           <StatusPill status={bin.moderation_status} />
           <h1 className="text-4xl mt-5 break-words">{bin.title}</h1>
-          {publicBin && <nav aria-label="Related bin collections" className="flex flex-wrap gap-2 mt-3">{buildCollections([publicBin]).map(c=><a key={c.kind} href={collectionPath(c)} className="rounded-full border px-3 py-1 text-sm underline">{c.kind === "types" ? categoryLabel(c.name) : c.name}</a>)}</nav>}
           {publicBin && <BinHonours id={id} />}
           {publicBin && (
             <BinProfileScores
@@ -264,9 +268,9 @@ function BinDetail() {
           )}
           <p className="flex gap-1 items-center text-sm text-muted-foreground mt-3">
             <MapPin size={15} />
-            {[bin.city, bin.country].filter(Boolean).join(", ")}
+            <span>{relatedLabel("cities",bin.city)}{bin.city&&bin.country?", ":""}{relatedLabel("countries",bin.country)}</span>
           </p>
-          <p className="text-sm mt-5">{categoryLabel(bin.category)}</p>
+          <p className="text-sm mt-5">{relatedLabel("types",categoryLabel(bin.category))}</p>
           <p className="mt-5 leading-relaxed break-words">{bin.caption}</p>
           {bin.username && (
             <p className="text-sm text-muted-foreground mt-5">Submitted by @{bin.username}</p>

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { attachVotingAuth } from "@/integrations/supabase/voting-auth";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { pinTable, publicPin, writePin } from "./map-pins";
+import { missingDimensions } from "./image-schema";
 import { webpDimensions } from "./webp-dimensions";
 import { validateBin, validatePhoto } from "./bins";
 
@@ -62,16 +63,20 @@ export const uploadBin = createServerFn({ method: "POST" })
     }
 
     const dimensions = webpDimensions(bytes);
-    const inserted = await pinTable(supabase).insert({
+    const row = {
       ...fields,
       ...coordinates,
       owner_id: userId,
       caption: fields.caption || null,
       category: fields.category as never,
       image_path: path,
-      image_width: dimensions?.width ?? null,
-      image_height: dimensions?.height ?? null,
-    });
+    };
+    let inserted = await pinTable(supabase).insert(
+      dimensions ? { ...row, image_width: dimensions.width, image_height: dimensions.height } : row,
+    );
+    if (dimensions && missingDimensions(inserted.error)) {
+      inserted = await pinTable(supabase).insert(row);
+    }
     if (inserted.error) {
       // A connection failure may occur after the database commits. Keep the
       // objects when there is no definite client/database rejection.

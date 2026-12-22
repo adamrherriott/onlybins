@@ -103,7 +103,8 @@ describe("anonymous sitemap reads", () => {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
-      range: vi
+      gt: vi.fn().mockReturnThis(),
+      limit: vi
         .fn()
         .mockResolvedValueOnce({ data: page, error: null })
         .mockResolvedValueOnce({
@@ -113,15 +114,13 @@ describe("anonymous sitemap reads", () => {
     };
     const result = await readSitemapBins({ from: () => chain } as unknown as Client);
     expect(result).toHaveLength(1001);
-    expect(chain.range.mock.calls).toEqual([
-      [0, 999],
-      [1000, 1999],
-    ]);
+    expect(chain.limit.mock.calls).toEqual([[1000], [1000]]);
+    expect(chain.gt).toHaveBeenCalledWith("id", "999");
     expect(chain.eq.mock.calls).toEqual([
       ["moderation_status", "approved"],
       ["moderation_status", "approved"],
     ]);
-    expect(chain.select).toHaveBeenCalledWith("id, updated_at");
+    expect(chain.select).toHaveBeenCalledWith("id, updated_at, city, country, category");
   });
 
   it("fails rather than returning a partial sitemap if a later page fails", async () => {
@@ -129,7 +128,8 @@ describe("anonymous sitemap reads", () => {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
-      range: vi.fn().mockResolvedValue({ data: null, error: new Error("database offline") }),
+      gt: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({ data: null, error: new Error("database offline") }),
     };
     await expect(readSitemapBins({ from: () => chain } as unknown as Client)).rejects.toThrow(
       "Could not load the sitemap",

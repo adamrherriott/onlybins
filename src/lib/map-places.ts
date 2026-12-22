@@ -27,7 +27,7 @@ export function normalisePlace(value: string) {
     .trim();
 }
 
-const countryAliases: Record<string, string> = {
+export const countryAliases: Record<string, string> = {
   uk: "GB",
   britain: "GB",
   "great britain": "GB",

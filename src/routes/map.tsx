@@ -1,3 +1,4 @@
+import { useBrowseState } from "@/lib/use-browse-state";
 import { CollectionBrowser, initialCollectionBrowserState, type CollectionBrowserState } from "@/components/bin-collections";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { lazy, startTransition, Suspense, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
@@ -74,7 +75,7 @@ function MapError({ error }: ErrorComponentProps) {
 
 function WorldMap() {
   const bins = Route.useLoaderData();
-  const [collectionState,setCollectionState]=useState(initialCollectionBrowserState);
+  const [collectionState,setCollectionState]=useBrowseState(initialCollectionBrowserState);
   const { bin, source, passport } = Route.useSearch();
   const live = isolated && source === "live";
   const sample = isolated && !live && !passport && !bins.length;
@@ -355,7 +356,7 @@ function Explorer({
               </div>
             </>
           ) : catalogue && !selected.length && query === null ? (
-            <><CollectionBrowser bins={catalogue} state={collectionState} setState={setCollectionState}/><button type="button" className="map-action" onClick={browse}>Find a pin on the globe</button></>
+            <><CollectionBrowser bins={catalogue} state={collectionState} setState={setCollectionState}/><button type="button" className="map-action" onClick={browse}>Search by bin name or place</button></>
           ) : (
             <div className="map-paper place-list">
               <div className="place-top">
