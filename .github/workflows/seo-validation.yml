@@ -216,6 +216,8 @@ jobs:
             const next=page.getByRole('link',{name:'Next bins'});
             await next.click();
             await page.waitForURL('**/collections/types/recycling?page=2');
+            const previous=page.getByRole('link',{name:'Previous bins',exact:true});
+            await previous.waitFor();
             const card=page.locator('a[data-linked-source="collection-gallery"]').first();
             const href=await card.getAttribute('href');
             await card.scrollIntoViewIfNeeded();
@@ -224,11 +226,13 @@ jobs:
             await page.waitForURL('**/bin/**');
             await page.goBack();
             await page.waitForURL('**/collections/types/recycling?page=2');
+            await previous.waitFor();
             await card.waitFor();
             assert.equal(await card.getAttribute("href"),href);
             await page.waitForFunction(()=>{const link=document.querySelector('a[data-linked-source="collection-gallery"]'); if(!link)return false;const box=link.getBoundingClientRect();return box.bottom>0 && box.top<innerHeight;});
             await page.goBack();
             await page.waitForURL('**/collections/types/recycling');
+            await next.waitFor();
             await page.goBack();
             await search.waitFor();
             await page.waitForFunction(()=>document.querySelector('[aria-label="Search collections"]')?.value==='Recycling');
