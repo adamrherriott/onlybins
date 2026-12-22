@@ -7,7 +7,7 @@ import {
   collectionPath,
 } from "@/lib/bin-collections";
 import { categories } from "@/lib/bins";
-import { matchesMapPlace } from "@/lib/map-places";
+import { matchesMapPlace, matchingBinId } from "@/lib/map-places";
 import { pageHead } from "@/lib/seo";
 const bin = (id: string, country = "UK", city = "London", category = "recycling") => ({
   id,
@@ -78,6 +78,16 @@ describe("bin collections", () => {
     ]);
     for (const slug of ["ru", "ru-moscow", "fr", "fr-orleans"])
       expect(groups.find((g) => g.slug === slug)?.bins).toHaveLength(2);
+  });
+  it("opens the exact title before partial matches at the same map pin", () => {
+    const bins = [
+      { ...bin("1"), title: "My café crush" },
+      { ...bin("2"), title: "Café crush" },
+    ];
+    expect(matchingBinId(bins, "cafe crush")).toBe("2");
+    expect(matchingBinId(bins, "crush")).toBe("1");
+    expect(matchingBinId(bins, "London")).toBeUndefined();
+    expect(matchingBinId(bins, "")).toBeUndefined();
   });
   it("re-evaluates overlapping places and all thresholds on approval and withdrawal", () => {
     const paths = (n: number, extra = false) =>

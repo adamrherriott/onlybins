@@ -48,6 +48,13 @@ export function matchesRegion(code: string, normalisedQuery: string) {
   return code === (Object.hasOwn(countryAliases, q) ? countryAliases[q] : q.toUpperCase());
 }
 
+export function matchingBinId(bins: MapBin[], query: string) {
+  const q = normalisePlace(query);
+  if (!q) return undefined;
+  const exact = bins.find((bin) => normalisePlace(bin.title) === q);
+  return exact?.id ?? bins.find((bin) => normalisePlace(bin.title).includes(q))?.id;
+}
+
 export function matchesMapPlace(p: Place, query: string) {
   const q = normalisePlace(query);
   return (

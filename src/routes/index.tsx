@@ -74,7 +74,7 @@ function PublicDiscover() {
   const bins = Route.useLoaderData();
   return (
     <>
-      <section className="mb-6 max-w-2xl" aria-labelledby="about-onlybins">
+      <section className="mb-6 max-w-2xl break-words" aria-labelledby="about-onlybins">
         <h2 id="about-onlybins" className="text-2xl">
           Single-stream and ready to mingle.
         </h2>
@@ -94,7 +94,7 @@ function PublicDiscover() {
         </Link>
       </section>
       <div className="mb-6">
-        <Button asChild>
+        <Button asChild className="h-auto min-h-9 max-w-full text-center whitespace-normal">
           <Link to="/auth">Sign in / sign up to vote</Link>
         </Button>
       </div>
@@ -116,7 +116,7 @@ function PublicDiscover() {
               key={b.id}
               to="/bin/$id"
               params={{ id: b.id }}
-              className="grid-bin"
+              className="grid-bin min-w-0 [overflow-wrap:anywhere]"
             >
               {b.imageUrl && (
                 <img

@@ -16,7 +16,7 @@ jobs:
       ONLYBINS_ISOLATED_TEST: '0'
       VITE_ONLYBINS_ISOLATED_TEST: 'false'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -36,10 +36,13 @@ jobs:
       VITE_ONLYBINS_ISOLATED_TEST: 'true'
       WORKERS_CI_BRANCH: dev/seo-improvements
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
+          package-manager-cache: false
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run build
@@ -362,6 +365,19 @@ jobs:
             await page.waitForFunction(()=>!document.querySelector('button.find-crush')?.disabled,{},{timeout:90000});
             await blind.click();
             await page.locator('a.meet-bin').waitFor({timeout:30000});
+            const chosenTitle=(await page.locator('.bin-credit h3').textContent()).trim();
+            const town=(await page.locator('.map-card .place-top h2').textContent()).trim();
+            const nation=(await page.locator('.map-card .place-top p').textContent()).trim();
+            await page.getByRole('button',{name:'Search all places and bins'}).click();
+            await page.getByRole('textbox',{name:'Search bins, towns or countries'}).fill(chosenTitle);
+            const found=page.locator('button.place-row')
+              .filter({has:page.getByText(town,{exact:true})})
+              .filter({has:page.getByText(nation,{exact:true})}).first();
+            await found.click();
+            await page.locator('a.meet-bin').waitFor();
+            assert.equal((await page.locator('.bin-credit h3').textContent()).trim(),chosenTitle);
+            await page.locator('.bin-portrait img').evaluate(image=>image.decode());
+            console.log('Globe title search opened the matching bin at the right place');
             await page.getByRole('button',{name:'Local map',exact:true}).click();
             await page.getByRole('button',{name:'Globe',exact:true}).click();
             await page.locator('a.meet-bin').click();
@@ -404,6 +420,20 @@ jobs:
               }
             }
             console.log('Keyboard photo retry, reduced motion and 320/360/390 widths with normal and doubled text passed');
+            await page.setViewportSize({width:390,height:844});
+            await page.goto(base+'/',{waitUntil:'domcontentloaded',timeout:60000});
+            const signIn=page.getByRole('link',{name:'Sign in / sign up to vote',exact:true});
+            await signIn.waitFor();
+            const first=page.locator('a[data-linked-source="public-discover"] img').first();
+            await first.waitFor();
+            const visibleOnScreen=el=>el.getBoundingClientRect().top<window.innerHeight;
+            assert.ok(await signIn.evaluate(visibleOnScreen),'Sign-in prompt below first screen');
+            assert.ok(await first.evaluate(visibleOnScreen),'No guest photo visible on first screen');
+            await first.evaluate(img=>img.decode());
+            await page.setViewportSize({width:320,height:640});
+            await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Discover overflow at doubled text');
+            console.log('Guest Discover sign-in and first photo visible at 390x844, no overflow with enlarged text at 320');
             assert.deepEqual(faults,[]);
             console.log('Passport map, scoped navigation and return to global collections passed');
           } finally { await browser.close(); }

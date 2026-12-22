@@ -41,6 +41,7 @@ import {
 import {
   locateBins,
   matchesMapPlace,
+  matchingBinId,
   normalisePlace,
   type MapBin,
   type Place,
@@ -211,11 +212,7 @@ function Explorer({
   function select(next: Place[], id?: string) {
     setMap({ local });
     setKeys(next.map((p) => p.key));
-    const chosen =
-      id ??
-      (search
-        ? next[0]?.bins.find((b) => normalisePlace(b.title).includes(search))?.id
-        : undefined);
+    const chosen = id ?? matchingBinId(next[0]?.bins ?? [], search);
     setBinId(chosen);
     rememberMapBin(next.length === 1 ? (chosen ?? next[0]?.bins[0]?.id) : undefined);
     setQuery(null);
