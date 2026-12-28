@@ -1,3 +1,4 @@
+import { PhotoImage } from "@/components/photo-image";
 import { AnimatedScore } from "@/components/animated-score";
 import { useRankingMotion } from "@/hooks/use-ranking-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
@@ -40,7 +41,7 @@ function weekRange(week: string, ends: string) {
 
 function BinPhoto({ bin }: { bin: BinSummary }) {
   return bin.id ? (
-    <img
+    <PhotoImage
       src={"/api/public/bin-photo/" + encodeURIComponent(bin.id) + "?size=thumbnail"}
       alt=""
       loading="lazy"

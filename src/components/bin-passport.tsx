@@ -1,3 +1,4 @@
+import { PhotoImage } from "@/components/photo-image";
 import { AnimatedScore } from "@/components/animated-score";
 import { useScoreGroup } from "@/hooks/use-score-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
@@ -162,7 +163,7 @@ function PassportContents({
                       params={{ id: b.id }}
                       className="overflow-hidden rounded-xl border bg-card"
                     >
-                      <img
+                      <PhotoImage
                         className="aspect-square w-full object-cover"
                         src={"/api/public/bin-photo/" + b.id + "?size=thumbnail"}
                         alt={b.title}

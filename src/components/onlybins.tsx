@@ -19,6 +19,7 @@ import { LegalLinks, PublicLegalMenu } from "@/components/legal-links";
 import { SeasonalSurprise, SecretTap } from "@/components/easter-eggs";
 import { useFooterReturn } from "@/lib/use-browse-state";
 import { BRAND } from "@/lib/brand";
+import { useRouteChunkWarmup } from "@/hooks/use-route-chunk-warmup";
 
 const links = [
   { to: "/", label: "Discover", icon: Compass },
@@ -36,6 +37,7 @@ const mobileLabels: Record<string, string> = {
 };
 export function Navigation({ mobile = false }: { mobile?: boolean }) {
   const { isAdmin } = useAuth();
+  const warm = useRouteChunkWarmup();
   return (
     <nav
       className={mobile ? "mobile-nav" : "desktop-nav flex items-center gap-2"}
@@ -45,6 +47,7 @@ export function Navigation({ mobile = false }: { mobile?: boolean }) {
         <Link
           key={to}
           to={to}
+          {...warm(to)}
           className="nav-link"
           activeOptions={{ exact: true, includeSearch: false }}
           activeProps={{ className: "active" }}

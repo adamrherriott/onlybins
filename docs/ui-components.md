@@ -31,3 +31,10 @@ These are all binary setting controls found in the application source. Signup le
 - Use restrained motion to communicate actual state changes. The switch thumb stretches slightly for 200ms on a state change, not on initial render. The track, thumb resting size and hit area are unchanged; reduced-motion users see immediate state changes. Do not introduce speculative success animations for unconfirmed mutations.
 
 Review changes at 320px, 390px, desktop and enlarged text; check touch, focus, disabled states and reduced motion, including core Discover and Speed Dating actions. Test local fixtures first, then the isolated preview. See CONTRIBUTING.md for release evidence.
+
+## Loading and navigation
+
+- Use PhotoImage for stable, size-reserved list and gallery photos. It renders the real image and alt text during SSR, preserves the supplied URL, dimensions and lazy-loading policy, and briefly reveals a delayed successful load. Cached photos and reduced-motion preferences skip the effect. No extra placeholder request, timer-based progress, or hidden server-rendered content.
+- Keep active Discover and Speed Dating photos and linked bin-profile motion on their existing specialised paths. Do not delay voting, change the queue order, or prefetch additional photos.
+- Warm only allowlisted public route code after deliberate hover or focus; never run loaders, private requests or auth checks speculatively. Skip offline, Save-Data and slow connections. Do not prefetch all collection pages or extend approval-sensitive cache freshness; real pagination and navigation remain unchanged.
+- Skeletons reserve the content's actual geometry and contain no fake interactive controls. A successful same-filter leaderboard read can stay visible on refresh failure with an explicit retry; never show another filter's results as current. Keep mutations and permission failures under their existing safeguards.

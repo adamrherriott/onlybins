@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { CollectionBrowser } from "@/components/bin-collections";
 
 vi.mock("@tanstack/react-router", () => ({
+  useRouter: () => ({ routesById: {} }),
   useRouterState: () => "fixture",
   Link: ({ children }: { children: React.ReactNode }) => <a href="/fixture">{children}</a>,
 }));

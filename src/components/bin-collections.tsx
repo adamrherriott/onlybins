@@ -1,3 +1,4 @@
+import { useRouteChunkWarmup } from "@/hooks/use-route-chunk-warmup";
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   collectionTypeName,
@@ -19,6 +20,7 @@ export function CollectionBrowser({
   state?: CollectionBrowserState;
   setState?: Dispatch<SetStateAction<CollectionBrowserState>>;
 }) {
+  const warm = useRouteChunkWarmup();
   const mapKey = useRouterState({ select: (s) => s.location.state.__TSR_key });
   const searchInput = useRef<HTMLInputElement>(null);
   const [local, setLocal] = useState(initialCollectionBrowserState);
@@ -103,6 +105,7 @@ export function CollectionBrowser({
         {rows.slice(0, page * 6).map((c) => (
           <Link
             className="place-row"
+            {...warm("/collections/$kind/$slug")}
             key={c.slug}
             to="/collections/$kind/$slug"
             params={{ kind: c.kind, slug: c.slug }}

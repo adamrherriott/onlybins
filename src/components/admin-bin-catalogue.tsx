@@ -1,3 +1,4 @@
+import { PhotoImage } from "@/components/photo-image";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { AdminLocationButton } from "./admin-location-button";
 import { ImageIcon } from "lucide-react";
@@ -379,7 +380,7 @@ function BinThumbnail({ src }: { src: string | undefined }) {
     >
       <ImageIcon className="h-5 w-5" />
       {src && src !== failedSrc && (
-        <img
+        <PhotoImage
           className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"
           decoding="async"

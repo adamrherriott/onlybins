@@ -1,3 +1,4 @@
+import { PhotoImage } from "@/components/photo-image";
 import { useBrowseState } from "@/lib/use-browse-state";
 import { CollectionBrowser } from "@/components/bin-collections";
 import { initialCollectionBrowserState, type CollectionBrowserState } from "@/lib/bin-collections";
@@ -7,6 +8,7 @@ import {
   startTransition,
   Suspense,
   useMemo,
+  useCallback,
   useRef,
   useState,
   type Dispatch,
@@ -577,6 +579,7 @@ function BinPhoto({
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  const markUnavailable = useCallback(() => setFailed(true), []);
   const details = useQuery({
     queryKey: ["map-bin", live, bin.id],
     queryFn: () => getMapBin({ data: { id: bin.id, preview: live } }),
@@ -597,17 +600,26 @@ function BinPhoto({
     <>
       <div className="bin-portrait" data-linked-bin={bin.id} data-linked-source="map">
         {!unavailable && src && !failed ? (
-          <img
+          <PhotoImage
             src={sample ? src : src + "?size=thumbnail"}
             referrerPolicy="no-referrer"
             alt={title}
             decoding="async"
-            onError={() => setFailed(true)}
+            onUnavailable={markUnavailable}
           />
         ) : (
           <div className="bin-placeholder">
             <Trash2 size={52} />
             {sample ? "Sample bin" : "Photo unavailable"}
+            {failed && !unavailable && src && (
+              <button
+                type="button"
+                className="collection-more px-3"
+                onClick={() => setFailed(false)}
+              >
+                Retry photo
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { PhotoImage } from "@/components/photo-image";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { ConfirmationStatus } from "@/components/confirmation-feedback";
 import { AccountSectionTabs, type AccountSection } from "@/components/account-section-tabs";
@@ -431,7 +432,7 @@ function MyBins({ userId }: { userId: string }) {
                   className="block"
                 >
                   {bin.imageUrl && (
-                    <img
+                    <PhotoImage
                       src={bin.imageUrl}
                       alt=""
                       loading="lazy"
