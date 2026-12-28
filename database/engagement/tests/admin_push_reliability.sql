@@ -2,7 +2,7 @@
 begin;
 set local lock_timeout = '2s';
 set local statement_timeout = '12s';
-do $
+do $test$
 declare cid uuid; did uuid := gen_random_uuid(); bid uuid := gen_random_uuid(); bearer uuid; a record; admin_id uuid;
 begin
   if to_regclass('onlybins_seo_private.preview_dec22') is null then raise exception 'The isolated preview snapshot is required'; end if;
@@ -30,6 +30,6 @@ begin
   if not exists(select 1 from jsonb_array_elements(public.onlybins_admin_push_history()) entry where entry->>'id'=cid::text) then raise exception 'history missing'; end if;
   perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
   begin perform public.onlybins_admin_push_history(); raise exception 'nonadmin history access'; exception when insufficient_privilege then null; end;
-end $$;
+end $test$;
 select 'dedupe, retry schedule, retry limit, capability receipt and admin-only history passed' as result;
 rollback;
