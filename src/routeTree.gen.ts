@@ -31,6 +31,7 @@ import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated
 import { Route as BinIdRouteImport } from './routes/bin.$id'
 import { Route as ProfileUsernameRouteImport } from './routes/profile.$username'
 import { Route as ApiInternalPushBatchRouteImport } from './routes/api/internal/push-batch'
+import { Route as ApiPublicPushReceiptRouteImport } from './routes/api/public/push-receipt'
 import { Route as ApiPublicAvatarIdRouteImport } from './routes/api/public/avatar.$id'
 import { Route as ApiPublicBinPhotoIdRouteImport } from './routes/api/public/bin-photo.$id'
 
@@ -143,6 +144,11 @@ const ApiInternalPushBatchRoute = ApiInternalPushBatchRouteImport.update({
   path: '/api/internal/push-batch',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPushReceiptRoute = ApiPublicPushReceiptRouteImport.update({
+  id: '/api/public/push-receipt',
+  path: '/api/public/push-receipt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAvatarIdRoute = ApiPublicAvatarIdRouteImport.update({
   id: '/api/public/avatar/$id',
   path: '/api/public/avatar/$id',
@@ -176,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/bin/$id': typeof BinIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
   '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
+  '/api/public/push-receipt': typeof ApiPublicPushReceiptRoute
   '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
 }
@@ -201,6 +208,7 @@ export interface FileRoutesByTo {
   '/bin/$id': typeof BinIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
   '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
+  '/api/public/push-receipt': typeof ApiPublicPushReceiptRoute
   '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
 }
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/bin/$id': typeof BinIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
   '/api/internal/push-batch': typeof ApiInternalPushBatchRoute
+  '/api/public/push-receipt': typeof ApiPublicPushReceiptRoute
   '/api/public/avatar/$id': typeof ApiPublicAvatarIdRoute
   '/api/public/bin-photo/$id': typeof ApiPublicBinPhotoIdRoute
 }
@@ -255,6 +264,7 @@ export interface FileRouteTypes {
     | '/bin/$id'
     | '/profile/$username'
     | '/api/internal/push-batch'
+    | '/api/public/push-receipt'
     | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -280,6 +290,7 @@ export interface FileRouteTypes {
     | '/bin/$id'
     | '/profile/$username'
     | '/api/internal/push-batch'
+    | '/api/public/push-receipt'
     | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
   id:
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/bin/$id'
     | '/profile/$username'
     | '/api/internal/push-batch'
+    | '/api/public/push-receipt'
     | '/api/public/avatar/$id'
     | '/api/public/bin-photo/$id'
   fileRoutesById: FileRoutesById
@@ -329,6 +341,7 @@ export interface RootRouteChildren {
   BinIdRoute: typeof BinIdRoute
   ProfileUsernameRoute: typeof ProfileUsernameRoute
   ApiInternalPushBatchRoute: typeof ApiInternalPushBatchRoute
+  ApiPublicPushReceiptRoute: typeof ApiPublicPushReceiptRoute
   ApiPublicAvatarIdRoute: typeof ApiPublicAvatarIdRoute
   ApiPublicBinPhotoIdRoute: typeof ApiPublicBinPhotoIdRoute
 }
@@ -489,6 +502,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInternalPushBatchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/push-receipt': {
+      id: '/api/public/push-receipt'
+      path: '/api/public/push-receipt'
+      fullPath: '/api/public/push-receipt'
+      preLoaderRoute: typeof ApiPublicPushReceiptRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/avatar/$id': {
       id: '/api/public/avatar/$id'
       path: '/api/public/avatar/$id'
@@ -542,6 +562,7 @@ const rootRouteChildren: RootRouteChildren = {
   BinIdRoute: BinIdRoute,
   ProfileUsernameRoute: ProfileUsernameRoute,
   ApiInternalPushBatchRoute: ApiInternalPushBatchRoute,
+  ApiPublicPushReceiptRoute: ApiPublicPushReceiptRoute,
   ApiPublicAvatarIdRoute: ApiPublicAvatarIdRoute,
   ApiPublicBinPhotoIdRoute: ApiPublicBinPhotoIdRoute,
 }

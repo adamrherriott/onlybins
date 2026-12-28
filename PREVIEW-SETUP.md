@@ -412,3 +412,25 @@ Refer to AGENTS.md for wider development, security and operational requirements.
 ---
 
 The objective is simple: test safely, deploy confidently and keep the bins rolling.
+
+## Admin push reliability
+
+Apply `20261219220000_admin_push_reliability.sql` to the isolated test database first.
+The migration is backwards-compatible with the old worker. It extends admin-only
+campaign history to 30 days; regular campaigns remain at seven days.
+Admin alerts use a 24-hour TTL, high urgency, and up to three retries for explicit
+transient failures. Ambiguous transport outcomes are not resent automatically.
+The receipt endpoint accepts a per-device random capability; it records browser
+receipt and successful resolution of showNotification, not whether a person saw
+the notification. Old records have no receipt telemetry.
+
+Run `database/engagement/tests/admin_push_reliability.sql` against the isolated
+database (it rolls back synthetic data). Unit tests mock all provider requests.
+The preview manual self-test uses a separate Edge Function and does not exercise
+the production scheduler. Verify receipt tracking using an isolated admin
+subscription and approved self-test before releasing. Do not run the production
+scheduler or use production credentials from the preview.
+
+Production rollout: apply the migration before deploying the approved worker.
+Rolling back the worker leaves the additive database fields intact; do not drop
+them or delete audit history as part of an application rollback.

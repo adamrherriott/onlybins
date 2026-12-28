@@ -16,9 +16,13 @@ begin
   if to_regclass('onlybins_seo_private.preview_dec22') is null then
     raise exception 'The isolated preview snapshot is required';
   end if;
-  if exists (select from onlybins_seo_private.indexnow_outbox where next_attempt_at <= now()) then
-    raise exception 'Wait for an idle preview queue';
-  end if;
+  -- The preview queue is deliberately not processed. Isolate existing due entries
+  -- inside this same rollback-only transaction so the synthetic lease test
+  -- cannot claim real test entries or require them to be cleared.
+  lock table onlybins_seo_private.indexnow_outbox in share row exclusive mode;
+  update onlybins_seo_private.indexnow_outbox
+    set next_attempt_at = now() + interval '1 day'
+    where next_attempt_at <= now();
   select * into strict b from public.bins
     where moderation_status = 'approved' and image_width is not null and image_height is not null
     order by id limit 1 for update nowait;
