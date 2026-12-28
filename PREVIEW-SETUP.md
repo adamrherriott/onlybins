@@ -427,9 +427,16 @@ the notification. Old records have no receipt telemetry.
 Run `database/engagement/tests/admin_push_reliability.sql` against the isolated
 database (it rolls back synthetic data). Unit tests mock all provider requests.
 The preview manual self-test uses a separate Edge Function and does not exercise
-the production scheduler. Verify receipt tracking using an isolated admin
-subscription and approved self-test before releasing. Do not run the production
-scheduler or use production credentials from the preview.
+the production scheduler. It sends only to the signed-in verified admin's own
+subscriptions and records the same receipt and display telemetry. The receipt
+route relays only a random per-device capability to that isolated function; it
+does not need a service-role secret on the preview Worker. Deploy the updated
+preview-test-push function from the same revision to OnlyBins Testing only,
+including the shared delivery dependency. Confirm that an isolated device's
+self-test appears as received and displayed in Admin alert history, and that
+notification tap-through works. Explicit transient failures in self-tests are
+recorded as failed rather than scheduled for a retry (preview has no scheduler).
+Do not run the production scheduler or use production credentials from the preview.
 
 Production rollout: apply the migration before deploying the approved worker.
 Rolling back the worker leaves the additive database fields intact; do not drop

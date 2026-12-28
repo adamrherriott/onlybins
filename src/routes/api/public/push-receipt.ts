@@ -18,11 +18,22 @@ export const Route = createFileRoute("/api/public/push-receipt")({
           const parsed = receipt.safeParse(JSON.parse(text));
           if (!parsed.success) return reply(400);
           const url = process.env["SUPABASE_URL"];
-          if (
-            import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true" &&
-            url !== "https://kblmoatoltkyqwkbhryp.supabase.co"
-          )
-            return reply(503);
+          if (import.meta.env.VITE_ONLYBINS_ISOLATED_TEST === "true") {
+            if (url !== "https://kblmoatoltkyqwkbhryp.supabase.co") return reply(503);
+            // Preview has no service-role secret. Relay only this receipt capability
+            // to the isolated self-test function, which cannot send to other users.
+            const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+            if (!key) return reply(503);
+            const response = await fetch(`${url}/functions/v1/preview-test-push`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", apikey: key },
+              body: JSON.stringify({ operation: "receipt", ...parsed.data }),
+              signal: AbortSignal.timeout(5000),
+              redirect: "manual",
+            });
+            await response.body?.cancel().catch(() => undefined);
+            return reply(response.ok ? 204 : 503);
+          }
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { error } = await (supabaseAdmin as unknown as SupabaseClient).rpc(
             "onlybins_admin_push_receipt",
