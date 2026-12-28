@@ -77,7 +77,11 @@ async function open(bins = [first, second]) {
   mocks.list.mockResolvedValue(bins);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRoute({ component: Outlet });
-  const route = createRoute({ getParentRoute: () => root, path: "/my-onlybins", component: Mine });
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: "/my-onlybins",
+    component: () => <Mine />,
+  });
   const router = createRouter({
     routeTree: root.addChildren([route]),
     history: createMemoryHistory({ initialEntries: ["/my-onlybins"] }),
