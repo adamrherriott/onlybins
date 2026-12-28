@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { LegalLinks, PublicLegalMenu } from "@/components/legal-links";
 import { SeasonalSurprise, SecretTap } from "@/components/easter-eggs";
+import { useFooterReturn } from "@/lib/use-browse-state";
 import { BRAND } from "@/lib/brand";
 
 const links = [
@@ -293,6 +294,7 @@ function Account() {
   );
 }
 export function AppShell({ children }: { children: ReactNode }) {
+  const rememberFooter = useFooterReturn();
   const speedDating = useLocation({ select: (location) => location.pathname === "/speed-dating" });
   const pageContent = (
     <>
@@ -341,7 +343,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         tabIndex={-1}
       >
         {speedDating ? <div className="date-page-viewport">{pageContent}</div> : pageContent}
-        <footer className="app-footer">
+        <footer className="app-footer" onClickCapture={rememberFooter}>
           <div className="footer-brand">
             <img src={BRAND.logos.ink} alt="OnlyBins" width={292} height={89} />
             <p>{BRAND.journey}</p>

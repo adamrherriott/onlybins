@@ -1,0 +1,1 @@
+alter table public.bins add column image_width integer, add column image_height integer, add constraint bins_image_dimensions_check check ((image_width is null and image_height is null) or (image_width is not null and image_height is not null and image_width between 1 and 16384 and image_height between 1 and 16384));

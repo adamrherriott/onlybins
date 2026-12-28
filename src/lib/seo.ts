@@ -1,12 +1,13 @@
 export const SITE_URL = "https://onlybins.app";
 export const SITE_DESCRIPTION =
-  "OnlyBins is the free, ad-free global community for bin lovers and bin spotters. Discover bin photos, vote Love or Pass, explore the map and share your own finds.";
-export const HOME_TITLE = "OnlyBins – Spot, share and swipe on bins";
+  "Discover funny, unusual and interesting bins around the world. Share bin photos, swipe Love or Pass and explore the free, ad-free OnlyBins community.";
+export const HOME_TITLE = "OnlyBins – Tinder for bins | Bin spotting and photos";
 
 type PageHeadOptions = {
   path?: string;
+  page?: number;
   noindex?: boolean;
-  image?: { url: string; alt: string };
+  image?: { url: string; alt: string; width?: number; height?: number };
   jsonLd?: Record<string, unknown>;
   fullTitle?: boolean;
 };
@@ -21,7 +22,9 @@ export function serialiseJsonLd(value: Record<string, unknown>) {
 
 export function pageHead(title: string, description: string, options: PageHeadOptions = {}) {
   const fullTitle = options.fullTitle ? title : `${title} · OnlyBins`;
-  const url = options.path ? `${SITE_URL}${options.path.split(/[?#]/)[0]}` : undefined;
+  const page = options.page ?? 1;
+  const suffix = Number.isSafeInteger(page) && page > 1 ? "?page=" + page : "";
+  const url = options.path ? `${SITE_URL}${options.path.split(/[?#]/)[0]}${suffix}` : undefined;
   const image = options.image ?? {
     url: `${SITE_URL}/icon-512.png`,
     alt: "OnlyBins – the free community for bin lovers",
@@ -42,6 +45,12 @@ export function pageHead(title: string, description: string, options: PageHeadOp
       ...(url ? [{ property: "og:url", content: url }] : []),
       { property: "og:image", content: image.url },
       { property: "og:image:alt", content: image.alt },
+      ...(options.image?.width && options.image?.height
+        ? [
+            { property: "og:image:width", content: String(options.image.width) },
+            { property: "og:image:height", content: String(options.image.height) },
+          ]
+        : []),
       { name: "twitter:card", content: options.image ? "summary_large_image" : "summary" },
       { name: "twitter:title", content: fullTitle },
       { name: "twitter:description", content: description },

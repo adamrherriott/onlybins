@@ -1,5 +1,5 @@
 import { BinProfileLink } from "@/components/bin-profile-link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
@@ -129,30 +129,60 @@ function DateCard({
   onImageReady?: (id: string) => void;
   children?: ReactNode;
 }) {
+  const [broken, setBroken] = useState(false);
+  // Bind at mount so a fast load cannot land between paint and an effect.
+  const watchPhoto = useCallback(
+    (image: HTMLImageElement | null) => {
+      if (!image) return;
+      let active = true;
+      const failed = () => {
+        if (active) setBroken(true);
+        active = false;
+      };
+      const check = async () => {
+        if (!image.naturalWidth || !image.naturalHeight) return failed();
+        try {
+          if (typeof image.decode === "function") await image.decode();
+          if (active) onImageReady?.(side.id);
+        } catch {
+          failed();
+        }
+      };
+      if (image.complete) void check();
+      else {
+        image.addEventListener("load", check, { once: true });
+        image.addEventListener("error", failed, { once: true });
+      }
+      return () => {
+        active = false;
+        image.removeEventListener("load", check);
+        image.removeEventListener("error", failed);
+      };
+    },
+    [onImageReady, side.id],
+  );
   return (
     <article className="date-card" data-date-result={result}>
-      <BinProfileLink
-        source="speed-dating"
-        to="/bin/$id"
-        params={{ id: side.id }}
-        aria-label={"View " + side.title}
-        className="date-photo"
-      >
-        <img
-          alt={side.title}
-          src={"/api/public/bin-photo/" + side.id}
-          ref={(node) => {
-            if (node?.complete) onImageReady?.(side.id);
-          }}
-          onLoad={() => onImageReady?.(side.id)}
-          onError={() => onImageReady?.(side.id)}
-        />
-        {result === "chosen" && (
-          <span className="date-winner-heart" aria-hidden="true">
-            <LiquidHeart />
-          </span>
-        )}
-      </BinProfileLink>
+      {broken ? (
+        <button type="button" className="date-photo min-h-11" onClick={() => setBroken(false)}>
+          Retry photo
+        </button>
+      ) : (
+        <BinProfileLink
+          source="speed-dating"
+          to="/bin/$id"
+          params={{ id: side.id }}
+          aria-label={"View " + side.title}
+          className="date-photo"
+        >
+          <img alt={side.title} src={"/api/public/bin-photo/" + side.id} ref={watchPhoto} />
+          {result === "chosen" && (
+            <span className="date-winner-heart" aria-hidden="true">
+              <LiquidHeart />
+            </span>
+          )}
+        </BinProfileLink>
+      )}
       <h2 title={side.title}>{side.title}</h2>
       <p title={[side.city, side.country].filter(Boolean).join(", ")}>
         {[side.city, side.country].filter(Boolean).join(", ")}
@@ -477,7 +507,10 @@ function ActiveDate({
     () => onAction("expire"),
     () => triggerHaptic("date-warning"),
   );
-  const rememberImage = (id: string) => setLoaded((old) => (old.includes(id) ? old : [...old, id]));
+  const rememberImage = useCallback(
+    (id: string) => setLoaded((old) => (old.includes(id) ? old : [...old, id])),
+    [],
+  );
   const stage = seconds <= DATE_WARNING_SECONDS ? "late" : seconds <= 3 ? "middle" : "early";
   const sequence = round.used + 3 - (round.chances ?? 3);
   const ghosted = !!celebration && !celebration.pick;

@@ -1,3 +1,4 @@
+import { buildCollections, collectionPath } from "@/lib/bin-collections";
 import { BinProfileScores } from "@/components/bin-profile-scores";
 import BinProfileMap from "@/components/bin-profile-map";
 import { BinHonours } from "@/components/battles";
@@ -62,6 +63,7 @@ export const Route = createFileRoute("/bin/$id")({
     ...(search["from"] === "map" ? { from: "map" } : {}),
   }),
   loader: ({ params, context }) => context.queryClient.fetchQuery(publicBinQuery(params.id)),
+  headers: ({ loaderData }) => (loaderData ? {} : { "X-OnlyBins-Unavailable": "1" }),
   head: ({ loaderData: bin, params }) => {
     if (!isShareableBin(bin) || !bin)
       return pageHead(
@@ -71,31 +73,47 @@ export const Route = createFileRoute("/bin/$id")({
       );
     const location = [bin.city, bin.country].filter(Boolean).join(", ");
     const description =
-      `${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}. ${bin.caption || "View this bin photo, share it with friends and vote Love or Pass on OnlyBins."}`
+      `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}. ${bin.caption || "Discover this bin photo and vote Love or Pass on OnlyBins."}`
         .replace(/\s+/g, " ")
         .slice(0, 160);
     const imageAlt = `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}`;
-    return pageHead(`${bin.title}${location ? ` – ${location}` : ""}`, description, {
-      path: `/bin/${encodeURIComponent(bin.id)}`,
-      image: { url: publicBinPhotoUrl(bin.id), alt: imageAlt },
-      jsonLd: {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": `${publicBinUrl(bin.id)}#page`,
-        url: publicBinUrl(bin.id),
-        name: bin.title,
-        description,
-        inLanguage: "en-GB",
-        isPartOf: { "@id": `${SITE_URL}/#website` },
-        mainEntity: {
-          "@type": "ImageObject",
+    return pageHead(
+      `${bin.title} – ${categoryLabel(bin.category)}${location ? ` in ${location}` : ""}`,
+      description,
+      {
+        path: `/bin/${encodeURIComponent(bin.id)}`,
+        image: {
+          url: publicBinPhotoUrl(bin.id),
+          alt: imageAlt,
+          ...(bin.image_width && bin.image_height
+            ? { width: bin.image_width, height: bin.image_height }
+            : {}),
+        },
+        jsonLd: {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "@id": `${publicBinUrl(bin.id)}#page`,
+          url: publicBinUrl(bin.id),
           name: bin.title,
-          contentUrl: publicBinPhotoUrl(bin.id),
-          caption: bin.caption || imageAlt,
-          ...(location ? { contentLocation: { "@type": "Place", name: location } } : {}),
+          description,
+          inLanguage: "en-GB",
+          isPartOf: { "@id": `${SITE_URL}/#website` },
+          primaryImageOfPage: { "@id": `${publicBinUrl(bin.id)}#photo` },
+          mainEntity: {
+            "@type": "ImageObject",
+            name: bin.title,
+            "@id": `${publicBinUrl(bin.id)}#photo`,
+            representativeOfPage: true,
+            ...(bin.image_width && bin.image_height
+              ? { width: bin.image_width, height: bin.image_height }
+              : {}),
+            contentUrl: publicBinPhotoUrl(bin.id),
+            caption: bin.caption || imageAlt,
+            ...(location ? { contentLocation: { "@type": "Place", name: location } } : {}),
+          },
         },
       },
-    });
+    );
   },
   pendingComponent: BinProfilePending,
   pendingMinMs: 0,
@@ -134,7 +152,9 @@ function BinDetail() {
               ? "Back to Admin"
               : linkedEntry?.origin === "/"
                 ? "Back to Discover"
-                : "Back to bins";
+                : linkedEntry?.origin.startsWith("/collections/")
+                  ? "Back to collection"
+                  : "Back to bins";
   const { user, ready, isAdmin } = useAuth();
   const isMobile = useIsMobile();
   const { moderation, from } = Route.useSearch();
@@ -167,10 +187,25 @@ function BinDetail() {
   if (!publicQuery.data && user && q.isError)
     return <ErrorState message={friendlyError(q.error)} onRetry={() => void q.refetch()} />;
   const publicBin = publicQuery.data;
+  const related = publicBin ? buildCollections([publicBin]) : [];
+  function relatedLabel(kind: "cities" | "countries" | "types", text: string) {
+    const c = related.find((group) => group.kind === kind);
+    return c ? (
+      <Link
+        to="/collections/$kind/$slug"
+        params={{ kind, slug: c.slug }}
+        className="underline underline-offset-2 py-1"
+      >
+        {text}
+      </Link>
+    ) : (
+      text
+    );
+  }
   const bin = publicBin
     ? {
         ...publicBin,
-        imageUrl: `/api/public/bin-photo/${encodeURIComponent(publicBin.id)}${discoverEntry ? "" : "?full=1"}`,
+        imageUrl: `/api/public/bin-photo/${encodeURIComponent(publicBin.id)}`,
       }
     : user
       ? q.data
@@ -221,12 +256,12 @@ function BinDetail() {
             <div className="relative" data-linked-photo-host={linkedEntry ? "" : undefined}>
               <img
                 src={bin.imageUrl}
-                alt={`${bin.title} – ${categoryLabel(bin.category)} in ${[bin.city, bin.country].filter(Boolean).join(", ")}`}
+                alt={`${bin.title} – ${categoryLabel(bin.category)}${[bin.city, bin.country].filter(Boolean).length ? ` in ${[bin.city, bin.country].filter(Boolean).join(", ")}` : ""}`}
                 className="w-full rounded-2xl"
                 data-bin-transition-photo={publicBin && discoverEntry ? id : undefined}
                 data-linked-profile-photo={linkedEntry ? id : undefined}
-                width={discoverEntry?.width ?? linkedEntry?.width}
-                height={discoverEntry?.height ?? linkedEntry?.height}
+                width={publicBin?.image_width ?? discoverEntry?.width ?? linkedEntry?.width}
+                height={publicBin?.image_height ?? discoverEntry?.height ?? linkedEntry?.height}
                 style={{
                   viewTransitionName:
                     publicBin && discoverEntry ? binPhotoTransitionName(id) : undefined,
@@ -257,9 +292,13 @@ function BinDetail() {
           )}
           <p className="flex gap-1 items-center text-sm text-muted-foreground mt-3">
             <MapPin size={15} />
-            {[bin.city, bin.country].filter(Boolean).join(", ")}
+            <span>
+              {relatedLabel("cities", bin.city)}
+              {bin.city && bin.country ? ", " : ""}
+              {relatedLabel("countries", bin.country)}
+            </span>
           </p>
-          <p className="text-sm mt-5">{categoryLabel(bin.category)}</p>
+          <p className="text-sm mt-5">{relatedLabel("types", categoryLabel(bin.category))}</p>
           <p className="mt-5 leading-relaxed break-words">{bin.caption}</p>
           {bin.username && (
             <p className="text-sm text-muted-foreground mt-5">Submitted by @{bin.username}</p>

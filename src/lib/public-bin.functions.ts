@@ -38,6 +38,8 @@ export const getPublicBin = createServerFn({ method: "GET" })
       city: bin.city,
       country: bin.country,
       category: bin.category,
+      image_width: bin.image_width,
+      image_height: bin.image_height,
       moderation_status: bin.moderation_status,
       username: makerResult.data?.username ?? null,
       loveCount,

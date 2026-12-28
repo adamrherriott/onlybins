@@ -9,7 +9,7 @@ import { BRAND } from "@/lib/brand";
 export const Route = createFileRoute("/about")({
   head: () =>
     pageHead(
-      "About OnlyBins – the free app for bin lovers",
+      "About – the free bin spotting and bin dating app",
       "What is OnlyBins? Meet the free bin spotting community: share bin photos, swipe Love or Pass, and discover the world’s most-loved bins.",
       {
         path: "/about",
@@ -130,7 +130,7 @@ function About() {
           {[
             [
               "World of bins",
-              "Spin the interactive globe, explore bin locations and try a Blind Date with a random bin.",
+              "Spin the interactive globe, browse bin photos by country, city or bin type and try a Blind Date with a random bin.",
             ],
             ["Speed Dating", "Pick your favourite of two bins, with up to 20 dates a day."],
             ["Loved Bins", "Revisit the bins you’ve loved in your private little black bin book."],
@@ -170,6 +170,18 @@ function About() {
         <h2 id="onlybins-questions" className="text-2xl">
           A few questions before you swipe
         </h2>
+        <div>
+          <h3 className="text-xl">What is bin spotting?</h3>
+          <p className="mt-2">
+            Bin spotting is the hobby of noticing and photographing interesting bins, from unusual
+            street bins to clever recycling stations. On OnlyBins you can share those finds,
+            discover other people’s photos and explore the{" "}
+            <Link to="/map" search={{}} className="underline">
+              World Bin Map
+            </Link>
+            .
+          </p>
+        </div>
         <div>
           <h3 className="text-xl">Is OnlyBins free?</h3>
           <p className="mt-2">

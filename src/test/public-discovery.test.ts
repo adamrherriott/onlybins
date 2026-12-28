@@ -80,6 +80,42 @@ describe("anonymous discovery projection", () => {
     }
   });
 
+  it("retains guest order on Back but refreshes approvals and titles", async () => {
+    const rows = Array.from({ length: 70 }, (_, i) => ({
+      id: String(i),
+      title: "Bin " + i,
+      owner_id: "owner",
+      city: "Bath",
+      country: "UK",
+      category: "recycling",
+    }));
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      limit: vi.fn(async () => ({ data: rows, error: null })),
+      in: vi.fn(async () => ({ data: [] })),
+    };
+    const client = { from: () => query } as unknown as Client;
+    const seed = "5ed0411a-11b9-41fd-ba35-16680ae273cc";
+    const load = () => readPublicDiscovery(client, seed);
+    const first = await load();
+    const ids = first.map((bin) => bin.id);
+    expect((await load()).map((bin) => bin.id)).toEqual(ids);
+    const withdrawn = ids[15]!;
+    const index = rows.findIndex((row) => row.id === withdrawn);
+    rows.splice(index, 1);
+    rows.find((row) => row.id === ids[0])!.title = "Updated";
+    const refreshed = await load();
+    expect(refreshed[0]?.title).toBe("Updated");
+    expect(refreshed.map((bin) => bin.id)).not.toContain(withdrawn);
+    const remaining = ids.filter((id) => id !== withdrawn);
+    expect(refreshed.slice(0, 49).map((bin) => bin.id)).toEqual(remaining);
+    expect(query.eq.mock.calls).toEqual(Array(3).fill(["moderation_status", "approved"]));
+    const another = await readPublicDiscovery(client, "40ae91eb-39bb-4337-965d-8580891b7ea7");
+    expect(another.map((bin) => bin.id)).not.toEqual(refreshed.map((bin) => bin.id));
+  });
+
   it("propagates database failures instead of presenting an empty gallery", async () => {
     const chain = {
       select: vi.fn().mockReturnThis(),
@@ -103,7 +139,8 @@ describe("anonymous sitemap reads", () => {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
-      range: vi
+      gt: vi.fn().mockReturnThis(),
+      limit: vi
         .fn()
         .mockResolvedValueOnce({ data: page, error: null })
         .mockResolvedValueOnce({
@@ -113,15 +150,13 @@ describe("anonymous sitemap reads", () => {
     };
     const result = await readSitemapBins({ from: () => chain } as unknown as Client);
     expect(result).toHaveLength(1001);
-    expect(chain.range.mock.calls).toEqual([
-      [0, 999],
-      [1000, 1999],
-    ]);
+    expect(chain.limit.mock.calls).toEqual([[1000], [1000]]);
+    expect(chain.gt).toHaveBeenCalledWith("id", "999");
     expect(chain.eq.mock.calls).toEqual([
       ["moderation_status", "approved"],
       ["moderation_status", "approved"],
     ]);
-    expect(chain.select).toHaveBeenCalledWith("id, updated_at");
+    expect(chain.select).toHaveBeenCalledWith("id, updated_at, city, country, category");
   });
 
   it("fails rather than returning a partial sitemap if a later page fails", async () => {
@@ -129,7 +164,8 @@ describe("anonymous sitemap reads", () => {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
-      range: vi.fn().mockResolvedValue({ data: null, error: new Error("database offline") }),
+      gt: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({ data: null, error: new Error("database offline") }),
     };
     await expect(readSitemapBins({ from: () => chain } as unknown as Client)).rejects.toThrow(
       "Could not load the sitemap",

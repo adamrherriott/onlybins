@@ -68,3 +68,22 @@ export const getMapBin = createServerFn({ method: "GET" })
       : publicBinsClient(process.env["SUPABASE_URL"], process.env["SUPABASE_PUBLISHABLE_KEY"]);
     return readMapBin(client, data.id);
   });
+
+export const getCollectionPage = createServerFn({ method: "GET" })
+  .validator(
+    z.object({
+      kind: z.enum(["countries", "cities", "types"]),
+      slug: z.string().min(1).max(512),
+      page: z.number().int().positive(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "no-store");
+    const { publicBinsClient } = await import("./public-bins.server");
+    const { readCollectionPage } = await import("./collection-page.server");
+    const client = publicBinsClient(
+      process.env["SUPABASE_URL"],
+      process.env["SUPABASE_PUBLISHABLE_KEY"],
+    );
+    return readCollectionPage(client, data);
+  });

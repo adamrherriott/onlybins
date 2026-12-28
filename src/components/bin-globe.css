@@ -768,3 +768,16 @@ body:has(.bin-atlas) {
     padding-inline: 11px;
   }
 }
+
+/* Compact, touch-friendly collection browser; scoped to avoid altering map pins. */
+.collection-browser { --map-edge: 20px; --map-ink: #290c26; --map-muted: #795775; gap: 8px; min-width: 0; }
+.collection-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; background: #f2e5f3; border-radius: 14px; padding: 3px; }
+.collection-tab { min-height: 44px; border-radius: 11px; font-size: 13px; font-weight: 650; color: #563250; }
+.collection-tab[aria-pressed="true"] { background: white; color: #290c26; box-shadow: 0 1px 4px #4a06251a; }
+.collection-controls { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
+.collection-sort { min-height: 44px; max-width: 100%; border: 1px solid var(--border); border-radius: 12px; background: white; color: #290c26; padding: 0 6px; font-size: 13px; }
+.collection-browser .place-row { min-height: 48px; padding-block: 8px; }
+.collection-browser .place-total { white-space: nowrap; }
+.collection-more { min-height: 44px; font-weight: 650; font-size: 14px; border: 1px solid var(--border); border-radius: 12px; }
+.collection-browser :is(button,a,select):focus-visible { outline: 2px solid #49203e; outline-offset: -2px; }
+@media(max-width: 359px) { .collection-controls { grid-template-columns: minmax(0,1fr); } }

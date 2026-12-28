@@ -1,4 +1,5 @@
-// Explicit admin self-tests on the isolated project. This endpoint has no broadcast or scheduler mode.
+// Explicit admin self-tests and capability receipts on the isolated project.
+// This endpoint has no broadcast or scheduler mode.
 import { createClient } from "@supabase/supabase-js";
 import { deliverPush } from "../../../src/lib/push-delivery.ts";
 const reply = (status: number, body: Record<string, unknown>) =>
@@ -7,12 +8,35 @@ Deno.serve(async (request) => {
   try {
     const url = Deno.env.get("SUPABASE_URL"),
       header = request.headers.get("Authorization");
-    if (
-      url !== "https://kblmoatoltkyqwkbhryp.supabase.co" ||
-      request.method !== "POST" ||
-      !header?.startsWith("Bearer ")
-    )
+    if (url !== "https://kblmoatoltkyqwkbhryp.supabase.co" || request.method !== "POST")
       return reply(403, { ok: false });
+    // A service worker has no signed-in session. Only a random per-device
+    // capability can acknowledge an already-claimed admin alert; no data is returned.
+    const raw = await request.text();
+    if (raw.length > 1024) return reply(400, { ok: false });
+    const input = JSON.parse(raw);
+    const service =
+      JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default ??
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (input?.operation === "receipt") {
+      if (
+        raw.length > 256 ||
+        Object.keys(input).sort().join(",") !== "displayed,operation,token" ||
+        typeof input.token !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.token) ||
+        typeof input.displayed !== "boolean"
+      )
+        return reply(400, { ok: false });
+      const admin = createClient(url, service, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { error } = await admin.rpc("onlybins_admin_push_receipt", {
+        token: input.token,
+        displayed: input.displayed,
+      });
+      return reply(error ? 503 : 200, { ok: !error });
+    }
+    if (!header?.startsWith("Bearer ")) return reply(403, { ok: false });
     const anon =
       JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}").default ??
       Deno.env.get("SUPABASE_ANON_KEY");
@@ -26,7 +50,7 @@ Deno.serve(async (request) => {
     if (!user?.email_confirmed_at) return reply(403, { ok: false });
     const role = await db.rpc("has_role", { _user_id: user.id, _role: "admin" });
     if (role.error || role.data !== true) return reply(403, { ok: false });
-    const { title, body, path } = await request.json();
+    const { title, body, path } = input;
     if (
       typeof title !== "string" ||
       !title.trim() ||
@@ -40,9 +64,6 @@ Deno.serve(async (request) => {
       )
     )
       return reply(400, { ok: false });
-    const service =
-      JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default ??
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const admin = createClient(url, service, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -67,21 +88,46 @@ Deno.serve(async (request) => {
         ok: false,
         message: "Please wait a minute before sending another test.",
       });
-    const payload = JSON.stringify({ title, body, path });
+    // The queue RPC above snapshots only this administrator's own subscriptions.
+    // Mark this self-test as an admin alert so it exercises the receipt path and history.
+    const marked = await admin
+      .from("push_campaigns")
+      .update({ admins_only: true })
+      .eq("id", campaign)
+      .eq("created_by", user.id)
+      .select("id")
+      .single();
+    if (marked.error) return reply(503, { ok: false });
     const batch = crypto.randomUUID();
     const claim = await admin
       .from("push_campaign_devices")
-      .update({ state: "sending", batch_id: batch, claimed_at: new Date().toISOString() })
+      .update({
+        state: "sending",
+        batch_id: batch,
+        claimed_at: new Date().toISOString(),
+        attempts: 1,
+      })
       .eq("campaign_id", campaign)
       .eq("state", "pending")
-      .select("subscription_id");
+      .select("subscription_id,receipt_token");
     if (claim.error) return reply(503, { ok: false });
     for (let i = 0; i < claim.data.length; i += 15) {
       const results = await Promise.all(
-        claim.data.slice(i, i + 15).map(async (d) => ({
-          subscription_id: d.subscription_id,
-          state: await deliverPush(admin, d.subscription_id, payload, vapid, false, campaign),
-        })),
+        claim.data.slice(i, i + 15).map(async (d) => {
+          const payload = JSON.stringify({
+            title,
+            body,
+            path,
+            notificationId: campaign,
+            receipt: d.receipt_token,
+          });
+          const state = await deliverPush(admin, d.subscription_id, payload, vapid, true, campaign);
+          // Preview deliberately has no scheduler. Never queue an automatic retry here.
+          return {
+            subscription_id: d.subscription_id,
+            state: state === "retry" ? "failed" : state,
+          };
+        }),
       );
       const finished = await admin.rpc("onlybins_finish_push_batch", { batch, results });
       if (finished.error) return reply(503, { ok: false });

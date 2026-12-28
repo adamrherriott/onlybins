@@ -3,6 +3,8 @@ import { z } from "zod";
 import { attachVotingAuth } from "@/integrations/supabase/voting-auth";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { pinTable, publicPin, writePin } from "./map-pins";
+import { missingDimensions } from "./image-schema";
+import { webpDimensions } from "./webp-dimensions";
 import { validateBin, validatePhoto } from "./bins";
 
 export const uploadBin = createServerFn({ method: "POST" })
@@ -56,22 +58,34 @@ export const uploadBin = createServerFn({ method: "POST" })
     try {
       await mirrorBinPhoto(path, bytes);
     } catch {
-      await Promise.allSettled([storage.remove([path]), removeBinPhotoMirror(path)]);
+      // A failed conditional write does not establish ownership of an R2 object.
+      await Promise.allSettled([storage.remove([path])]);
       throw new Error("Could not store your photo. Please try again.");
     }
 
-    const inserted = await pinTable(supabase).insert({
+    const dimensions = webpDimensions(bytes);
+    const row = {
       ...fields,
       ...coordinates,
       owner_id: userId,
       caption: fields.caption || null,
       category: fields.category as never,
       image_path: path,
-    });
+    };
+    let inserted = dimensions
+      ? await pinTable(supabase).insert({
+          ...row,
+          image_width: dimensions.width,
+          image_height: dimensions.height,
+        })
+      : await pinTable(supabase).insert(row);
+    if (dimensions && missingDimensions(inserted.error)) {
+      inserted = await pinTable(supabase).insert(row);
+    }
     if (inserted.error) {
       // A connection failure may occur after the database commits. Keep the
       // objects when there is no definite client/database rejection.
-      if (inserted.status >= 400 && inserted.status < 500) {
+      if (inserted.status >= 400 && inserted.status < 500 && inserted.status !== 408) {
         await Promise.allSettled([storage.remove([path]), removeBinPhotoMirror(path)]);
       }
       throw new Error(inserted.error.message);

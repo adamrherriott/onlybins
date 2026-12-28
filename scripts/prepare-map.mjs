@@ -13,7 +13,8 @@ const areas = new Map(
 const output = new URL("../public/map-places/", import.meta.url);
 mkdirSync(output, { recursive: true });
 const countries = new Map();
-const labels = new Intl.DisplayNames(["en-GB"], { type: "region" });
+// Share the ISO alpha-2 names (plus XK) with the public collection routes.
+const labels = require("../src/lib/country-names.json");
 
 // A regional qualifier lets the same public town and country reproduce the pin
 // on every device. Leave genuinely ambiguous names out of the picker.
@@ -27,7 +28,7 @@ function placeKey(name) {
     .trim();
 }
 for (const { name, country, lng, lat, admin1, admin2 } of cities) {
-  if (!/^[A-Z]{2}$/.test(country)) continue;
+  if (!Object.hasOwn(labels, country)) continue;
   if (!countries.has(country)) countries.set(country, new Map());
   const names = countries.get(country);
   const key = placeKey(name);
@@ -66,7 +67,7 @@ const names = {};
 // requesting a URL containing the photo coordinates or loading every town.
 const cells = {};
 for (const [code, groups] of countries) {
-  names[code] = labels.of(code);
+  names[code] = labels[code];
   const rows = [...groups.values()].flatMap(qualifiedNames);
   const keys = new Set(),
     conflicts = new Set();

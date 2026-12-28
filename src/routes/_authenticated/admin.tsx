@@ -16,6 +16,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type SearchSchemaInput } from "@tanstack/react-router";
 import { AdminApprovals, type ApprovalStatus } from "@/components/admin-approvals";
+import { AdminPushHistory } from "@/components/admin-push-history";
 import { PushSend } from "@/components/push-send";
 import { moderationTab } from "@/hooks/use-moderation";
 import { AdminBinCatalogue } from "@/components/admin-bin-catalogue";
@@ -162,7 +163,10 @@ function Admin() {
         />
       )}
       {view === "push" && (
-        <PushSend key={preset ? preset.kind + preset.week : "new"} preset={preset} />
+        <>
+          <PushSend key={preset ? preset.kind + preset.week : "new"} preset={preset} />
+          <AdminPushHistory userId={user.id} />
+        </>
       )}
       {view === "winners" && <AdminWinnersArchive userId={user.id} prepare={preparePush} />}
     </div>

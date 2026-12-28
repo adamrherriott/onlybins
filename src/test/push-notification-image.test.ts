@@ -45,3 +45,52 @@ describe("push notification photos", () => {
     expect(receive(`https://example.com/bin/${binId}`)).not.toHaveProperty("image");
   });
 });
+
+it("acknowledges receipt and display and assigns a stable admin notification tag", async () => {
+  const handlers = new Map<string, (event: unknown) => void>();
+  const showNotification = vi.fn().mockResolvedValue(undefined);
+  const send = vi.fn().mockResolvedValue(undefined);
+  const waitUntil = vi.fn();
+  runInNewContext(worker, {
+    URL,
+    AbortSignal,
+    fetch: send,
+    self: {
+      location: { origin },
+      registration: { showNotification },
+      addEventListener: (name: string, handler: (event: unknown) => void) =>
+        handlers.set(name, handler),
+    },
+  });
+  handlers.get("push")?.({
+    data: {
+      json: () => ({
+        title: "New bin",
+        path: "/moderation",
+        notificationId: binId,
+        receipt: binId,
+      }),
+    },
+    waitUntil,
+  });
+  await waitUntil.mock.calls[0]![0];
+  expect(showNotification).toHaveBeenCalledWith("New bin", expect.objectContaining({ tag: binId }));
+  expect(send.mock.calls.map((call) => JSON.parse(call[1].body).displayed)).toEqual([false, true]);
+});
+
+it("activates updated push-only workers without waiting for all app windows to close", async () => {
+  const handlers = new Map<string, (event: unknown) => void>();
+  const skipWaiting = vi.fn().mockResolvedValue(undefined);
+  const waitUntil = vi.fn();
+  runInNewContext(worker, {
+    self: {
+      skipWaiting,
+      addEventListener: (name: string, handler: (event: unknown) => void) =>
+        handlers.set(name, handler),
+    },
+  });
+  handlers.get("install")?.({ waitUntil });
+  expect(skipWaiting).toHaveBeenCalledOnce();
+  expect(waitUntil).toHaveBeenCalledOnce();
+  await waitUntil.mock.calls[0]![0];
+});

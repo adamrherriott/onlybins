@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { locationChange, sameLocation, type LocationChange } from "@/lib/bin-location";
 import { saveBinLocation, saveAdminBinLocation } from "@/lib/bin-location.server";
+import { precisePinsEnabled } from "@/lib/map-pins";
 import { legalRelease } from "@/lib/legal-release";
 import { countryView, indexTowns, nearestTown } from "@/lib/location-picker";
 import { groupPlaces, resolveCountries, type Town } from "@/lib/map-places";
@@ -101,7 +102,15 @@ describe("uploader location corrections", () => {
       const { save, query, client } = database({ ...current, moderation_status });
       await expect(save()).resolves.toEqual(pending);
       expect(client.from.mock.calls).toEqual([["bins"], ["bins"]]);
-      expect(query.update.mock.calls).toEqual([[{ city: input.city, country: input.country }]]);
+      expect(query.update.mock.calls).toEqual([
+        [
+          {
+            city: input.city,
+            country: input.country,
+            ...(precisePinsEnabled ? { pin_latitude: null, pin_longitude: null } : {}),
+          },
+        ],
+      ]);
       const ownerChecks = [
         ["id", input.id],
         ["owner_id", owner],
@@ -151,6 +160,8 @@ describe("uploader location corrections", () => {
 });
 
 describe("administrative location corrections", () => {
+  beforeEach(() => vi.stubEnv("VITE_ONLYBINS_ISOLATED_TEST", "false"));
+  afterEach(() => vi.unstubAllEnvs());
   it("uses the authenticated test function only in an isolated preview with no local admin key", async () => {
     vi.stubEnv("VITE_ONLYBINS_ISOLATED_TEST", "true");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", undefined);
@@ -209,7 +220,15 @@ describe("administrative location corrections", () => {
       admin.from.mockReturnValue(query);
       await expect(asAdmin()).resolves.toEqual(pending);
       expect(client.from).not.toHaveBeenCalled();
-      expect(query.update.mock.calls).toEqual([[{ city: input.city, country: input.country }]]);
+      expect(query.update.mock.calls).toEqual([
+        [
+          {
+            city: input.city,
+            country: input.country,
+            ...(precisePinsEnabled ? { pin_latitude: null, pin_longitude: null } : {}),
+          },
+        ],
+      ]);
       const row = [
         ["id", input.id],
         ["updated_at", input.updatedAt],
