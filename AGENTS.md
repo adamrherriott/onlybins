@@ -17,7 +17,7 @@ OnlyBins is a personal project, independent of the owner's employer.
 
 The application is free to use, contains no advertising and is intended to remain inexpensive to operate.
 
-Read README.md for an overview of the application.
+Read README.md for an overview of the application. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for the release gates and evidence required for every change; use [PREVIEW-SETUP.md](PREVIEW-SETUP.md) for environment-specific procedures.
 
 ## 2. General working principles
 
@@ -26,7 +26,7 @@ Read README.md for an overview of the application.
 - Prefer simple, maintainable solutions over unnecessary complexity.
 - Reuse existing components, utilities and design patterns.
 - Avoid unrelated changes and unnecessary refactoring.
-- Preserve existing functionality unless explicitly instructed otherwise.
+- Preserve existing functionality unless explicitly instructed otherwise. Prioritise working, usable, secure functionality over SEO; improve search visibility without sacrificing the experience or exposing private data.
 - Do not introduce paid services or subscriptions without approval.
 - Explain important technical decisions in accessible language.
 - Report blockers, limitations and assumptions honestly.
@@ -51,7 +51,7 @@ For application changes:
 9. Obtain approval before merging or deploying to production.
 10. Verify the production deployment after release.
 
-Do not merge application changes into main without the owner's explicit approval.
+Do not merge application changes into main without the owner's explicit approval for the reviewed revision. Merging main automatically publishes the application; approval to write code, create a branch, or review a preview is not approval to merge, change production configuration, apply migrations, publish Edge Functions, activate IndexNow or send notifications. Keep pull requests in draft until release evidence is ready.
 
 Do not force-push, rewrite shared Git history or overwrite unrelated changes.
 
@@ -147,7 +147,7 @@ OnlyBins must work across:
 - Chromebooks.
 - Installed Progressive Web Apps.
 
-Test mobile layouts as well as desktop layouts.
+Design mobile first, then adapt to desktop. Test narrow widths (including 320px), enlarged text, touch, keyboard and reduced motion; keep essential actions visible without avoidable scrolling, especially Discover and Speed Dating. Check navigation return restores order, position and focus where relevant. Installed Android/iOS PWA behaviour must be tested on a real supported device for changes affecting it.
 
 Consider touch interaction, scrolling, safe areas, image proportions, keyboard navigation and accessible labels.
 
@@ -176,7 +176,7 @@ Database changes should be recorded as version-controlled migrations where appro
 
 Test migrations in the isolated environment before applying them to production.
 
-Prefer backward-compatible migrations and document rollback options.
+Prefer backward-compatible migrations and document rollback options. Reconcile affected record counts and preserve votes, scores, achievements, preferences, moderation state, ownership and historical results. Never restore a preview snapshot into production. Treat R2 writes and database transactions as separate recovery concerns.
 
 Do not run destructive database operations without explicit approval.
 
@@ -186,7 +186,7 @@ Do not manually edit generated files unless the established generation workflow 
 
 Cloudflare R2 is used for bin image storage.
 
-Preserve existing image compression, resizing and delivery mechanisms.
+Preserve existing image compression, resizing and delivery mechanisms. Confirm the actual preview/production Supabase projects, corresponding private R2 bindings and anonymous image delivery before changing image SEO. Preserve measured dimensions/orientation, bounded thumbnails, lazy loading, cache revalidation/ETags, fallback and cleanup across stores; do not expose withdrawn photos through cached or conditional responses. Follow `database/seo/RELEASE.md` for approved-photo maintenance; never use a blanket update to backfill dimensions.
 
 Only approved bins should appear in public:
 
@@ -282,7 +282,7 @@ Ensure notification links remain within authorised OnlyBins destinations.
 
 When adding a notification destination, inspect frontend options, server-side validation, preview Edge Functions and service worker behaviour.
 
-Do not assume preview and production delivery architectures are identical.
+Do not assume preview and production delivery architectures are identical. Preserve admin registration/moderation alert dispatch, scheduler authentication, deduplication, leases/retries, rate limits, expiry and per-device receipt/display history. Retry explicit transient failures only as designed; do not blindly retry ambiguous transport outcomes. Provider acceptance, browser receipt and successful display are distinct; none proves a human saw it. Isolated self-tests do not verify the production scheduler.
 
 ## 13. Progressive Web App
 
@@ -333,6 +333,14 @@ Use the current production domain, onlybins.app, in public-facing URLs.
 
 Do not reintroduce obsolete Lovable URLs.
 
+The five-phase SEO release is the regression baseline, not optional new work. Review `docs/search-and-ai-discovery.md`, `database/seo/RELEASE.md` and relevant existing tests before changing public routes, data, images, navigation or delivery. Preserve:
+
+- Anonymous SSR public discovery, unique page titles/descriptions, canonical production URLs, escaped factual JSON-LD, Open Graph and Twitter cards, approved-only sitemap (including images and true modification dates), robots/llms.txt and noindex on private, missing, error and preview responses; actual 404/503 statuses where required. Never rely on noindex as access control.
+- Eligible country, city and category collections, thin-collection noindex, bounded and stable pagination, SSR internal links from Discover, map and profiles, search/filter/sort, return navigation and accessibility. Review every new route for indexability, canonical, sitemap inclusion, sharing and internal links.
+- R2 full and thumbnail delivery, approval-aware conditional caching, correct image attributes, lazy loading, recovery from failed photos, bounded requests, public/private cache separation and mobile performance.
+- IndexNow durable outbox, revisions, leases, retries, batching and acknowledgement, independent push dispatch and scheduler safeguards. Preserve the current operator-controlled enable state; no automatic activation, key publication or bulk seeding. Preview must never submit to IndexNow. Do not infer indexing or rankings from submission receipts.
+- Existing preview, offline, SQL rehearsal and monitoring checks. Keep `database/seo/RELEASE.md` and its rollback/monitoring procedures authoritative; do not remove coverage merely because a release has shipped.
+
 ## 15. Secrets and infrastructure
 
 Never commit private credentials.
@@ -365,7 +373,7 @@ Run relevant checks using the existing package scripts:
 - bun run test
 - bun run build
 
-Use targeted tests where appropriate.
+Use targeted tests where appropriate, then the full applicable release gate in CONTRIBUTING.md. Add regression tests for bugs, changed contracts and new behaviour. Do not skip, weaken, suppress or delete existing checks simply to obtain a green result. Keep automated tests credential-free and local/mocked by default; live integration checks must use a verified isolated preview at the reviewed revision.
 
 A successful build does not prove that an integration works.
 
@@ -421,6 +429,6 @@ When reporting completed work, include:
 
 Distinguish between implementation, deployment and successful verification.
 
-If production approval is outstanding, stop at the preview stage.
+If production approval is outstanding, stop at the preview stage (or earlier if no deployment was authorised). Record the known-good Worker version, corresponding Git revision, database/media compatibility, backup and recovery plan before production changes. Consult the relevant runbooks rather than assuming a Git revert restores database, R2, secrets, Edge Functions or scheduled jobs.
 
 OnlyBins should remain fun, secure, affordable and easy to maintain.
