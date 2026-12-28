@@ -18,7 +18,7 @@ it("clears a failed collection search and returns focus to its input", () => {
   const input = screen.getByRole("textbox", { name: "Search collections" });
   fireEvent.change(input, { target: { value: "unmatched" } });
   expect(screen.getByText("No matches yet. Try another search.")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Clear search", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
   expect(input).toHaveValue("");
   expect(input).toHaveFocus();
   expect(screen.getByRole("link", { name: /United Kingdom/ })).toBeInTheDocument();
@@ -27,5 +27,5 @@ it("clears a failed collection search and returns focus to its input", () => {
 it("does not suggest resetting a search when the dataset is empty", () => {
   render(<CollectionBrowser bins={[]} />);
   expect(screen.getByText("No collections to show yet.")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Clear search", exact: true })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
 });
