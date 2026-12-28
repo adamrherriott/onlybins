@@ -123,7 +123,10 @@ Deno.serve(async (request) => {
           });
           const state = await deliverPush(admin, d.subscription_id, payload, vapid, true, campaign);
           // Preview deliberately has no scheduler. Never queue an automatic retry here.
-          return { subscription_id: d.subscription_id, state: state === "retry" ? "failed" : state };
+          return {
+            subscription_id: d.subscription_id,
+            state: state === "retry" ? "failed" : state,
+          };
         }),
       );
       const finished = await admin.rpc("onlybins_finish_push_batch", { batch, results });

@@ -44,7 +44,9 @@ function setup(url = previewUrl) {
       ? { rpc, from }
       : {
           auth: {
-            getUser: async () => ({ data: { user: { id: "test-admin", email_confirmed_at: true } } }),
+            getUser: async () => ({
+              data: { user: { id: "test-admin", email_confirmed_at: true } },
+            }),
           },
           rpc: async () => ({ data: true, error: null }),
         },
@@ -93,9 +95,9 @@ describe("isolated preview admin push receipts", () => {
     const p = setup();
     expect((await p.post({ operation: "receipt", token, displayed: true })).status).toBe(200);
     expect(p.rpc).toHaveBeenCalledWith("onlybins_admin_push_receipt", { token, displayed: true });
-    expect((await p.post({ operation: "receipt", token, displayed: true, title: "x" })).status).toBe(
-      400,
-    );
+    expect(
+      (await p.post({ operation: "receipt", token, displayed: true, title: "x" })).status,
+    ).toBe(400);
     expect((await p.post({ title: "x", body: "x", path: "/" })).status).toBe(403);
     expect(p.from).not.toHaveBeenCalled();
     expect(p.deliver).not.toHaveBeenCalled();
@@ -103,7 +105,9 @@ describe("isolated preview admin push receipts", () => {
 
   it("uses only the authenticated administrator's self audience and embeds its receipt", async () => {
     const p = setup();
-    expect((await p.post({ title: "Test", body: "Self-test", path: "/map" }, true)).status).toBe(200);
+    expect((await p.post({ title: "Test", body: "Self-test", path: "/map" }, true)).status).toBe(
+      200,
+    );
     expect(p.rpc).toHaveBeenCalledWith(
       "onlybins_queue_push",
       expect.objectContaining({ sender: "test-admin", audience: "self" }),
