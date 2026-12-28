@@ -77,3 +77,20 @@ it("acknowledges receipt and display and assigns a stable admin notification tag
   expect(showNotification).toHaveBeenCalledWith("New bin", expect.objectContaining({ tag: binId }));
   expect(send.mock.calls.map((call) => JSON.parse(call[1].body).displayed)).toEqual([false, true]);
 });
+
+it("activates updated push-only workers without waiting for all app windows to close", async () => {
+  const handlers = new Map<string, (event: unknown) => void>();
+  const skipWaiting = vi.fn().mockResolvedValue(undefined);
+  const waitUntil = vi.fn();
+  runInNewContext(worker, {
+    self: {
+      skipWaiting,
+      addEventListener: (name: string, handler: (event: unknown) => void) =>
+        handlers.set(name, handler),
+    },
+  });
+  handlers.get("install")?.({ waitUntil });
+  expect(skipWaiting).toHaveBeenCalledOnce();
+  expect(waitUntil).toHaveBeenCalledOnce();
+  await waitUntil.mock.calls[0]![0];
+});

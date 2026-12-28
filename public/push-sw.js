@@ -1,4 +1,10 @@
 /* global self */
+// This worker handles push only: no fetch handler or application cache. Activate
+// updated notification code without forcing users to close every open app window.
+self.addEventListener("install", (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+
 function notificationUrl(path) {
   const fallback = new URL("/", self.location.origin);
 

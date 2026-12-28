@@ -60,7 +60,7 @@ function useDevicePush(userId: string) {
       if (existing?.active && new URL(existing.active.scriptURL).pathname !== workerPath) {
         throw new Error("A different service worker is active.");
       }
-      await navigator.serviceWorker.register(workerPath);
+      await navigator.serviceWorker.register(workerPath, { updateViaCache: "none" });
       const active = await navigator.serviceWorker.ready;
       if (!cancelled) {
         setRegistration({ active, publicKey });
