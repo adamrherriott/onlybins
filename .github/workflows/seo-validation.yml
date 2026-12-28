@@ -47,17 +47,18 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun run typecheck
+      - run: bun run lint
       - run: bun run test
       - name: Preview HTTP smoke checks
         run: |
           python - <<'PY'
           import urllib.request, urllib.error, time, xml.etree.ElementTree as ET
           base = 'https://dev-seo-improvements-onlybins.adamrherriott.workers.dev'
-          def get(path, extra_headers=None):
+          def get(path, extra_headers=None, data=None):
               started = time.monotonic()
               print('HTTP request start', path, flush=True)
               try:
-                  with urllib.request.urlopen(urllib.request.Request(base + path, headers={'User-Agent':'OnlyBins-SEO-Validation/1.0','Accept':'*/*', **(extra_headers or {})}), timeout=30) as r:
+                  with urllib.request.urlopen(urllib.request.Request(base + path, data=data, headers={'User-Agent':'OnlyBins-SEO-Validation/1.0','Accept':'*/*', **(extra_headers or {})}), timeout=30) as r:
                       body = r.read()
                       print('HTTP request complete', path, r.status, round(time.monotonic()-started,3), 'seconds', flush=True)
                       return r.status, r.headers, body
@@ -76,6 +77,18 @@ jobs:
               time.sleep(10)
           assert status == 200 and body.strip() == expected, 'Expected preview revision not deployed'
           print('Expected preview revision confirmed', expected.decode(), flush=True)
+          # A random, unknown capability cannot acknowledge a real device and triggers no push.
+          import json, uuid
+          path = '/api/public/push-receipt'
+          payload = json.dumps({'token':str(uuid.uuid4()), 'displayed':True}).encode()
+          status, _, _ = get(path, {'Content-Type':'text/plain'}, payload)
+          assert status == 415, ('Receipt content type',status)
+          status, _, _ = get(path, {'Content-Type':'application/json'}, b'{"token":"invalid","displayed":true}')
+          assert status == 400, ('Receipt validation',status)
+          status, headers, body = get(path, {'Content-Type':'application/json'}, payload)
+          assert status == 204 and not body, ('Isolated receipt relay',status)
+          assert 'no-store' in headers.get('Cache-Control','')
+          print('Isolated receipt relay accepted an unknown capability without disclosing data')
           status, headers, body = get('/sitemap.xml')
           assert status == 200, status
           assert b'http://www.google.com/schemas/sitemap-image/1.1' in body
