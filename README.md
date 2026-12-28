@@ -129,7 +129,8 @@ supabase/
 
 public/                   Static assets and service workers
 scripts/                  Build and supporting scripts
-AGENTS.md                 Development guidance
+AGENTS.md                 Development policy
+CONTRIBUTING.md           Release gates and contribution checklist
 roadmap.md                Development notes
 ```
 
@@ -172,6 +173,8 @@ bun run format
 Equivalent npm scripts are available in package.json. To automatically fix source formatting, run `bun run lint --fix`. The Code quality GitHub Actions workflow checks lint and formatting on pull requests and pushes to main without deploying the app.
 
 ## Development workflow
+
+Follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for permanent development guardrails, CI and release evidence. See [PREVIEW-SETUP.md](PREVIEW-SETUP.md) for isolated preview procedures.
 
 Changes should normally follow this process:
 
