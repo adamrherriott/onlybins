@@ -39,3 +39,26 @@ describe("shared switch", () => {
     expect(change).toHaveBeenCalledTimes(1);
   });
 });
+
+it("stretches only after the actual state changes and honours reduced motion", () => {
+  const animate = vi.fn(() => ({ cancel: vi.fn() }));
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "animate");
+  Object.defineProperty(HTMLElement.prototype, "animate", { configurable: true, value: animate });
+  const motion = vi.spyOn(window, "matchMedia");
+  try {
+    const { rerender } = render(<Switch aria-label="Animated preference" checked={false} />);
+    expect(animate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(animate).not.toHaveBeenCalled();
+    rerender(<Switch aria-label="Animated preference" checked />);
+    expect(animate).toHaveBeenCalledTimes(1);
+    motion.mockReturnValue({ matches: true } as MediaQueryList);
+    rerender(<Switch aria-label="Animated preference" checked={false} />);
+    expect(animate).toHaveBeenCalledTimes(1);
+  } finally {
+    cleanup();
+    motion.mockRestore();
+    if (original) Object.defineProperty(HTMLElement.prototype, "animate", original);
+    else Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  }
+});

@@ -167,6 +167,11 @@ function Explorer({
   const selected = useMemo(() => places.filter((p) => keys.includes(p.key)), [keys, places]);
   const globe = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  function clearSearch() {
+    setQuery("");
+    searchInput.current?.focus();
+  }
   const search = normalisePlace(query ?? "");
   const { visible, rows, single, unpinned } = useMemo(
     () => searchMap(places, search, unmapped),
@@ -438,6 +443,7 @@ function Explorer({
                   <div className="place-search">
                     <Search size={17} />
                     <input
+                      ref={searchInput}
                       autoFocus={query !== null}
                       aria-label="Search bins, towns or countries"
                       placeholder="Search places or bins"
@@ -449,7 +455,7 @@ function Explorer({
                       }}
                     />
                     {query && (
-                      <button aria-label="Clear search" onClick={() => setQuery("")}>
+                      <button aria-label="Clear search" onClick={clearSearch}>
                         <X size={17} />
                       </button>
                     )}
@@ -479,9 +485,18 @@ function Explorer({
                 ))}
                 {!options.length &&
                   (search ? (
-                    <p className="map-empty">
-                      Nothing worth taking out here. No matches — try another town or country.
-                    </p>
+                    <div className="map-empty space-y-2">
+                      <p>
+                        Nothing worth taking out here. No matches — try another town or country.
+                      </p>
+                      <button
+                        type="button"
+                        className="collection-more w-full"
+                        onClick={clearSearch}
+                      >
+                        Clear search
+                      </button>
+                    </div>
                   ) : (
                     <div className="map-empty">
                       No pins yet. {!live && <Link to="/upload">Put a bin on the map.</Link>}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -60,6 +60,7 @@ export function AdminAttention({ userId }: { userId: string }) {
 export function AdminUserDirectory({ userId }: { userId: string }) {
   const query = useQuery(adminDetailsQuery("users", userId));
   const [search, setSearch] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   const [page, setPage] = useState(0);
   const matches = (query.data ?? []).filter(
     (user) =>
@@ -75,6 +76,7 @@ export function AdminUserDirectory({ userId }: { userId: string }) {
         Search by username
         <input
           type="search"
+          ref={searchInput}
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
@@ -101,7 +103,13 @@ export function AdminUserDirectory({ userId }: { userId: string }) {
                   <tr className="border-b">
                     {["User", "Joined", "Email", "Profile picture", "Uploads", "Votes"].map(
                       (column) => (
-                        <th scope="col" className="p-2" key={column}>
+                        <th
+                          scope="col"
+                          className={
+                            column === "Uploads" || column === "Votes" ? "p-2 text-right" : "p-2"
+                          }
+                          key={column}
+                        >
                           {column}
                         </th>
                       ),
@@ -119,18 +127,32 @@ export function AdminUserDirectory({ userId }: { userId: string }) {
                         <td className="p-2">{adminDate.format(new Date(user.joined))}</td>
                         <td className="p-2">{user.verified ? "Verified" : "Unverified"}</td>
                         <td className="p-2">{user.avatar ? "Yes" : "No"}</td>
-                        <td className="p-2 tabular-nums">{user.uploads}</td>
-                        <td className="p-2 tabular-nums">{user.votes}</td>
+                        <td className="p-2 text-right tabular-nums">{user.uploads}</td>
+                        <td className="p-2 text-right tabular-nums">{user.votes}</td>
                       </tr>
                     ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p>No users match that search.</p>
+            <div className="space-y-2">
+              <p>{search.trim() ? "No users match that search." : "No users to show yet."}</p>
+              {search.trim() && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSearch("");
+                    setPage(0);
+                    searchInput.current?.focus();
+                  }}
+                >
+                  Clear search
+                </Button>
+              )}
+            </div>
           )}
           {matches.length > pageSize && (
-            <nav className="flex items-center gap-3" aria-label="User directory pages">
+            <nav className="flex flex-wrap items-center gap-3" aria-label="User directory pages">
               <Button
                 variant="outline"
                 disabled={currentPage === 0}

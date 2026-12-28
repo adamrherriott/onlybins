@@ -1,4 +1,4 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   collectionTypeName,
   matchesCollection,
@@ -20,6 +20,7 @@ export function CollectionBrowser({
   setState?: Dispatch<SetStateAction<CollectionBrowserState>>;
 }) {
   const mapKey = useRouterState({ select: (s) => s.location.state.__TSR_key });
+  const searchInput = useRef<HTMLInputElement>(null);
   const [local, setLocal] = useState(initialCollectionBrowserState);
   const { kind, query, sort, page } = state ?? local;
   const update = setState ?? setLocal;
@@ -28,6 +29,11 @@ export function CollectionBrowser({
   const setSort = (sort: string) => update((s) => ({ ...s, sort }));
   const setPage = (page: number | ((p: number) => number)) =>
     update((s) => ({ ...s, page: typeof page === "function" ? page(s.page) : page }));
+  function clearSearch() {
+    setQuery("");
+    setPage(1);
+    searchInput.current?.focus();
+  }
   const collections = useMemo(() => buildCollections(bins), [bins]);
   const rows = collections
     .filter((c) => c.kind === kind)
@@ -61,6 +67,7 @@ export function CollectionBrowser({
         <div className="place-search">
           <Search size={17} aria-hidden="true" />
           <input
+            ref={searchInput}
             className="min-w-0 flex-1"
             aria-label="Search collections"
             placeholder="Find a collection…"
@@ -71,14 +78,7 @@ export function CollectionBrowser({
             }}
           />
           {query && (
-            <button
-              type="button"
-              aria-label="Clear collection search"
-              onClick={() => {
-                setQuery("");
-                setPage(1);
-              }}
-            >
+            <button type="button" aria-label="Clear collection search" onClick={clearSearch}>
               <X size={17} />
             </button>
           )}
@@ -118,7 +118,18 @@ export function CollectionBrowser({
             <ChevronRight size={16} aria-hidden="true" />
           </Link>
         ))}
-        {!rows.length && <p className="map-empty">No matches yet. Try another search.</p>}
+        {!rows.length && (
+          <div className="map-empty space-y-2">
+            <p>
+              {query.trim() ? "No matches yet. Try another search." : "No collections to show yet."}
+            </p>
+            {query.trim() && (
+              <button type="button" className="collection-more w-full" onClick={clearSearch}>
+                Clear search
+              </button>
+            )}
+          </div>
+        )}
       </div>
       {rows.length > page * 6 && (
         <button type="button" className="collection-more" onClick={() => setPage((p) => p + 1)}>

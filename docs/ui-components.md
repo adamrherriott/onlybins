@@ -21,3 +21,13 @@ Use `Switch` from `src/components/ui/switch.tsx` for binary settings, whether sa
 | Speed Dating | Play without a timer (session setting) |
 
 These are all binary setting controls found in the application source. Signup legal and email consent and the location editor's “Save the name only, without a map pin” remain checkboxes because they are declarations or form selections. The push device Connect/Disconnect actions, explicit accept/decline/save buttons, map view selector, navigation tabs and admin action buttons retain their existing semantics.
+
+## Buttons, forms and empty states
+
+- Use the shared Button variants for primary, secondary, outline, ghost and destructive actions. Use explicit verb-led labels; do not rely on colour or icons alone. Keep destructive actions separate from routine saves, retaining hold-to-confirm where applicable.
+- Shared buttons have minimum 44 × 44 CSS pixel targets below the medium breakpoint. Keep existing desktop density; verify bespoke controls separately. Do not shrink primary mobile actions to fit a layout. Prefer wrapping or reflow, and ensure focus is visible.
+- Keep visible form labels where practical, use sentence case and align related text/icons. Right-align numerical table headings and values with tabular digits. Preserve the Fredoka/DM Sans hierarchy and existing colour tokens.
+- Distinguish empty datasets, filtered no-results, loading and errors. Offer a relevant next action when useful (e.g. clear a search, reset filters, upload, or Discover); never change authentication or moderation rules. Restore focus to the search field when clearing a search.
+- Use restrained motion to communicate actual state changes. The switch thumb stretches slightly for 200ms on a state change, not on initial render. The track, thumb resting size and hit area are unchanged; reduced-motion users see immediate state changes. Do not introduce speculative success animations for unconfirmed mutations.
+
+Review changes at 320px, 390px, desktop and enlarged text; check touch, focus, disabled states and reduced motion, including core Discover and Speed Dating actions. Test local fixtures first, then the isolated preview. See CONTRIBUTING.md for release evidence.

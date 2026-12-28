@@ -519,7 +519,10 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   border-color: color-mix(in oklab, var(--primary) 55%, var(--foreground));
 }
 .ob-switch-thumb {
-  display: block; flex: none; width: 20px; height: 20px; border-radius: 50%;
+  display: block; flex: none; width: 20px; height: 20px;
+}
+.ob-switch-thumb-visual {
+  display: block; width: 100%; height: 100%; border-radius: 50%;
   background: var(--photo-foreground); box-shadow: 0 1px 3px oklch(0 0 0 / 20%);
 }
 .ob-switch[data-state="checked"] .ob-switch-thumb { transform: translateX(22px); }
@@ -529,9 +532,12 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
   .ob-switch-track { transition: background-color 200ms ease-in-out, border-color 200ms ease-in-out; }
   .ob-switch-thumb { transition: transform 200ms ease-in-out; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .ob-switch-thumb-visual { transform: none !important; }
+}
 @media (forced-colors: active) {
   .ob-switch-track { border-color: ButtonText; }
-  .ob-switch-thumb { background: ButtonText; }
+  .ob-switch-thumb-visual { background: ButtonText; }
   .ob-switch:focus-visible { outline-color: Highlight; }
 }
 .notification-group { border-top: 1px solid var(--border); }
