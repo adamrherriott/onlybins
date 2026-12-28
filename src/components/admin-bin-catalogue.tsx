@@ -1,3 +1,4 @@
+import { PhotoImage } from "@/components/photo-image";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { AdminLocationButton } from "./admin-location-button";
 import { ImageIcon } from "lucide-react";
@@ -23,7 +24,8 @@ const sorts = {
   votes: "Most votes",
 };
 const pageSize = 24;
-const fieldClass = "block w-full rounded-md border bg-background px-2 py-2 text-sm";
+const fieldClass =
+  "block min-w-0 w-full min-h-[44px] rounded-md border bg-background px-2 py-2 text-sm";
 const gbDate = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeZone: "Europe/London",
@@ -135,6 +137,13 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
 
   function setField<K extends keyof Filters>(key: K, value: Filters[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  function clearFilters() {
+    setDraft(initial);
+    setFilters(initial);
+    setPage(0);
+    setValidation("");
   }
 
   function apply(event: FormEvent<HTMLFormElement>) {
@@ -264,16 +273,7 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
         )}
         <div className="flex flex-wrap gap-2">
           <Button type="submit">Apply filters</Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setDraft(initial);
-              setFilters(initial);
-              setPage(0);
-              setValidation("");
-            }}
-          >
+          <Button type="button" variant="outline" onClick={clearFilters}>
             Clear filters
           </Button>
         </div>
@@ -294,7 +294,19 @@ export function AdminBinCatalogue({ userId }: { userId: string }) {
               ? "Votes from " + dates.from + " through " + dates.through + " (UK time)"
               : "All recorded votes"}
           </p>
-          {query.data.total === 0 && <p>No bins match these filters.</p>}
+          {query.data.total === 0 && (
+            <div className="space-y-2 rounded-2xl border bg-card p-4">
+              <p>No bins match these filters.</p>
+              {(filters.search ||
+                filters.category ||
+                filters.status ||
+                filters.period !== "all") && (
+                <Button variant="outline" onClick={clearFilters}>
+                  Reset filters
+                </Button>
+              )}
+            </div>
+          )}
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {query.data.bins.map((bin) => (
               <li key={bin.id} className="min-w-0 rounded-2xl border bg-card p-3">
@@ -368,7 +380,7 @@ function BinThumbnail({ src }: { src: string | undefined }) {
     >
       <ImageIcon className="h-5 w-5" />
       {src && src !== failedSrc && (
-        <img
+        <PhotoImage
           className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"
           decoding="async"

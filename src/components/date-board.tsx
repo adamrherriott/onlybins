@@ -1,3 +1,4 @@
+import { PhotoImage } from "@/components/photo-image";
 import { AnimatedScore } from "@/components/animated-score";
 import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
@@ -57,7 +58,7 @@ export function DateBoard({ period }: { period: BinboardPeriod }) {
                 >
                   {b.appearances < 3 ? "·" : b.place}
                 </span>
-                <img
+                <PhotoImage
                   src={"/api/public/bin-photo/" + b.id + "?size=thumbnail"}
                   alt=""
                   loading="lazy"

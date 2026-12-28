@@ -501,7 +501,45 @@ button,a,input,textarea,select { -webkit-tap-highlight-color: transparent; }
 .achievement-progress::-moz-progress-bar { background: var(--primary); border-radius: 1rem; }
 .achievement-progress.passport-progress { display: block; width: 100%; height: .55rem; }
 
-.notification-settings button { max-width: 100%; min-height: 44px; height: auto; white-space: normal; }
+.notification-settings button:not([role="switch"]) { max-width: 100%; min-height: 44px; height: auto; white-space: normal; }
+/* Binary preferences use one fixed visual track within a larger real touch target.
+   Keep this separate from ordinary button sizing (including notification panels). */
+.ob-switch {
+  display: inline-flex; flex: 0 0 48px; align-items: center; justify-content: center;
+  width: 48px; min-width: 48px; height: 44px; min-height: 44px;
+  padding: 0; border: 0; border-radius: 13px; background: transparent; cursor: pointer;
+}
+.ob-switch-track {
+  display: flex; align-items: center; flex: none; width: 48px; height: 26px;
+  box-sizing: border-box; padding: 2px; border: 1px solid transparent; border-radius: 999px;
+  background: var(--muted-foreground); pointer-events: none;
+}
+.ob-switch[data-state="checked"] .ob-switch-track {
+  background: var(--primary);
+  border-color: color-mix(in oklab, var(--primary) 55%, var(--foreground));
+}
+.ob-switch-thumb {
+  display: block; flex: none; width: 20px; height: 20px;
+}
+.ob-switch-thumb-visual {
+  display: block; width: 100%; height: 100%; border-radius: 50%;
+  background: var(--photo-foreground); box-shadow: 0 1px 3px oklch(0 0 0 / 20%);
+}
+.ob-switch[data-state="checked"] .ob-switch-thumb { transform: translateX(22px); }
+.ob-switch:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.ob-switch:disabled { cursor: not-allowed; opacity: .5; }
+@media (prefers-reduced-motion: no-preference) {
+  .ob-switch-track { transition: background-color 200ms ease-in-out, border-color 200ms ease-in-out; }
+  .ob-switch-thumb { transition: transform 200ms ease-in-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-switch-thumb-visual { transform: none !important; }
+}
+@media (forced-colors: active) {
+  .ob-switch-track { border-color: ButtonText; }
+  .ob-switch-thumb-visual { background: ButtonText; }
+  .ob-switch:focus-visible { outline-color: Highlight; }
+}
 .notification-group { border-top: 1px solid var(--border); }
 .notification-group > summary {
   min-height: 54px; display: grid; grid-template-columns: minmax(0,1fr) auto .5rem;
@@ -553,13 +591,21 @@ details:not(.notification-group)[open] > summary::before { transform: rotate(45d
   }
 
   /* Older browsers still get a soft reveal. Their native close remains
-     immediate. The absolute-positioned Info menu fades without being clipped. */
+     immediate. The absolute-positioned Info menu reveals without being clipped. */
   @supports not ((interpolate-size: allow-keywords) and selector(details::details-content)) {
     details:not(.legal-menu)[open] > :not(summary) {
       animation: ob-disclosure-reveal 180ms ease-out both;
     }
   }
-  .legal-menu[open] > nav { animation: ob-disclosure-reveal 180ms ease-out both; }
+  .legal-menu[open] > nav {
+    transform-origin: top right;
+    animation: ob-info-reveal 160ms ease-out both;
+  }
+}
+
+@keyframes ob-info-reveal {
+  from { opacity: 0; transform: translateY(-3px) scale(.97); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes ob-disclosure-reveal {
@@ -569,6 +615,7 @@ details:not(.notification-group)[open] > summary::before { transform: rotate(45d
 
 .notification-panel { display: grid; gap: .65rem; min-width: 0; padding: .2rem 0 1rem; }
 .notification-choice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; padding: .55rem 0; font-size: .875rem; cursor: pointer; }
+.notification-choice > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .notification-choice small { display: block; font-size: .8rem; }
 
 .date-invite,.dating-room { max-width: 54rem; margin: 0 auto 1.5rem; }
@@ -774,6 +821,8 @@ details:not(.notification-group)[open] > summary::before { transform: rotate(45d
 [data-ranking-moving] { position: relative; z-index: 1; background: var(--background); }
 [data-ranking-moving="up"] { z-index: 2; }
 tbody > [data-ranking-moving] { background: var(--card); }
+.ob-photo-image { background-color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .ob-photo-image { opacity: 1 !important; } }
 .ob-content-reveal { animation: ob-content-reveal 160ms ease-out; }
 @keyframes ob-skeleton-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .62; } }
 @keyframes ob-content-reveal { from { opacity: .78; } to { opacity: 1; } }
@@ -1160,8 +1209,7 @@ tbody > [data-ranking-moving] { background: var(--card); }
 .date-chance-hearts { display:flex; gap:.25rem; color:var(--primary); }
 .date-start { margin-top:1rem; max-width:100%; }
 .date-start p { max-width:36rem; }
-.date-untimed { display:flex; align-items:center; gap:.55rem; min-height:44px; cursor:pointer; }
-.date-untimed input { accent-color:var(--primary); width:1.15rem; height:1.15rem; }
+.date-untimed { display:flex; align-items:center; justify-content:space-between; width:100%; gap:.55rem; min-height:44px; cursor:pointer; }
 .date-timer-heading { display:flex; align-items:center; justify-content:space-between; gap:.6rem; min-height:3.3rem; }
 .date-timer-heading .date-line { margin:0; }
 .date-seconds { display:flex; align-items:center; gap:.3rem; flex-shrink:0; font-weight:700; font-variant-numeric:tabular-nums; }
@@ -1256,7 +1304,7 @@ tbody > [data-ranking-moving] { background: var(--card); }
   .date-page-viewport .date-start h2 { font-size: 1.1rem; line-height: 1.2; }
   .date-page-viewport .date-start > :is(p, label, button) { grid-column: 1 / -1; }
   .date-page-viewport .date-start p { font-size: .9rem; line-height: 1.4; }
-  .date-page-viewport .date-start button { width: 100%; min-height: 44px; }
+  .date-page-viewport .date-start > button { width: 100%; min-height: 44px; }
   .date-page-viewport .date-untimed { font-size: .85rem; }
   .date-page-viewport [data-date-playing="true"] .date-feedback-region { order: 1; flex: none; }
   .date-page-viewport .date-feedback {

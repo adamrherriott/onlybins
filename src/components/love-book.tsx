@@ -1,3 +1,4 @@
+import { PhotoImage } from "@/components/photo-image";
 import { AnimatedScore } from "@/components/animated-score";
 import { useScoreGroup } from "@/hooks/use-score-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
@@ -157,7 +158,7 @@ export function LoveBook({ userId }: { userId: string }) {
                   params={{ id: bin.id }}
                   className="grid-bin"
                 >
-                  <img
+                  <PhotoImage
                     src={`/api/public/bin-photo/${encodeURIComponent(bin.id)}?size=thumbnail`}
                     alt={bin.title}
                     loading="lazy"

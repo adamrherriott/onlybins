@@ -261,3 +261,28 @@ export function AchievementsSkeleton({ publicView = false }: { publicView?: bool
     </section>
   );
 }
+
+export function CollectionSkeleton() {
+  return (
+    <LoadingShape label="Finding bins in this collection…">
+      <section className="min-w-0 space-y-4">
+        <Shimmer className="h-11 w-36" />
+        <header className="space-y-1">
+          <Shimmer className="h-8 w-3/4" />
+          <Shimmer className="h-5 w-32" />
+        </header>
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div key={index} className="min-w-0 overflow-hidden rounded-xl border bg-card">
+              <Shimmer className="aspect-square w-full rounded-none" />
+              <div className="space-y-1 p-2 sm:p-3">
+                <Shimmer className="h-5 w-3/4" />
+                <Shimmer className="h-4 w-1/2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </LoadingShape>
+  );
+}

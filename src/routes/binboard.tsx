@@ -1,3 +1,5 @@
+import { ReadRefreshNotice } from "@/components/read-refresh-notice";
+import { PhotoImage } from "@/components/photo-image";
 import { AnimatedScore } from "@/components/animated-score";
 import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { BinProfileLink } from "@/components/bin-profile-link";
@@ -165,6 +167,9 @@ function DiscoverBoard({ period }: { period: BinboardPeriod }) {
   const bins = query.data;
   return (
     <>
+      {query.isRefetchError && (
+        <ReadRefreshNotice fetching={query.isFetching} onRetry={() => void query.refetch()} />
+      )}
       {bins.length ? (
         <ol ref={ranking} className="binboard-list ob-content-reveal" aria-label="Most-loved bins">
           {bins.map((b) => (
@@ -179,7 +184,7 @@ function DiscoverBoard({ period }: { period: BinboardPeriod }) {
                   {b.rank}
                 </span>
                 {b.imageUrl ? (
-                  <img src={b.imageUrl} alt={b.title} loading="lazy" decoding="async" />
+                  <PhotoImage src={b.imageUrl} alt={b.title} loading="lazy" decoding="async" />
                 ) : (
                   <div className="rank-photo-placeholder">
                     <Trophy aria-label="Photo unavailable" />

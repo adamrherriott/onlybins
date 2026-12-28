@@ -503,7 +503,17 @@ body:has(.bin-atlas) {
   color: var(--map-ink);
 }
 .place-search button {
-  padding: 10px 3px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: -8px;
+  border-radius: 10px;
+}
+.place-panel :is(button, a):focus-visible { outline: 2px solid var(--foreground); outline-offset: -2px; }
+@media (max-width: 767px) {
+  .bin-pages button, .place-close { width: 44px; height: 44px; }
 }
 .place-results {
   min-height: 0;

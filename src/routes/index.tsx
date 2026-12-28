@@ -1,3 +1,4 @@
+import { PhotoImage } from "@/components/photo-image";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { AccountAgreementGate } from "@/components/account-agreement";
 import {
@@ -124,7 +125,7 @@ function PublicDiscover() {
               className="grid-bin min-w-0 [overflow-wrap:anywhere]"
             >
               {b.imageUrl && (
-                <img
+                <PhotoImage
                   src={b.imageUrl}
                   alt={`${b.title} – ${categoryLabel(b.category)} in ${[b.city, b.country].filter(Boolean).join(", ")}`}
                   loading="lazy"

@@ -1,3 +1,4 @@
+import { ReadRefreshNotice } from "@/components/read-refresh-notice";
 import { AnimatedScore } from "@/components/animated-score";
 import { rankingWindow, useRankingMotion } from "@/hooks/use-ranking-motion";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
@@ -160,6 +161,9 @@ function Binfluencers() {
           {descriptions[sort]} {period !== "all" ? "Periods use UTC calendar dates." : ""}
         </p>
       </details>
+      {people && query.isRefetchError && (
+        <ReadRefreshNotice fetching={query.isFetching} onRetry={() => void query.refetch()} />
+      )}
       {query.isPending ? (
         <RankingSkeleton
           people

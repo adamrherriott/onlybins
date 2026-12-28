@@ -1,3 +1,4 @@
+import { PhotoImage } from "@/components/photo-image";
 import { useBrowseState } from "@/lib/use-browse-state";
 import { CollectionBrowser } from "@/components/bin-collections";
 import { initialCollectionBrowserState, type CollectionBrowserState } from "@/lib/bin-collections";
@@ -7,6 +8,7 @@ import {
   startTransition,
   Suspense,
   useMemo,
+  useCallback,
   useRef,
   useState,
   type Dispatch,
@@ -167,6 +169,11 @@ function Explorer({
   const selected = useMemo(() => places.filter((p) => keys.includes(p.key)), [keys, places]);
   const globe = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  function clearSearch() {
+    setQuery("");
+    searchInput.current?.focus();
+  }
   const search = normalisePlace(query ?? "");
   const { visible, rows, single, unpinned } = useMemo(
     () => searchMap(places, search, unmapped),
@@ -438,6 +445,7 @@ function Explorer({
                   <div className="place-search">
                     <Search size={17} />
                     <input
+                      ref={searchInput}
                       autoFocus={query !== null}
                       aria-label="Search bins, towns or countries"
                       placeholder="Search places or bins"
@@ -449,7 +457,7 @@ function Explorer({
                       }}
                     />
                     {query && (
-                      <button aria-label="Clear search" onClick={() => setQuery("")}>
+                      <button aria-label="Clear search" onClick={clearSearch}>
                         <X size={17} />
                       </button>
                     )}
@@ -479,9 +487,18 @@ function Explorer({
                 ))}
                 {!options.length &&
                   (search ? (
-                    <p className="map-empty">
-                      Nothing worth taking out here. No matches — try another town or country.
-                    </p>
+                    <div className="map-empty space-y-2">
+                      <p>
+                        Nothing worth taking out here. No matches — try another town or country.
+                      </p>
+                      <button
+                        type="button"
+                        className="collection-more w-full"
+                        onClick={clearSearch}
+                      >
+                        Clear search
+                      </button>
+                    </div>
                   ) : (
                     <div className="map-empty">
                       No pins yet. {!live && <Link to="/upload">Put a bin on the map.</Link>}
@@ -562,6 +579,7 @@ function BinPhoto({
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  const markUnavailable = useCallback(() => setFailed(true), []);
   const details = useQuery({
     queryKey: ["map-bin", live, bin.id],
     queryFn: () => getMapBin({ data: { id: bin.id, preview: live } }),
@@ -582,17 +600,26 @@ function BinPhoto({
     <>
       <div className="bin-portrait" data-linked-bin={bin.id} data-linked-source="map">
         {!unavailable && src && !failed ? (
-          <img
+          <PhotoImage
             src={sample ? src : src + "?size=thumbnail"}
             referrerPolicy="no-referrer"
             alt={title}
             decoding="async"
-            onError={() => setFailed(true)}
+            onUnavailable={markUnavailable}
           />
         ) : (
           <div className="bin-placeholder">
             <Trash2 size={52} />
             {sample ? "Sample bin" : "Photo unavailable"}
+            {failed && !unavailable && src && (
+              <button
+                type="button"
+                className="collection-more px-3"
+                onClick={() => setFailed(false)}
+              >
+                Retry photo
+              </button>
+            )}
           </div>
         )}
       </div>

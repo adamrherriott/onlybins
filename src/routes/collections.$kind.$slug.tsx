@@ -1,7 +1,9 @@
+import { PhotoImage } from "@/components/photo-image";
+import { CollectionSkeleton } from "@/components/page-skeletons";
 import { createFileRoute, notFound, Link, useRouterState } from "@tanstack/react-router";
 import { BinProfileLink } from "@/components/bin-profile-link";
 import { getCollectionPage } from "@/lib/bin-map.functions";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { collectionTitle, collectionPath, type BinCollection } from "@/lib/bin-collections";
 import { categoryLabel, pageHead } from "@/lib/bins";
 import { ArrowLeft, MapPin } from "lucide-react";
@@ -29,6 +31,9 @@ export const Route = createFileRoute("/collections/$kind/$slug")({
           noindex: !c.indexable || c.page > 1,
         })
       : pageHead("Collection unavailable", "This collection is not available.", { noindex: true }),
+  pendingComponent: CollectionSkeleton,
+  pendingMs: 180,
+  pendingMinMs: 0,
   component: CollectionPage,
 });
 function pageLabel(c: Page) {
@@ -100,6 +105,7 @@ function CollectionGallery({ c }: { c: Page }) {
 
 function GalleryCard({ b }: { b: Page["bins"][number] }) {
   const [failed, setFailed] = useState(false);
+  const unavailable = useCallback(() => setFailed(true), []);
   return (
     <div className="min-w-0">
       <BinProfileLink
@@ -113,11 +119,8 @@ function GalleryCard({ b }: { b: Page["bins"][number] }) {
             Photo unavailable
           </span>
         ) : (
-          <img
-            ref={(node) => {
-              if (node?.complete && !node.naturalWidth) setFailed(true);
-            }}
-            onError={() => setFailed(true)}
+          <PhotoImage
+            onUnavailable={unavailable}
             className="aspect-square w-full bg-muted object-cover"
             loading="lazy"
             decoding="async"
