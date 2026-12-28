@@ -12,7 +12,7 @@ import { AccountAgreementGate } from "@/components/account-agreement";
 import { LegalLinks } from "@/components/legal-links";
 import { requireCurrentAgreement } from "@/lib/account-legal";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { HoldToConfirm } from "@/components/hold-to-confirm";
@@ -20,6 +20,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState, Loading, PageHeading, StatusPill } from "@/components/onlybins";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { supabase } from "@/integrations/supabase/client";
+import { useReflowMotion } from "@/hooks/use-reflow-motion";
 import { useAuth, type Profile } from "@/hooks/use-auth";
 import { MapPin, MapPinOff } from "lucide-react";
 import { readPin } from "@/lib/map-pins";
@@ -364,6 +365,26 @@ function MyBins({ userId }: { userId: string }) {
     queryKey: ["own-bins", userId],
     queryFn: () => listOwn(userId),
   });
+  const reflow = useReflowMotion<HTMLUListElement>((bins.data ?? []).map((bin) => bin.id));
+  const title = useRef<HTMLHeadingElement>(null);
+  const cancelDelete = useRef<HTMLButtonElement>(null);
+  const restoreDelete = useRef<string | null>(null);
+  const findRow = (id: string) =>
+    Array.from(reflow.root.current?.children ?? []).find(
+      (node) => (node as HTMLElement).dataset["reflowId"] === id,
+    );
+  useLayoutEffect(() => {
+    if (selected) cancelDelete.current?.focus({ preventScroll: true });
+    else if (restoreDelete.current) {
+      const row = Array.from(reflow.root.current?.children ?? []).find(
+        (node) => (node as HTMLElement).dataset["reflowId"] === restoreDelete.current,
+      );
+      row
+        ?.querySelector<HTMLButtonElement>("[data-delete-trigger]")
+        ?.focus({ preventScroll: true });
+      restoreDelete.current = null;
+    }
+  }, [selected, reflow.root]);
   const eligible = (bins.data ?? []).filter(
     (bin) => bin.owner_id === userId && canEditLocation(bin.moderation_status),
   );
@@ -385,6 +406,23 @@ function MyBins({ userId }: { userId: string }) {
   const remove = useMutation({
     mutationFn: (bin: { id: string }) => deleteOwnBin({ data: bin.id }),
     onSuccess: (_, bin) => {
+      // A resolved server deletion (including a photo-cleanup warning) confirms the
+      // database row is gone. Never remove or animate a card on request/failed mutation.
+      const row = findRow(bin.id);
+      reflow.capture(
+        (bins.data ?? []).filter((entry) => entry.id !== bin.id).map((entry) => entry.id),
+      );
+      if (
+        row &&
+        (row.contains(document.activeElement) || document.activeElement === document.body)
+      ) {
+        const neighbour = row.nextElementSibling ?? row.previousElementSibling;
+        const next = neighbour?.querySelector<HTMLAnchorElement>("a[href]");
+        (next ?? title.current)?.focus({ preventScroll: !!next });
+      }
+      qc.setQueryData<BinView[]>(["own-bins", userId], (current) =>
+        current?.filter((entry) => entry.id !== bin.id),
+      );
       setSelected(null);
       void qc.invalidateQueries({ queryKey: ["own-bins", userId] });
       void qc.invalidateQueries({ queryKey: ["bin", bin.id] });
@@ -398,7 +436,7 @@ function MyBins({ userId }: { userId: string }) {
 
   return (
     <section aria-labelledby="my-bins-title" className="space-y-4">
-      <h2 id="my-bins-title" className="text-2xl">
+      <h2 id="my-bins-title" ref={title} tabIndex={-1} className="text-2xl">
         My Bins
       </h2>
       <p role="status" className="text-sm">
@@ -421,9 +459,9 @@ function MyBins({ userId }: { userId: string }) {
           </Button>
         </div>
       ) : (
-        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2">
+        <ul ref={reflow.root} className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2">
           {bins.data.map((bin) => (
-            <li key={bin.id}>
+            <li key={bin.id} data-reflow-id={bin.id}>
               <Card className="h-full overflow-hidden">
                 <BinProfileLink
                   source="my-bins"
@@ -468,7 +506,11 @@ function MyBins({ userId }: { userId: string }) {
                         <Button
                           variant="outline"
                           disabled={remove.isPending}
-                          onClick={() => setSelected(null)}
+                          ref={cancelDelete}
+                          onClick={() => {
+                            restoreDelete.current = bin.id;
+                            setSelected(null);
+                          }}
                         >
                           Cancel
                         </Button>
@@ -502,6 +544,7 @@ function MyBins({ userId }: { userId: string }) {
                       <Button
                         variant="outline"
                         disabled={remove.isPending}
+                        data-delete-trigger
                         aria-label={`Delete ${bin.title}`}
                         onClick={() => {
                           remove.reset();
