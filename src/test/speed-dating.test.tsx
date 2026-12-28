@@ -59,7 +59,7 @@ function mount(children: ReactNode) {
 }
 async function start(timed = false) {
   const button = await screen.findByRole("button", { name: "Start speed dating" });
-  if (!timed) fireEvent.click(screen.getByRole("checkbox", { name: "Play without a timer" }));
+  if (!timed) fireEvent.click(screen.getByRole("switch", { name: "Play without a timer" }));
   fireEvent.click(button);
   await loadPhotos();
 }

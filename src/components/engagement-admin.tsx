@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import { BadgeIcon } from "./achievements";
 import { Button } from "./ui/button";
+import { Switch } from "./ui/switch";
 import { DateAdmin } from "./date-admin";
 import { engagementRpc } from "@/lib/engagement";
 type Dashboard = {
@@ -211,19 +212,18 @@ export function EngagementAdmin() {
           {d.catalogue.map((b) => (
             <label className="flex items-center gap-2 rounded-xl border p-2" key={b.slug}>
               <BadgeIcon badge={b} />
-              <span className="grow">
+              <span className="min-w-0 grow break-words">
                 <strong>{b.title}</strong>
                 <small className="block">
                   {b.description} · {b.awards} awards
                 </small>
               </span>
-              <input
-                type="checkbox"
+              <Switch
                 aria-label={"Enable " + b.title}
                 checked={b.enabled}
                 disabled={control.isPending}
-                onChange={(e) =>
-                  control.mutate({ p_action: "badge", p_key: b.slug, p_enabled: e.target.checked })
+                onCheckedChange={(checked) =>
+                  control.mutate({ p_action: "badge", p_key: b.slug, p_enabled: checked })
                 }
               />
             </label>
@@ -255,16 +255,15 @@ export function EngagementAdmin() {
           counts members who withdrew all optional categories after opting in.
         </small>
         {d.categories.map((c) => (
-          <label key={c.key} className="block">
-            <input
-              type="checkbox"
+          <label key={c.key} className="flex items-center justify-between gap-3">
+            <span className="min-w-0 break-words">{c.label}</span>
+            <Switch
               checked={c.enabled}
               disabled={control.isPending}
-              onChange={(e) =>
-                control.mutate({ p_action: "category", p_key: c.key, p_enabled: e.target.checked })
+              onCheckedChange={(checked) =>
+                control.mutate({ p_action: "category", p_key: c.key, p_enabled: checked })
               }
-            />{" "}
-            {c.label}
+            />
           </label>
         ))}
         <form

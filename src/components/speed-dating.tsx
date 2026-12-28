@@ -9,6 +9,7 @@ import { engagementRpc } from "@/lib/engagement";
 import { triggerHaptic } from "@/lib/haptics";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "./ui/button";
+import { Switch } from "./ui/switch";
 import { AccountAgreementGate } from "./account-agreement";
 import { LiquidHeart } from "./liquid-heart";
 import { VoteActionButton } from "./vote-action-button";
@@ -407,8 +408,8 @@ function DatingRoom({ userId }: { userId: string }) {
             bin gets a vote.
           </p>
           <label className="date-untimed">
-            <input type="checkbox" checked={!timed} onChange={(e) => setTimed(!e.target.checked)} />{" "}
-            Play without a timer
+            <span>Play without a timer</span>
+            <Switch checked={!timed} onCheckedChange={(checked) => setTimed(!checked)} />
           </label>
           <Button onClick={() => setStarted(true)}>
             <Heart fill="currentColor" aria-hidden="true" /> Start speed dating

@@ -119,6 +119,8 @@ Preserve the existing:
 
 Use existing theme variables rather than introducing arbitrary colours.
 
+Use the shared [switch component](src/components/ui/switch.tsx) for binary on/off settings, including admin controls. Its pill-shaped track is 48 × 26 CSS pixels, inside a separate 48 × 44 CSS pixel button target, with a white thumb, brand pink on and neutral grey off. Keep it right-aligned, with an accessible name, keyboard focus, disabled states and reduced-motion support. Do not override its dimensions or style switches as ordinary buttons. Use checkboxes for consent/acknowledgement and form selections, tabs for navigation, and explicit buttons for actions such as connecting a device or sending notifications. See [UI component standards](docs/ui-components.md).
+
 The tone should be playful, cheeky and welcoming, with appropriate bin-related and dating-related humour.
 
 Examples of established terminology:
